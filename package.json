@@ -1,0 +1,18 @@
+{
+  "name": "laravel-simple",
+  "private": true,
+  "workspaces": [
+    "admin"
+  ],
+  "scripts": {
+    "dev": "concurrently --kill-others -n server,vite -c blue,green \"npm run dev:server\" \"npm run dev:vite\"",
+    "dev:server": "GOTOOLCHAIN=$(go env GOVERSION) go run github.com/air-verse/air@v1.67.4",
+    "dev:vite": "npm run dev -w admin",
+    "build": "npm run build -w admin",
+    "types:check": "npm run types:check -w admin",
+    "check": "npm run types:check"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}

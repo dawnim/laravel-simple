@@ -1,0 +1,4130 @@
+{
+  "version": 1,
+  "dialect": "sqlite",
+  "migrations": [
+    "0001_01_01_000000_create_users_table",
+    "0001_01_01_000001_create_sessions_table",
+    "0001_01_01_000002_create_cache_table",
+    "0001_01_01_000003_create_jobs_table",
+    "2026_12_25_000001_create_admin_users_table",
+    "2026_12_25_000002_create_admin_sessions_table",
+    "2026_12_25_000003_create_admin_roles_table",
+    "2026_12_25_000004_create_admin_positions_table",
+    "2026_12_25_000005_create_admin_departments_table",
+    "2026_12_25_000006_create_admin_menus_table",
+    "2026_12_25_000007_create_admin_login_logs_table",
+    "2026_12_25_000008_create_admin_operation_logs_table",
+    "2026_12_25_000009_create_admin_files_table",
+    "2026_12_25_000010_create_admin_attachments_table",
+    "2026_12_25_000011_create_admin_messages_table",
+    "2026_12_25_000012_create_admin_notifications_table",
+    "2026_12_25_000020_create_admin_transfers_table",
+    "2026_12_25_000021_create_admin_attachment_categories_table",
+    "2026_12_25_000030_create_admin_tasks_table",
+    "2026_12_25_000031_create_admin_task_logs_table",
+    "2026_12_25_000032_create_admin_backup_plans_table",
+    "2026_12_25_000040_create_admin_settings_table",
+    "2026_12_25_000043_create_admin_mail_logs_table",
+    "2026_12_25_010000_create_user_tokens_table",
+    "2026_12_25_074905_create_articles_table",
+    "2026_12_26_000010_create_bbs_boards_table",
+    "2026_12_26_000011_create_bbs_topics_table",
+    "2026_12_26_000012_create_bbs_posts_table",
+    "2026_12_26_000013_create_bbs_replies_table",
+    "2026_12_26_000014_create_bbs_topic_users_table",
+    "2026_12_26_000015_create_bbs_notifications_table",
+    "2026_12_26_000016_create_bbs_conversations_table",
+    "2026_12_26_000017_create_bbs_conversation_users_table",
+    "2026_12_26_000018_create_bbs_messages_table",
+    "2026_12_26_000021_initialize_user_identity"
+  ],
+  "tables": {
+    "admin_attachment_categories": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "owner_type",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "code",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": "''",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "name",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "parent_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": "'0'",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "sort",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": "'100'",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "created_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "updated_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_attachment_categories_owner_type_user_id_index",
+          "Columns": [
+            "owner_type",
+            "user_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_attachment_categories_parent_id_index",
+          "Columns": [
+            "parent_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"admin_attachment_categories\" (\"id\" integer primary key autoincrement not null, \"owner_type\" varchar not null, \"user_id\" integer not null, \"code\" varchar not null default '', \"name\" varchar not null, \"parent_id\" integer not null default '0', \"sort\" integer not null default '100', \"created_at\" integer not null, \"updated_at\" integer not null)",
+      "index_sql": {
+        "admin_attachment_categories_owner_type_user_id_index": "CREATE INDEX \"admin_attachment_categories_owner_type_user_id_index\" on \"admin_attachment_categories\" (\"owner_type\", \"user_id\")",
+        "admin_attachment_categories_parent_id_index": "CREATE INDEX \"admin_attachment_categories_parent_id_index\" on \"admin_attachment_categories\" (\"parent_id\")"
+      }
+    },
+    "admin_attachments": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "file_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "name",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "owner_type",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "scope",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "category_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "created_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "updated_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_attachments_categories",
+          "Columns": [
+            "scope",
+            "owner_type",
+            "category_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_attachments_file_id_index",
+          "Columns": [
+            "file_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_attachments_owner_type_user_id_scope_index",
+          "Columns": [
+            "owner_type",
+            "user_id",
+            "scope"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_attachments_scope_created_at_id_index",
+          "Columns": [
+            "scope",
+            "created_at",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"admin_attachments\" (\"id\" integer primary key autoincrement not null, \"file_id\" integer not null, \"name\" varchar not null, \"user_id\" integer not null, \"owner_type\" varchar not null, \"scope\" varchar not null, \"category_id\" integer not null, \"created_at\" integer not null, \"updated_at\" integer not null)",
+      "index_sql": {
+        "admin_attachments_categories": "CREATE INDEX \"admin_attachments_categories\" on \"admin_attachments\" (\"scope\", \"owner_type\", \"category_id\")",
+        "admin_attachments_file_id_index": "CREATE INDEX \"admin_attachments_file_id_index\" on \"admin_attachments\" (\"file_id\")",
+        "admin_attachments_owner_type_user_id_scope_index": "CREATE INDEX \"admin_attachments_owner_type_user_id_scope_index\" on \"admin_attachments\" (\"owner_type\", \"user_id\", \"scope\")",
+        "admin_attachments_scope_created_at_id_index": "CREATE INDEX \"admin_attachments_scope_created_at_id_index\" on \"admin_attachments\" (\"scope\", \"created_at\", \"id\")"
+      }
+    },
+    "admin_backup_plans": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "name",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "connection",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "disk",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "time",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "timezone",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "daily",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "weekly",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "enabled",
+          "Type": "tinyint(1)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "next_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "created_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "updated_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_backup_plans_enabled_next_at_index",
+          "Columns": [
+            "enabled",
+            "next_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"admin_backup_plans\" (\"id\" integer primary key autoincrement not null, \"name\" varchar not null, \"connection\" varchar not null, \"disk\" varchar not null, \"time\" varchar not null, \"timezone\" varchar not null, \"daily\" integer not null, \"weekly\" integer not null, \"enabled\" tinyint(1) not null, \"next_at\" integer not null, \"created_at\" integer not null, \"updated_at\" integer not null)",
+      "index_sql": {
+        "admin_backup_plans_enabled_next_at_index": "CREATE INDEX \"admin_backup_plans_enabled_next_at_index\" on \"admin_backup_plans\" (\"enabled\", \"next_at\")"
+      }
+    },
+    "admin_departments": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "name",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "code",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "parent_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "leader",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "sort",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "status",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "remark",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "created_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "updated_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_departments_code_index",
+          "Columns": [
+            "code"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_departments_parent_id_index",
+          "Columns": [
+            "parent_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"admin_departments\" (\"id\" integer primary key autoincrement not null, \"name\" varchar not null, \"code\" varchar not null, \"parent_id\" integer not null, \"leader\" varchar not null, \"sort\" integer not null, \"status\" integer not null, \"remark\" varchar not null, \"created_at\" integer not null, \"updated_at\" integer not null)",
+      "index_sql": {
+        "admin_departments_code_index": "CREATE INDEX \"admin_departments_code_index\" on \"admin_departments\" (\"code\")",
+        "admin_departments_parent_id_index": "CREATE INDEX \"admin_departments_parent_id_index\" on \"admin_departments\" (\"parent_id\")"
+      }
+    },
+    "admin_files": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "sha256",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "path",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "disk",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "size",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "mime",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "unreferenced_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "width",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": "'0'",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "height",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": "'0'",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "thumbnail",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": "''",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "created_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_files_sha256_unique",
+          "Columns": [
+            "sha256"
+          ],
+          "Unique": true,
+          "Primary": false
+        },
+        {
+          "Name": "admin_files_unreferenced_at_index",
+          "Columns": [
+            "unreferenced_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"admin_files\" (\"id\" integer primary key autoincrement not null, \"sha256\" varchar not null, \"path\" varchar not null, \"disk\" varchar not null, \"size\" integer not null, \"mime\" varchar not null, \"unreferenced_at\" integer not null, \"width\" integer not null default '0', \"height\" integer not null default '0', \"thumbnail\" varchar not null default '', \"created_at\" integer not null)",
+      "index_sql": {
+        "admin_files_sha256_unique": "CREATE UNIQUE INDEX \"admin_files_sha256_unique\" on \"admin_files\" (\"sha256\")",
+        "admin_files_unreferenced_at_index": "CREATE INDEX \"admin_files_unreferenced_at_index\" on \"admin_files\" (\"unreferenced_at\")"
+      }
+    },
+    "admin_login_logs": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "username",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "ip",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "user_agent",
+          "Type": "TEXT",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "status",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "message",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "created_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_login_logs_created_at_index",
+          "Columns": [
+            "created_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_login_logs_user_id_created_at_id_index",
+          "Columns": [
+            "user_id",
+            "created_at",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"admin_login_logs\" (\"id\" integer primary key autoincrement not null, \"user_id\" integer not null, \"username\" varchar not null, \"ip\" varchar not null, \"user_agent\" text not null, \"status\" integer not null, \"message\" varchar not null, \"created_at\" integer not null)",
+      "index_sql": {
+        "admin_login_logs_created_at_index": "CREATE INDEX \"admin_login_logs_created_at_index\" on \"admin_login_logs\" (\"created_at\")",
+        "admin_login_logs_user_id_created_at_id_index": "CREATE INDEX \"admin_login_logs_user_id_created_at_id_index\" on \"admin_login_logs\" (\"user_id\", \"created_at\", \"id\")"
+      }
+    },
+    "admin_mail_logs": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "email",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "subject",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "mailer",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "status",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "message",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "sender",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": "''",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "gateway",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": "''",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "created_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_mail_logs_created_at_index",
+          "Columns": [
+            "created_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_mail_logs_user_id_created_at_id_index",
+          "Columns": [
+            "user_id",
+            "created_at",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"admin_mail_logs\" (\"id\" integer primary key autoincrement not null, \"user_id\" integer not null, \"email\" varchar not null, \"subject\" varchar not null, \"mailer\" varchar not null, \"status\" integer not null, \"message\" varchar not null, \"sender\" varchar not null default '', \"gateway\" varchar not null default '', \"created_at\" integer not null)",
+      "index_sql": {
+        "admin_mail_logs_created_at_index": "CREATE INDEX \"admin_mail_logs_created_at_index\" on \"admin_mail_logs\" (\"created_at\")",
+        "admin_mail_logs_user_id_created_at_id_index": "CREATE INDEX \"admin_mail_logs_user_id_created_at_id_index\" on \"admin_mail_logs\" (\"user_id\", \"created_at\", \"id\")"
+      }
+    },
+    "admin_menus": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "key",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "parent_key",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "title",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "path",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "icon",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "type",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "sort",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "status",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "is_hidden",
+          "Type": "tinyint(1)",
+          "Nullable": false,
+          "Default": "'0'",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "is_fixed_tab",
+          "Type": "tinyint(1)",
+          "Nullable": false,
+          "Default": "'0'",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "is_keep_alive",
+          "Type": "tinyint(1)",
+          "Nullable": false,
+          "Default": "'1'",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "is_full_page",
+          "Type": "tinyint(1)",
+          "Nullable": false,
+          "Default": "'0'",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "is_iframe",
+          "Type": "tinyint(1)",
+          "Nullable": false,
+          "Default": "'0'",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "created_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "updated_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_menus_key_index",
+          "Columns": [
+            "key"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"admin_menus\" (\"id\" integer primary key autoincrement not null, \"key\" varchar not null, \"parent_key\" varchar not null, \"title\" varchar not null, \"path\" varchar not null, \"icon\" varchar not null, \"type\" varchar not null, \"sort\" integer not null, \"status\" integer not null, \"is_hidden\" tinyint(1) not null default '0', \"is_fixed_tab\" tinyint(1) not null default '0', \"is_keep_alive\" tinyint(1) not null default '1', \"is_full_page\" tinyint(1) not null default '0', \"is_iframe\" tinyint(1) not null default '0', \"created_at\" integer not null, \"updated_at\" integer not null)",
+      "index_sql": {
+        "admin_menus_key_index": "CREATE INDEX \"admin_menus_key_index\" on \"admin_menus\" (\"key\")"
+      }
+    },
+    "admin_messages": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "sender_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "receiver_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "request_id",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "body",
+          "Type": "TEXT",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "attachment_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "read_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "created_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_messages_attachment_id_index",
+          "Columns": [
+            "attachment_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_messages_created_at_index",
+          "Columns": [
+            "created_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_messages_receiver_id_read_at_index",
+          "Columns": [
+            "receiver_id",
+            "read_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_messages_sender_id_receiver_id_id_index",
+          "Columns": [
+            "sender_id",
+            "receiver_id",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_messages_sender_id_request_id_index",
+          "Columns": [
+            "sender_id",
+            "request_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"admin_messages\" (\"id\" integer primary key autoincrement not null, \"sender_id\" integer not null, \"receiver_id\" integer not null, \"request_id\" varchar not null, \"body\" text not null, \"attachment_id\" integer not null, \"read_at\" integer not null, \"created_at\" integer not null)",
+      "index_sql": {
+        "admin_messages_attachment_id_index": "CREATE INDEX \"admin_messages_attachment_id_index\" on \"admin_messages\" (\"attachment_id\")",
+        "admin_messages_created_at_index": "CREATE INDEX \"admin_messages_created_at_index\" on \"admin_messages\" (\"created_at\")",
+        "admin_messages_receiver_id_read_at_index": "CREATE INDEX \"admin_messages_receiver_id_read_at_index\" on \"admin_messages\" (\"receiver_id\", \"read_at\")",
+        "admin_messages_sender_id_receiver_id_id_index": "CREATE INDEX \"admin_messages_sender_id_receiver_id_id_index\" on \"admin_messages\" (\"sender_id\", \"receiver_id\", \"id\")",
+        "admin_messages_sender_id_request_id_index": "CREATE INDEX \"admin_messages_sender_id_request_id_index\" on \"admin_messages\" (\"sender_id\", \"request_id\")"
+      }
+    },
+    "admin_notifications": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "title",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "body",
+          "Type": "TEXT",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "path",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "read_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "created_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_notifications_created_at_index",
+          "Columns": [
+            "created_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_notifications_user_id_read_at_index",
+          "Columns": [
+            "user_id",
+            "read_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"admin_notifications\" (\"id\" integer primary key autoincrement not null, \"user_id\" integer not null, \"title\" varchar not null, \"body\" text not null, \"path\" varchar not null, \"read_at\" integer not null, \"created_at\" integer not null)",
+      "index_sql": {
+        "admin_notifications_created_at_index": "CREATE INDEX \"admin_notifications_created_at_index\" on \"admin_notifications\" (\"created_at\")",
+        "admin_notifications_user_id_read_at_index": "CREATE INDEX \"admin_notifications_user_id_read_at_index\" on \"admin_notifications\" (\"user_id\", \"read_at\")"
+      }
+    },
+    "admin_operation_logs": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "username",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "ip",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "user_agent",
+          "Type": "TEXT",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "action",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "resource",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "resource_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "before",
+          "Type": "TEXT",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "after",
+          "Type": "TEXT",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "message",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "status",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "route",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": "''",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "created_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_operation_logs_created_at_index",
+          "Columns": [
+            "created_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_operation_logs_user_id_created_at_id_index",
+          "Columns": [
+            "user_id",
+            "created_at",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"admin_operation_logs\" (\"id\" integer primary key autoincrement not null, \"user_id\" integer not null, \"username\" varchar not null, \"ip\" varchar not null, \"user_agent\" text not null, \"action\" varchar not null, \"resource\" varchar not null, \"resource_id\" integer not null, \"before\" text not null, \"after\" text not null, \"message\" varchar not null, \"status\" integer not null, \"route\" varchar not null default '', \"created_at\" integer not null)",
+      "index_sql": {
+        "admin_operation_logs_created_at_index": "CREATE INDEX \"admin_operation_logs_created_at_index\" on \"admin_operation_logs\" (\"created_at\")",
+        "admin_operation_logs_user_id_created_at_id_index": "CREATE INDEX \"admin_operation_logs_user_id_created_at_id_index\" on \"admin_operation_logs\" (\"user_id\", \"created_at\", \"id\")"
+      }
+    },
+    "admin_positions": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "name",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "code",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "sort",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "status",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "remark",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "created_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "updated_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_positions_code_index",
+          "Columns": [
+            "code"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"admin_positions\" (\"id\" integer primary key autoincrement not null, \"name\" varchar not null, \"code\" varchar not null, \"sort\" integer not null, \"status\" integer not null, \"remark\" varchar not null, \"created_at\" integer not null, \"updated_at\" integer not null)",
+      "index_sql": {
+        "admin_positions_code_index": "CREATE INDEX \"admin_positions_code_index\" on \"admin_positions\" (\"code\")"
+      }
+    },
+    "admin_roles": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "name",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "code",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "scope",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "department_ids",
+          "Type": "TEXT",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "permissions",
+          "Type": "TEXT",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "sort",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "status",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "remark",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "level",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": "'100'",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "created_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "updated_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_roles_code_index",
+          "Columns": [
+            "code"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"admin_roles\" (\"id\" integer primary key autoincrement not null, \"name\" varchar not null, \"code\" varchar not null, \"scope\" varchar not null, \"department_ids\" text not null, \"permissions\" text not null, \"sort\" integer not null, \"status\" integer not null, \"remark\" varchar not null, \"level\" integer not null default '100', \"created_at\" integer not null, \"updated_at\" integer not null)",
+      "index_sql": {
+        "admin_roles_code_index": "CREATE INDEX \"admin_roles_code_index\" on \"admin_roles\" (\"code\")"
+      }
+    },
+    "admin_sessions": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "token_hash",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "expires_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "created_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_sessions_expires_at_index",
+          "Columns": [
+            "expires_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_sessions_token_hash_index",
+          "Columns": [
+            "token_hash"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_sessions_user_id_index",
+          "Columns": [
+            "user_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"admin_sessions\" (\"id\" integer primary key autoincrement not null, \"user_id\" integer not null, \"token_hash\" varchar not null, \"expires_at\" integer not null, \"created_at\" integer not null)",
+      "index_sql": {
+        "admin_sessions_expires_at_index": "CREATE INDEX \"admin_sessions_expires_at_index\" on \"admin_sessions\" (\"expires_at\")",
+        "admin_sessions_token_hash_index": "CREATE INDEX \"admin_sessions_token_hash_index\" on \"admin_sessions\" (\"token_hash\")",
+        "admin_sessions_user_id_index": "CREATE INDEX \"admin_sessions_user_id_index\" on \"admin_sessions\" (\"user_id\")"
+      }
+    },
+    "admin_settings": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "key",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "val",
+          "Type": "TEXT",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "created_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "updated_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_settings_key_unique",
+          "Columns": [
+            "key"
+          ],
+          "Unique": true,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"admin_settings\" (\"id\" integer primary key autoincrement not null, \"key\" varchar not null, \"val\" text not null, \"created_at\" integer not null, \"updated_at\" integer not null)",
+      "index_sql": {
+        "admin_settings_key_unique": "CREATE UNIQUE INDEX \"admin_settings_key_unique\" on \"admin_settings\" (\"key\")"
+      }
+    },
+    "admin_task_logs": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "task_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "name",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "status",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "code",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "duration_ms",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "error",
+          "Type": "TEXT",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "created_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_task_logs_created_at_index",
+          "Columns": [
+            "created_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_task_logs_task_id_created_at_index",
+          "Columns": [
+            "task_id",
+            "created_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"admin_task_logs\" (\"id\" integer primary key autoincrement not null, \"task_id\" integer not null, \"name\" varchar not null, \"status\" varchar not null, \"code\" integer not null, \"duration_ms\" integer not null, \"error\" text not null, \"created_at\" integer not null)",
+      "index_sql": {
+        "admin_task_logs_created_at_index": "CREATE INDEX \"admin_task_logs_created_at_index\" on \"admin_task_logs\" (\"created_at\")",
+        "admin_task_logs_task_id_created_at_index": "CREATE INDEX \"admin_task_logs_task_id_created_at_index\" on \"admin_task_logs\" (\"task_id\", \"created_at\")"
+      }
+    },
+    "admin_tasks": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "name",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "cron",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "timezone",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "next_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "enabled",
+          "Type": "tinyint(1)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "method",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "url",
+          "Type": "TEXT",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "params",
+          "Type": "TEXT",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "timeout",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "retries",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "created_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "updated_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_tasks_enabled_next_at_index",
+          "Columns": [
+            "enabled",
+            "next_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"admin_tasks\" (\"id\" integer primary key autoincrement not null, \"name\" varchar not null, \"cron\" varchar not null, \"timezone\" varchar not null, \"next_at\" integer not null, \"enabled\" tinyint(1) not null, \"method\" varchar not null, \"url\" text not null, \"params\" text not null, \"timeout\" integer not null, \"retries\" integer not null, \"created_at\" integer not null, \"updated_at\" integer not null)",
+      "index_sql": {
+        "admin_tasks_enabled_next_at_index": "CREATE INDEX \"admin_tasks_enabled_next_at_index\" on \"admin_tasks\" (\"enabled\", \"next_at\")"
+      }
+    },
+    "admin_transfers": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "kind",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "resource",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "name",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "format",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "filters",
+          "Type": "TEXT",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "disk",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "path",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "status",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "progress",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "count",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "error",
+          "Type": "TEXT",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "expires_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "created_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "updated_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_transfers_expires_at_index",
+          "Columns": [
+            "expires_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_transfers_user_id_kind_status_index",
+          "Columns": [
+            "user_id",
+            "kind",
+            "status"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"admin_transfers\" (\"id\" integer primary key autoincrement not null, \"user_id\" integer not null, \"kind\" varchar not null, \"resource\" varchar not null, \"name\" varchar not null, \"format\" varchar not null, \"filters\" text not null, \"disk\" varchar not null, \"path\" varchar not null, \"status\" varchar not null, \"progress\" integer not null, \"count\" integer not null, \"error\" text not null, \"expires_at\" integer not null, \"created_at\" integer not null, \"updated_at\" integer not null)",
+      "index_sql": {
+        "admin_transfers_expires_at_index": "CREATE INDEX \"admin_transfers_expires_at_index\" on \"admin_transfers\" (\"expires_at\")",
+        "admin_transfers_user_id_kind_status_index": "CREATE INDEX \"admin_transfers_user_id_kind_status_index\" on \"admin_transfers\" (\"user_id\", \"kind\", \"status\")"
+      }
+    },
+    "admin_users": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "username",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "name",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "password",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "email",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "phone",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "avatar",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "department_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "role_ids",
+          "Type": "TEXT",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "position_ids",
+          "Type": "TEXT",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "super_admin",
+          "Type": "tinyint(1)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "status",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "last_login_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "home_path",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": "'/dashboard'",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "gender",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": "'0'",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "remark",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": "''",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "bio",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": "''",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "created_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "updated_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_users_department_id_index",
+          "Columns": [
+            "department_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_users_status_index",
+          "Columns": [
+            "status"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_users_username_index",
+          "Columns": [
+            "username"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"admin_users\" (\"id\" integer primary key autoincrement not null, \"username\" varchar not null, \"name\" varchar not null, \"password\" varchar not null, \"email\" varchar not null, \"phone\" varchar not null, \"avatar\" varchar not null, \"department_id\" integer not null, \"role_ids\" text not null, \"position_ids\" text not null, \"super_admin\" tinyint(1) not null, \"status\" integer not null, \"last_login_at\" integer not null, \"home_path\" varchar not null default '/dashboard', \"gender\" integer not null default '0', \"remark\" varchar not null default '', \"bio\" varchar not null default '', \"created_at\" integer not null, \"updated_at\" integer not null)",
+      "index_sql": {
+        "admin_users_department_id_index": "CREATE INDEX \"admin_users_department_id_index\" on \"admin_users\" (\"department_id\")",
+        "admin_users_status_index": "CREATE INDEX \"admin_users_status_index\" on \"admin_users\" (\"status\")",
+        "admin_users_username_index": "CREATE INDEX \"admin_users_username_index\" on \"admin_users\" (\"username\")"
+      }
+    },
+    "articles": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "title",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "content",
+          "Type": "TEXT",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "status",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "created_by",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": "'0'",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "department_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": "'0'",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "created_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "updated_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "articles_created_by_index",
+          "Columns": [
+            "created_by"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "articles_department_id_index",
+          "Columns": [
+            "department_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"articles\" (\"id\" integer primary key autoincrement not null, \"title\" varchar not null, \"content\" text not null, \"status\" integer not null, \"created_by\" integer not null default '0', \"department_id\" integer not null default '0', \"created_at\" integer not null, \"updated_at\" integer not null)",
+      "index_sql": {
+        "articles_created_by_index": "CREATE INDEX \"articles_created_by_index\" on \"articles\" (\"created_by\")",
+        "articles_department_id_index": "CREATE INDEX \"articles_department_id_index\" on \"articles\" (\"department_id\")"
+      }
+    },
+    "bbs_boards": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "name",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "icon",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "description",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "sort",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "status",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "created_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "updated_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "bbs_boards_status_sort_id_index",
+          "Columns": [
+            "status",
+            "sort",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"bbs_boards\" (\"id\" integer primary key autoincrement not null, \"name\" varchar not null, \"icon\" varchar not null, \"description\" varchar not null, \"sort\" integer not null, \"status\" integer not null, \"created_at\" integer not null, \"updated_at\" integer not null)",
+      "index_sql": {
+        "bbs_boards_status_sort_id_index": "CREATE INDEX \"bbs_boards_status_sort_id_index\" on \"bbs_boards\" (\"status\", \"sort\", \"id\")"
+      }
+    },
+    "bbs_conversation_users": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "conversation_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "last_read_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "blocked_at",
+          "Type": "INTEGER",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "bbs_conversation_users_conversation_id_user_id_unique",
+          "Columns": [
+            "conversation_id",
+            "user_id"
+          ],
+          "Unique": true,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_conversation_users_user_id_conversation_id_index",
+          "Columns": [
+            "user_id",
+            "conversation_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"bbs_conversation_users\" (\"id\" integer primary key autoincrement not null, \"conversation_id\" integer not null, \"user_id\" integer not null, \"last_read_id\" integer not null, \"blocked_at\" integer null)",
+      "index_sql": {
+        "bbs_conversation_users_conversation_id_user_id_unique": "CREATE UNIQUE INDEX \"bbs_conversation_users_conversation_id_user_id_unique\" on \"bbs_conversation_users\" (\"conversation_id\", \"user_id\")",
+        "bbs_conversation_users_user_id_conversation_id_index": "CREATE INDEX \"bbs_conversation_users_user_id_conversation_id_index\" on \"bbs_conversation_users\" (\"user_id\", \"conversation_id\")"
+      }
+    },
+    "bbs_conversations": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "code",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "last_message_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "created_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "updated_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "bbs_conversations_code_unique",
+          "Columns": [
+            "code"
+          ],
+          "Unique": true,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"bbs_conversations\" (\"id\" integer primary key autoincrement not null, \"code\" varchar not null, \"last_message_id\" integer not null, \"created_at\" integer not null, \"updated_at\" integer not null)",
+      "index_sql": {
+        "bbs_conversations_code_unique": "CREATE UNIQUE INDEX \"bbs_conversations_code_unique\" on \"bbs_conversations\" (\"code\")"
+      }
+    },
+    "bbs_messages": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "conversation_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "sender_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "request_id",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "content",
+          "Type": "TEXT",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "attachment_ids",
+          "Type": "TEXT",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "reply_to_id",
+          "Type": "INTEGER",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "is_quote",
+          "Type": "tinyint(1)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "created_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "recalled_at",
+          "Type": "INTEGER",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "hidden_at",
+          "Type": "INTEGER",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "bbs_messages_conversation_id_id_index",
+          "Columns": [
+            "conversation_id",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_messages_conversation_id_sender_id_request_id_index",
+          "Columns": [
+            "conversation_id",
+            "sender_id",
+            "request_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"bbs_messages\" (\"id\" integer primary key autoincrement not null, \"conversation_id\" integer not null, \"sender_id\" integer not null, \"request_id\" varchar not null, \"content\" text not null, \"attachment_ids\" text not null, \"reply_to_id\" integer null, \"is_quote\" tinyint(1) not null, \"created_at\" integer not null, \"recalled_at\" integer null, \"hidden_at\" integer null)",
+      "index_sql": {
+        "bbs_messages_conversation_id_id_index": "CREATE INDEX \"bbs_messages_conversation_id_id_index\" on \"bbs_messages\" (\"conversation_id\", \"id\")",
+        "bbs_messages_conversation_id_sender_id_request_id_index": "CREATE INDEX \"bbs_messages_conversation_id_sender_id_request_id_index\" on \"bbs_messages\" (\"conversation_id\", \"sender_id\", \"request_id\")"
+      }
+    },
+    "bbs_notifications": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "actor_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "source_type",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "source_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "reasons",
+          "Type": "TEXT",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "created_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "read_at",
+          "Type": "INTEGER",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "bbs_notifications_source_type_source_id_user_id_index",
+          "Columns": [
+            "source_type",
+            "source_id",
+            "user_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_notifications_user_id_id_index",
+          "Columns": [
+            "user_id",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_notifications_user_id_read_at_id_index",
+          "Columns": [
+            "user_id",
+            "read_at",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"bbs_notifications\" (\"id\" integer primary key autoincrement not null, \"user_id\" integer not null, \"actor_id\" integer not null, \"source_type\" varchar not null, \"source_id\" integer not null, \"reasons\" text not null, \"created_at\" integer not null, \"read_at\" integer null)",
+      "index_sql": {
+        "bbs_notifications_source_type_source_id_user_id_index": "CREATE INDEX \"bbs_notifications_source_type_source_id_user_id_index\" on \"bbs_notifications\" (\"source_type\", \"source_id\", \"user_id\")",
+        "bbs_notifications_user_id_id_index": "CREATE INDEX \"bbs_notifications_user_id_id_index\" on \"bbs_notifications\" (\"user_id\", \"id\")",
+        "bbs_notifications_user_id_read_at_id_index": "CREATE INDEX \"bbs_notifications_user_id_read_at_id_index\" on \"bbs_notifications\" (\"user_id\", \"read_at\", \"id\")"
+      }
+    },
+    "bbs_posts": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "topic_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "content",
+          "Type": "TEXT",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "bbs_posts_topic_id_unique",
+          "Columns": [
+            "topic_id"
+          ],
+          "Unique": true,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"bbs_posts\" (\"id\" integer primary key autoincrement not null, \"topic_id\" integer not null, \"content\" text not null)",
+      "index_sql": {
+        "bbs_posts_topic_id_unique": "CREATE UNIQUE INDEX \"bbs_posts_topic_id_unique\" on \"bbs_posts\" (\"topic_id\")"
+      }
+    },
+    "bbs_replies": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "topic_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "request_id",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "reply_to_id",
+          "Type": "INTEGER",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "is_quote",
+          "Type": "tinyint(1)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "content",
+          "Type": "TEXT",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "image_ids",
+          "Type": "TEXT",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "status",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "deleted_at",
+          "Type": "INTEGER",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "created_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "updated_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "bbs_replies_topic_id_id_index",
+          "Columns": [
+            "topic_id",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_replies_user_id_id_index",
+          "Columns": [
+            "user_id",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_replies_user_id_request_id_index",
+          "Columns": [
+            "user_id",
+            "request_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"bbs_replies\" (\"id\" integer primary key autoincrement not null, \"topic_id\" integer not null, \"user_id\" integer not null, \"request_id\" varchar not null, \"reply_to_id\" integer null, \"is_quote\" tinyint(1) not null, \"content\" text not null, \"image_ids\" text not null, \"status\" integer not null, \"deleted_at\" integer null, \"created_at\" integer not null, \"updated_at\" integer not null)",
+      "index_sql": {
+        "bbs_replies_topic_id_id_index": "CREATE INDEX \"bbs_replies_topic_id_id_index\" on \"bbs_replies\" (\"topic_id\", \"id\")",
+        "bbs_replies_user_id_id_index": "CREATE INDEX \"bbs_replies_user_id_id_index\" on \"bbs_replies\" (\"user_id\", \"id\")",
+        "bbs_replies_user_id_request_id_index": "CREATE INDEX \"bbs_replies_user_id_request_id_index\" on \"bbs_replies\" (\"user_id\", \"request_id\")"
+      }
+    },
+    "bbs_topic_users": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "topic_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "liked_at",
+          "Type": "INTEGER",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "favorited_at",
+          "Type": "INTEGER",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "bbs_topic_users_topic_id_user_id_unique",
+          "Columns": [
+            "topic_id",
+            "user_id"
+          ],
+          "Unique": true,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_topic_users_user_id_favorited_at_topic_id_index",
+          "Columns": [
+            "user_id",
+            "favorited_at",
+            "topic_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"bbs_topic_users\" (\"id\" integer primary key autoincrement not null, \"topic_id\" integer not null, \"user_id\" integer not null, \"liked_at\" integer null, \"favorited_at\" integer null)",
+      "index_sql": {
+        "bbs_topic_users_topic_id_user_id_unique": "CREATE UNIQUE INDEX \"bbs_topic_users_topic_id_user_id_unique\" on \"bbs_topic_users\" (\"topic_id\", \"user_id\")",
+        "bbs_topic_users_user_id_favorited_at_topic_id_index": "CREATE INDEX \"bbs_topic_users_user_id_favorited_at_topic_id_index\" on \"bbs_topic_users\" (\"user_id\", \"favorited_at\", \"topic_id\")"
+      }
+    },
+    "bbs_topics": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "board_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "region",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": "''",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "request_id",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "title",
+          "Type": "varchar",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "text",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": "''",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "image_ids",
+          "Type": "TEXT",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "pinned_at",
+          "Type": "INTEGER",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "locked_at",
+          "Type": "INTEGER",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "status",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "view_count",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "reply_count",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "like_count",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "favorite_count",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "last_reply_at",
+          "Type": "INTEGER",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "deleted_at",
+          "Type": "INTEGER",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "created_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "updated_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "active_at",
+          "Type": "INTEGER",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "bbs_topics_active",
+          "Columns": [
+            "status",
+            "deleted_at",
+            "pinned_at",
+            "active_at",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_topics_board_active",
+          "Columns": [
+            "status",
+            "deleted_at",
+            "board_id",
+            "pinned_at",
+            "active_at",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_topics_status_created_at_id_index",
+          "Columns": [
+            "status",
+            "created_at",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_topics_user_id_id_index",
+          "Columns": [
+            "user_id",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_topics_user_id_request_id_index",
+          "Columns": [
+            "user_id",
+            "request_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"bbs_topics\" (\"id\" integer primary key autoincrement not null, \"board_id\" integer not null, \"user_id\" integer not null, \"region\" varchar not null default '', \"request_id\" varchar not null, \"title\" varchar null, \"text\" varchar not null default '', \"image_ids\" text not null, \"pinned_at\" integer null, \"locked_at\" integer null, \"status\" integer not null, \"view_count\" integer not null, \"reply_count\" integer not null, \"like_count\" integer not null, \"favorite_count\" integer not null, \"last_reply_at\" integer null, \"deleted_at\" integer null, \"created_at\" integer not null, \"updated_at\" integer not null, \"active_at\" integer as (COALESCE(last_reply_at, created_at)))",
+      "index_sql": {
+        "bbs_topics_active": "CREATE INDEX \"bbs_topics_active\" on \"bbs_topics\" (\"status\", \"deleted_at\", \"pinned_at\", \"active_at\", \"id\")",
+        "bbs_topics_board_active": "CREATE INDEX \"bbs_topics_board_active\" on \"bbs_topics\" (\"status\", \"deleted_at\", \"board_id\", \"pinned_at\", \"active_at\", \"id\")",
+        "bbs_topics_status_created_at_id_index": "CREATE INDEX \"bbs_topics_status_created_at_id_index\" on \"bbs_topics\" (\"status\", \"created_at\", \"id\")",
+        "bbs_topics_user_id_id_index": "CREATE INDEX \"bbs_topics_user_id_id_index\" on \"bbs_topics\" (\"user_id\", \"id\")",
+        "bbs_topics_user_id_request_id_index": "CREATE INDEX \"bbs_topics_user_id_request_id_index\" on \"bbs_topics\" (\"user_id\", \"request_id\")"
+      }
+    },
+    "cache": {
+      "columns": [
+        {
+          "Name": "key",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "value",
+          "Type": "TEXT",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "expiration",
+          "Type": "datetime",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "cache_expiration_index",
+          "Columns": [
+            "expiration"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "sqlite_autoindex_cache_1",
+          "Columns": [
+            "key"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"cache\" (\"key\" varchar not null, \"value\" text not null, \"expiration\" datetime not null, primary key (\"key\"))",
+      "index_sql": {
+        "cache_expiration_index": "CREATE INDEX \"cache_expiration_index\" on \"cache\" (\"expiration\")"
+      }
+    },
+    "cache_locks": {
+      "columns": [
+        {
+          "Name": "key",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "owner",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "expiration",
+          "Type": "datetime",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "cache_locks_expiration_index",
+          "Columns": [
+            "expiration"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "sqlite_autoindex_cache_locks_1",
+          "Columns": [
+            "key"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"cache_locks\" (\"key\" varchar not null, \"owner\" varchar not null, \"expiration\" datetime not null, primary key (\"key\"))",
+      "index_sql": {
+        "cache_locks_expiration_index": "CREATE INDEX \"cache_locks_expiration_index\" on \"cache_locks\" (\"expiration\")"
+      }
+    },
+    "failed_jobs": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "job_id",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "connection",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "queue",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "payload",
+          "Type": "TEXT",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "error",
+          "Type": "TEXT",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "failed_at",
+          "Type": "datetime",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "failed_jobs_connection_queue_failed_at_index",
+          "Columns": [
+            "connection",
+            "queue",
+            "failed_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "failed_jobs_job_id_unique",
+          "Columns": [
+            "job_id"
+          ],
+          "Unique": true,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"failed_jobs\" (\"id\" integer primary key autoincrement not null, \"job_id\" varchar not null, \"connection\" varchar not null, \"queue\" varchar not null, \"payload\" text not null, \"error\" text not null, \"failed_at\" datetime not null)",
+      "index_sql": {
+        "failed_jobs_connection_queue_failed_at_index": "CREATE INDEX \"failed_jobs_connection_queue_failed_at_index\" on \"failed_jobs\" (\"connection\", \"queue\", \"failed_at\")",
+        "failed_jobs_job_id_unique": "CREATE UNIQUE INDEX \"failed_jobs_job_id_unique\" on \"failed_jobs\" (\"job_id\")"
+      }
+    },
+    "job_batch_jobs": {
+      "columns": [
+        {
+          "Name": "batch_id",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "job_id",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "status",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "sqlite_autoindex_job_batch_jobs_1",
+          "Columns": [
+            "batch_id",
+            "job_id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"job_batch_jobs\" (\"batch_id\" varchar not null, \"job_id\" varchar not null, \"status\" varchar not null, primary key (\"batch_id\", \"job_id\"))"
+    },
+    "job_batches": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "name",
+          "Type": "varchar",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "total_jobs",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "pending_jobs",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "failed_jobs",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "options",
+          "Type": "TEXT",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "created_at",
+          "Type": "datetime",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "cancelled_at",
+          "Type": "datetime",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "finished_at",
+          "Type": "datetime",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "sqlite_autoindex_job_batches_1",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"job_batches\" (\"id\" varchar not null, \"name\" varchar null, \"total_jobs\" integer not null, \"pending_jobs\" integer not null, \"failed_jobs\" integer not null, \"options\" text not null, \"created_at\" datetime not null, \"cancelled_at\" datetime null, \"finished_at\" datetime null, primary key (\"id\"))"
+    },
+    "jobs": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "queue",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "payload",
+          "Type": "TEXT",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "attempts",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": "'0'",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "reserved_at",
+          "Type": "datetime",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "available_at",
+          "Type": "datetime",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "created_at",
+          "Type": "datetime",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "jobs_queue_id_index",
+          "Columns": [
+            "queue",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"jobs\" (\"id\" integer primary key autoincrement not null, \"queue\" varchar not null, \"payload\" text not null, \"attempts\" integer not null default '0', \"reserved_at\" datetime null, \"available_at\" datetime not null, \"created_at\" datetime not null)",
+      "index_sql": {
+        "jobs_queue_id_index": "CREATE INDEX \"jobs_queue_id_index\" on \"jobs\" (\"queue\", \"id\")"
+      }
+    },
+    "sessions": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "INTEGER",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "ip_address",
+          "Type": "varchar",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "user_agent",
+          "Type": "TEXT",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "payload",
+          "Type": "TEXT",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "last_activity",
+          "Type": "datetime",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "sessions_last_activity_index",
+          "Columns": [
+            "last_activity"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "sessions_user_id_index",
+          "Columns": [
+            "user_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "sqlite_autoindex_sessions_1",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"sessions\" (\"id\" varchar not null, \"user_id\" integer null, \"ip_address\" varchar null, \"user_agent\" text null, \"payload\" text not null, \"last_activity\" datetime not null, primary key (\"id\"))",
+      "index_sql": {
+        "sessions_last_activity_index": "CREATE INDEX \"sessions_last_activity_index\" on \"sessions\" (\"last_activity\")",
+        "sessions_user_id_index": "CREATE INDEX \"sessions_user_id_index\" on \"sessions\" (\"user_id\")"
+      }
+    },
+    "user_tokens": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "sha256",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "expires_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "user_tokens_expires_at_index",
+          "Columns": [
+            "expires_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "user_tokens_sha256_index",
+          "Columns": [
+            "sha256"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "user_tokens_user_id_index",
+          "Columns": [
+            "user_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"user_tokens\" (\"id\" integer primary key autoincrement not null, \"user_id\" integer not null, \"sha256\" varchar not null, \"expires_at\" integer not null)",
+      "index_sql": {
+        "user_tokens_expires_at_index": "CREATE INDEX \"user_tokens_expires_at_index\" on \"user_tokens\" (\"expires_at\")",
+        "user_tokens_sha256_index": "CREATE INDEX \"user_tokens_sha256_index\" on \"user_tokens\" (\"sha256\")",
+        "user_tokens_user_id_index": "CREATE INDEX \"user_tokens_user_id_index\" on \"user_tokens\" (\"user_id\")"
+      }
+    },
+    "users": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "unique_id",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": "''",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "username",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": "''",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "avatar",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": "''",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "avatar_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": "'0'",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "status",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": "'1'",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "muted_until",
+          "Type": "INTEGER",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "name",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "email",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "email_verified_at",
+          "Type": "INTEGER",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "password",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "created_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "updated_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "users_email_index",
+          "Columns": [
+            "email"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "users_unique_id_index",
+          "Columns": [
+            "unique_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "users_username_index",
+          "Columns": [
+            "username"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"users\" (\"id\" integer primary key autoincrement not null, \"unique_id\" varchar not null default '', \"username\" varchar not null default '', \"avatar\" varchar not null default '', \"avatar_id\" integer not null default '0', \"status\" integer not null default '1', \"muted_until\" integer null, \"name\" varchar not null, \"email\" varchar not null, \"email_verified_at\" integer null, \"password\" varchar not null, \"created_at\" integer not null, \"updated_at\" integer not null)",
+      "index_sql": {
+        "users_email_index": "CREATE INDEX \"users_email_index\" on \"users\" (\"email\")",
+        "users_unique_id_index": "CREATE INDEX \"users_unique_id_index\" on \"users\" (\"unique_id\")",
+        "users_username_index": "CREATE INDEX \"users_username_index\" on \"users\" (\"username\")"
+      }
+    }
+  },
+  "checksum": "758eddae1fa9811d793ab224b62223ab5dd821511d715d987c24e51f5250daea"
+}

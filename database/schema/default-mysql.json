@@ -1,0 +1,4015 @@
+{
+  "version": 1,
+  "dialect": "mysql",
+  "migrations": [
+    "0001_01_01_000000_create_users_table",
+    "0001_01_01_000001_create_sessions_table",
+    "0001_01_01_000002_create_cache_table",
+    "0001_01_01_000003_create_jobs_table",
+    "2026_12_25_000001_create_admin_users_table",
+    "2026_12_25_000002_create_admin_sessions_table",
+    "2026_12_25_000003_create_admin_roles_table",
+    "2026_12_25_000004_create_admin_positions_table",
+    "2026_12_25_000005_create_admin_departments_table",
+    "2026_12_25_000006_create_admin_menus_table",
+    "2026_12_25_000007_create_admin_login_logs_table",
+    "2026_12_25_000008_create_admin_operation_logs_table",
+    "2026_12_25_000009_create_admin_files_table",
+    "2026_12_25_000010_create_admin_attachments_table",
+    "2026_12_25_000011_create_admin_messages_table",
+    "2026_12_25_000012_create_admin_notifications_table",
+    "2026_12_25_000020_create_admin_transfers_table",
+    "2026_12_25_000021_create_admin_attachment_categories_table",
+    "2026_12_25_000030_create_admin_tasks_table",
+    "2026_12_25_000031_create_admin_task_logs_table",
+    "2026_12_25_000032_create_admin_backup_plans_table",
+    "2026_12_25_000040_create_admin_settings_table",
+    "2026_12_25_000043_create_admin_mail_logs_table",
+    "2026_12_25_010000_create_user_tokens_table",
+    "2026_12_25_074905_create_articles_table",
+    "2026_12_26_000010_create_bbs_boards_table",
+    "2026_12_26_000011_create_bbs_topics_table",
+    "2026_12_26_000012_create_bbs_posts_table",
+    "2026_12_26_000013_create_bbs_replies_table",
+    "2026_12_26_000014_create_bbs_topic_users_table",
+    "2026_12_26_000015_create_bbs_notifications_table",
+    "2026_12_26_000016_create_bbs_conversations_table",
+    "2026_12_26_000017_create_bbs_conversation_users_table",
+    "2026_12_26_000018_create_bbs_messages_table",
+    "2026_12_26_000021_initialize_user_identity"
+  ],
+  "tables": {
+    "admin_attachment_categories": {
+      "comment": "系统:附件分类表",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "owner_type",
+          "Type": "varchar(32)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "所属身份"
+        },
+        {
+          "Name": "user_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "上传者"
+        },
+        {
+          "Name": "code",
+          "Type": "varchar(16)",
+          "Nullable": false,
+          "Default": "",
+          "AutoIncrement": false,
+          "Comment": "自动归类标识"
+        },
+        {
+          "Name": "name",
+          "Type": "varchar(80)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "分类名"
+        },
+        {
+          "Name": "parent_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "0",
+          "AutoIncrement": false,
+          "Comment": "上级分类"
+        },
+        {
+          "Name": "sort",
+          "Type": "int",
+          "Nullable": false,
+          "Default": "100",
+          "AutoIncrement": false,
+          "Comment": "排序"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "创建时间"
+        },
+        {
+          "Name": "updated_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "修改时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_attachment_categories_owner_type_user_id_index",
+          "Columns": [
+            "owner_type",
+            "user_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_attachment_categories_parent_id_index",
+          "Columns": [
+            "parent_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE `admin_attachment_categories` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `owner_type` varchar(32) NOT NULL COMMENT '所属身份',\n  `user_id` bigint NOT NULL COMMENT '上传者',\n  `code` varchar(16) NOT NULL DEFAULT '' COMMENT '自动归类标识',\n  `name` varchar(80) NOT NULL COMMENT '分类名',\n  `parent_id` bigint NOT NULL DEFAULT '0' COMMENT '上级分类',\n  `sort` int NOT NULL DEFAULT '100' COMMENT '排序',\n  `created_at` bigint NOT NULL COMMENT '创建时间',\n  `updated_at` bigint NOT NULL COMMENT '修改时间',\n  PRIMARY KEY (`id`),\n  KEY `admin_attachment_categories_owner_type_user_id_index` (`owner_type`,`user_id`),\n  KEY `admin_attachment_categories_parent_id_index` (`parent_id`)\n) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='系统:附件分类表'"
+    },
+    "admin_attachments": {
+      "comment": "系统:附件表",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "file_id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "文件编号"
+        },
+        {
+          "Name": "name",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "附件名"
+        },
+        {
+          "Name": "user_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "上传者"
+        },
+        {
+          "Name": "owner_type",
+          "Type": "varchar(32)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "所属身份"
+        },
+        {
+          "Name": "scope",
+          "Type": "varchar(32)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "业务归属"
+        },
+        {
+          "Name": "category_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "分类"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "创建时间"
+        },
+        {
+          "Name": "updated_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "修改时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_attachments_categories",
+          "Columns": [
+            "scope",
+            "owner_type",
+            "category_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_attachments_file_id_index",
+          "Columns": [
+            "file_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_attachments_owner_type_user_id_scope_index",
+          "Columns": [
+            "owner_type",
+            "user_id",
+            "scope"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_attachments_scope_created_at_id_index",
+          "Columns": [
+            "scope",
+            "created_at",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE `admin_attachments` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `file_id` bigint unsigned NOT NULL COMMENT '文件编号',\n  `name` varchar(255) NOT NULL COMMENT '附件名',\n  `user_id` bigint NOT NULL COMMENT '上传者',\n  `owner_type` varchar(32) NOT NULL COMMENT '所属身份',\n  `scope` varchar(32) NOT NULL COMMENT '业务归属',\n  `category_id` bigint NOT NULL COMMENT '分类',\n  `created_at` bigint NOT NULL COMMENT '创建时间',\n  `updated_at` bigint NOT NULL COMMENT '修改时间',\n  PRIMARY KEY (`id`),\n  KEY `admin_attachments_owner_type_user_id_scope_index` (`owner_type`,`user_id`,`scope`),\n  KEY `admin_attachments_scope_created_at_id_index` (`scope`,`created_at`,`id`),\n  KEY `admin_attachments_categories` (`scope`,`owner_type`,`category_id`),\n  KEY `admin_attachments_file_id_index` (`file_id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='系统:附件表'"
+    },
+    "admin_backup_plans": {
+      "comment": "系统:数据库备份计划",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "name",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "名称"
+        },
+        {
+          "Name": "connection",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "数据库连接"
+        },
+        {
+          "Name": "disk",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "私有磁盘"
+        },
+        {
+          "Name": "time",
+          "Type": "varchar(5)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "本地执行时间"
+        },
+        {
+          "Name": "timezone",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "时区"
+        },
+        {
+          "Name": "daily",
+          "Type": "int",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "日备保留份数"
+        },
+        {
+          "Name": "weekly",
+          "Type": "int",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "周备保留份数"
+        },
+        {
+          "Name": "enabled",
+          "Type": "tinyint(1)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "是否启用"
+        },
+        {
+          "Name": "next_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "下次执行时间"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "创建时间"
+        },
+        {
+          "Name": "updated_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "更新时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_backup_plans_enabled_next_at_index",
+          "Columns": [
+            "enabled",
+            "next_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE `admin_backup_plans` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `name` varchar(255) NOT NULL COMMENT '名称',\n  `connection` varchar(255) NOT NULL COMMENT '数据库连接',\n  `disk` varchar(255) NOT NULL COMMENT '私有磁盘',\n  `time` varchar(5) NOT NULL COMMENT '本地执行时间',\n  `timezone` varchar(255) NOT NULL COMMENT '时区',\n  `daily` int NOT NULL COMMENT '日备保留份数',\n  `weekly` int NOT NULL COMMENT '周备保留份数',\n  `enabled` tinyint(1) NOT NULL COMMENT '是否启用',\n  `next_at` bigint NOT NULL COMMENT '下次执行时间',\n  `created_at` bigint NOT NULL COMMENT '创建时间',\n  `updated_at` bigint NOT NULL COMMENT '更新时间',\n  PRIMARY KEY (`id`),\n  KEY `admin_backup_plans_enabled_next_at_index` (`enabled`,`next_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='系统:数据库备份计划'"
+    },
+    "admin_departments": {
+      "comment": "系统:部门表",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "name",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "部门名称"
+        },
+        {
+          "Name": "code",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "标识"
+        },
+        {
+          "Name": "parent_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "上级部门"
+        },
+        {
+          "Name": "leader",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "负责人"
+        },
+        {
+          "Name": "sort",
+          "Type": "int",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "排序"
+        },
+        {
+          "Name": "status",
+          "Type": "tinyint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "状态 1正常 2停用或失败"
+        },
+        {
+          "Name": "remark",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "备注"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "创建时间"
+        },
+        {
+          "Name": "updated_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "修改时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_departments_code_index",
+          "Columns": [
+            "code"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_departments_parent_id_index",
+          "Columns": [
+            "parent_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE `admin_departments` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `name` varchar(255) NOT NULL COMMENT '部门名称',\n  `code` varchar(255) NOT NULL COMMENT '标识',\n  `parent_id` bigint NOT NULL COMMENT '上级部门',\n  `leader` varchar(255) NOT NULL COMMENT '负责人',\n  `sort` int NOT NULL COMMENT '排序',\n  `status` tinyint NOT NULL COMMENT '状态 1正常 2停用或失败',\n  `remark` varchar(255) NOT NULL COMMENT '备注',\n  `created_at` bigint NOT NULL COMMENT '创建时间',\n  `updated_at` bigint NOT NULL COMMENT '修改时间',\n  PRIMARY KEY (`id`),\n  KEY `admin_departments_code_index` (`code`),\n  KEY `admin_departments_parent_id_index` (`parent_id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='系统:部门表'"
+    },
+    "admin_files": {
+      "comment": "系统:存储文件表",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "sha256",
+          "Type": "varchar(64)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "SHA-256 内容摘要"
+        },
+        {
+          "Name": "path",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "存储路径"
+        },
+        {
+          "Name": "disk",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "存储磁盘"
+        },
+        {
+          "Name": "size",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "字节数"
+        },
+        {
+          "Name": "mime",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "文件类型"
+        },
+        {
+          "Name": "unreferenced_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "最后一个引用移除时间"
+        },
+        {
+          "Name": "width",
+          "Type": "int",
+          "Nullable": false,
+          "Default": "0",
+          "AutoIncrement": false,
+          "Comment": "原图宽度"
+        },
+        {
+          "Name": "height",
+          "Type": "int",
+          "Nullable": false,
+          "Default": "0",
+          "AutoIncrement": false,
+          "Comment": "原图高度"
+        },
+        {
+          "Name": "thumbnail",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": "",
+          "AutoIncrement": false,
+          "Comment": "预览图路径"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "上传时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_files_sha256_unique",
+          "Columns": [
+            "sha256"
+          ],
+          "Unique": true,
+          "Primary": false
+        },
+        {
+          "Name": "admin_files_unreferenced_at_index",
+          "Columns": [
+            "unreferenced_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE `admin_files` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `sha256` varchar(64) NOT NULL COMMENT 'SHA-256 内容摘要',\n  `path` varchar(255) NOT NULL COMMENT '存储路径',\n  `disk` varchar(255) NOT NULL COMMENT '存储磁盘',\n  `size` bigint NOT NULL COMMENT '字节数',\n  `mime` varchar(255) NOT NULL COMMENT '文件类型',\n  `unreferenced_at` bigint NOT NULL COMMENT '最后一个引用移除时间',\n  `width` int NOT NULL DEFAULT '0' COMMENT '原图宽度',\n  `height` int NOT NULL DEFAULT '0' COMMENT '原图高度',\n  `thumbnail` varchar(255) NOT NULL DEFAULT '' COMMENT '预览图路径',\n  `created_at` bigint NOT NULL COMMENT '上传时间',\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `admin_files_sha256_unique` (`sha256`),\n  KEY `admin_files_unreferenced_at_index` (`unreferenced_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='系统:存储文件表'"
+    },
+    "admin_login_logs": {
+      "comment": "系统:登录日志表",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "管理员"
+        },
+        {
+          "Name": "username",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "登录账号"
+        },
+        {
+          "Name": "ip",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "请求地址"
+        },
+        {
+          "Name": "user_agent",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "客户端"
+        },
+        {
+          "Name": "status",
+          "Type": "tinyint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "状态 1正常 2停用或失败"
+        },
+        {
+          "Name": "message",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "描述"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "登录时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_login_logs_created_at_index",
+          "Columns": [
+            "created_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_login_logs_user_id_created_at_id_index",
+          "Columns": [
+            "user_id",
+            "created_at",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE `admin_login_logs` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `user_id` bigint NOT NULL COMMENT '管理员',\n  `username` varchar(255) NOT NULL COMMENT '登录账号',\n  `ip` varchar(255) NOT NULL COMMENT '请求地址',\n  `user_agent` text NOT NULL COMMENT '客户端',\n  `status` tinyint NOT NULL COMMENT '状态 1正常 2停用或失败',\n  `message` varchar(255) NOT NULL COMMENT '描述',\n  `created_at` bigint NOT NULL COMMENT '登录时间',\n  PRIMARY KEY (`id`),\n  KEY `admin_login_logs_user_id_created_at_id_index` (`user_id`,`created_at`,`id`),\n  KEY `admin_login_logs_created_at_index` (`created_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='系统:登录日志表'"
+    },
+    "admin_mail_logs": {
+      "comment": "系统:邮件发送日志表",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "操作管理员"
+        },
+        {
+          "Name": "email",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "收件人"
+        },
+        {
+          "Name": "subject",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "主题"
+        },
+        {
+          "Name": "mailer",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "邮件通道"
+        },
+        {
+          "Name": "status",
+          "Type": "tinyint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "结果 1成功 2失败"
+        },
+        {
+          "Name": "message",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "结果说明"
+        },
+        {
+          "Name": "sender",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": "",
+          "AutoIncrement": false,
+          "Comment": "发件邮箱"
+        },
+        {
+          "Name": "gateway",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": "",
+          "AutoIncrement": false,
+          "Comment": "邮件主机"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "发送时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_mail_logs_created_at_index",
+          "Columns": [
+            "created_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_mail_logs_user_id_created_at_id_index",
+          "Columns": [
+            "user_id",
+            "created_at",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE `admin_mail_logs` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `user_id` bigint NOT NULL COMMENT '操作管理员',\n  `email` varchar(255) NOT NULL COMMENT '收件人',\n  `subject` varchar(255) NOT NULL COMMENT '主题',\n  `mailer` varchar(255) NOT NULL COMMENT '邮件通道',\n  `status` tinyint NOT NULL COMMENT '结果 1成功 2失败',\n  `message` varchar(255) NOT NULL COMMENT '结果说明',\n  `sender` varchar(255) NOT NULL DEFAULT '' COMMENT '发件邮箱',\n  `gateway` varchar(255) NOT NULL DEFAULT '' COMMENT '邮件主机',\n  `created_at` bigint NOT NULL COMMENT '发送时间',\n  PRIMARY KEY (`id`),\n  KEY `admin_mail_logs_user_id_created_at_id_index` (`user_id`,`created_at`,`id`),\n  KEY `admin_mail_logs_created_at_index` (`created_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='系统:邮件发送日志表'"
+    },
+    "admin_menus": {
+      "comment": "系统:自定义菜单表",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "key",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "菜单标识"
+        },
+        {
+          "Name": "parent_key",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "上级菜单标识"
+        },
+        {
+          "Name": "title",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "标题"
+        },
+        {
+          "Name": "path",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "路径"
+        },
+        {
+          "Name": "icon",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "图标"
+        },
+        {
+          "Name": "type",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "类型"
+        },
+        {
+          "Name": "sort",
+          "Type": "int",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "排序"
+        },
+        {
+          "Name": "status",
+          "Type": "tinyint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "状态 1正常 2停用或失败"
+        },
+        {
+          "Name": "is_hidden",
+          "Type": "tinyint(1)",
+          "Nullable": false,
+          "Default": "0",
+          "AutoIncrement": false,
+          "Comment": "隐藏菜单"
+        },
+        {
+          "Name": "is_fixed_tab",
+          "Type": "tinyint(1)",
+          "Nullable": false,
+          "Default": "0",
+          "AutoIncrement": false,
+          "Comment": "固定标签页"
+        },
+        {
+          "Name": "is_keep_alive",
+          "Type": "tinyint(1)",
+          "Nullable": false,
+          "Default": "1",
+          "AutoIncrement": false,
+          "Comment": "缓存页面"
+        },
+        {
+          "Name": "is_full_page",
+          "Type": "tinyint(1)",
+          "Nullable": false,
+          "Default": "0",
+          "AutoIncrement": false,
+          "Comment": "全屏显示"
+        },
+        {
+          "Name": "is_iframe",
+          "Type": "tinyint(1)",
+          "Nullable": false,
+          "Default": "0",
+          "AutoIncrement": false,
+          "Comment": "内嵌外链"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "创建时间"
+        },
+        {
+          "Name": "updated_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "修改时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_menus_key_index",
+          "Columns": [
+            "key"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE `admin_menus` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `key` varchar(255) NOT NULL COMMENT '菜单标识',\n  `parent_key` varchar(255) NOT NULL COMMENT '上级菜单标识',\n  `title` varchar(255) NOT NULL COMMENT '标题',\n  `path` varchar(255) NOT NULL COMMENT '路径',\n  `icon` varchar(255) NOT NULL COMMENT '图标',\n  `type` varchar(255) NOT NULL COMMENT '类型',\n  `sort` int NOT NULL COMMENT '排序',\n  `status` tinyint NOT NULL COMMENT '状态 1正常 2停用或失败',\n  `is_hidden` tinyint(1) NOT NULL DEFAULT '0' COMMENT '隐藏菜单',\n  `is_fixed_tab` tinyint(1) NOT NULL DEFAULT '0' COMMENT '固定标签页',\n  `is_keep_alive` tinyint(1) NOT NULL DEFAULT '1' COMMENT '缓存页面',\n  `is_full_page` tinyint(1) NOT NULL DEFAULT '0' COMMENT '全屏显示',\n  `is_iframe` tinyint(1) NOT NULL DEFAULT '0' COMMENT '内嵌外链',\n  `created_at` bigint NOT NULL COMMENT '创建时间',\n  `updated_at` bigint NOT NULL COMMENT '修改时间',\n  PRIMARY KEY (`id`),\n  KEY `admin_menus_key_index` (`key`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='系统:自定义菜单表'"
+    },
+    "admin_messages": {
+      "comment": "系统:私信表",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "sender_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "发送人"
+        },
+        {
+          "Name": "receiver_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "接收人"
+        },
+        {
+          "Name": "request_id",
+          "Type": "varchar(80)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "请求标识"
+        },
+        {
+          "Name": "body",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "消息内容"
+        },
+        {
+          "Name": "attachment_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "附件"
+        },
+        {
+          "Name": "read_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "已读时间"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "发送时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_messages_attachment_id_index",
+          "Columns": [
+            "attachment_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_messages_created_at_index",
+          "Columns": [
+            "created_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_messages_receiver_id_read_at_index",
+          "Columns": [
+            "receiver_id",
+            "read_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_messages_sender_id_receiver_id_id_index",
+          "Columns": [
+            "sender_id",
+            "receiver_id",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_messages_sender_id_request_id_index",
+          "Columns": [
+            "sender_id",
+            "request_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE `admin_messages` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `sender_id` bigint NOT NULL COMMENT '发送人',\n  `receiver_id` bigint NOT NULL COMMENT '接收人',\n  `request_id` varchar(80) NOT NULL COMMENT '请求标识',\n  `body` text NOT NULL COMMENT '消息内容',\n  `attachment_id` bigint NOT NULL COMMENT '附件',\n  `read_at` bigint NOT NULL COMMENT '已读时间',\n  `created_at` bigint NOT NULL COMMENT '发送时间',\n  PRIMARY KEY (`id`),\n  KEY `admin_messages_sender_id_request_id_index` (`sender_id`,`request_id`),\n  KEY `admin_messages_sender_id_receiver_id_id_index` (`sender_id`,`receiver_id`,`id`),\n  KEY `admin_messages_receiver_id_read_at_index` (`receiver_id`,`read_at`),\n  KEY `admin_messages_attachment_id_index` (`attachment_id`),\n  KEY `admin_messages_created_at_index` (`created_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='系统:私信表'"
+    },
+    "admin_notifications": {
+      "comment": "系统:通知表",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "接收人"
+        },
+        {
+          "Name": "title",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "标题"
+        },
+        {
+          "Name": "body",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "正文"
+        },
+        {
+          "Name": "path",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "页面链接"
+        },
+        {
+          "Name": "read_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "已读时间"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "发送时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_notifications_created_at_index",
+          "Columns": [
+            "created_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_notifications_user_id_read_at_index",
+          "Columns": [
+            "user_id",
+            "read_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE `admin_notifications` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `user_id` bigint NOT NULL COMMENT '接收人',\n  `title` varchar(255) NOT NULL COMMENT '标题',\n  `body` text NOT NULL COMMENT '正文',\n  `path` varchar(255) NOT NULL COMMENT '页面链接',\n  `read_at` bigint NOT NULL COMMENT '已读时间',\n  `created_at` bigint NOT NULL COMMENT '发送时间',\n  PRIMARY KEY (`id`),\n  KEY `admin_notifications_user_id_read_at_index` (`user_id`,`read_at`),\n  KEY `admin_notifications_created_at_index` (`created_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='系统:通知表'"
+    },
+    "admin_operation_logs": {
+      "comment": "系统:操作日志表",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "管理员"
+        },
+        {
+          "Name": "username",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "登录账号"
+        },
+        {
+          "Name": "ip",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "请求地址"
+        },
+        {
+          "Name": "user_agent",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "客户端"
+        },
+        {
+          "Name": "action",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "动作"
+        },
+        {
+          "Name": "resource",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "资源"
+        },
+        {
+          "Name": "resource_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "资源标识"
+        },
+        {
+          "Name": "before",
+          "Type": "longtext",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "变更前"
+        },
+        {
+          "Name": "after",
+          "Type": "longtext",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "变更后"
+        },
+        {
+          "Name": "message",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "描述"
+        },
+        {
+          "Name": "status",
+          "Type": "tinyint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "状态 1正常 2停用或失败"
+        },
+        {
+          "Name": "route",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": "",
+          "AutoIncrement": false,
+          "Comment": "操作路由"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "操作时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_operation_logs_created_at_index",
+          "Columns": [
+            "created_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_operation_logs_user_id_created_at_id_index",
+          "Columns": [
+            "user_id",
+            "created_at",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE `admin_operation_logs` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `user_id` bigint NOT NULL COMMENT '管理员',\n  `username` varchar(255) NOT NULL COMMENT '登录账号',\n  `ip` varchar(255) NOT NULL COMMENT '请求地址',\n  `user_agent` text NOT NULL COMMENT '客户端',\n  `action` varchar(255) NOT NULL COMMENT '动作',\n  `resource` varchar(255) NOT NULL COMMENT '资源',\n  `resource_id` bigint NOT NULL COMMENT '资源标识',\n  `before` longtext NOT NULL COMMENT '变更前',\n  `after` longtext NOT NULL COMMENT '变更后',\n  `message` varchar(255) NOT NULL COMMENT '描述',\n  `status` tinyint NOT NULL COMMENT '状态 1正常 2停用或失败',\n  `route` varchar(255) NOT NULL DEFAULT '' COMMENT '操作路由',\n  `created_at` bigint NOT NULL COMMENT '操作时间',\n  PRIMARY KEY (`id`),\n  KEY `admin_operation_logs_user_id_created_at_id_index` (`user_id`,`created_at`,`id`),\n  KEY `admin_operation_logs_created_at_index` (`created_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='系统:操作日志表'"
+    },
+    "admin_positions": {
+      "comment": "系统:岗位表",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "name",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "岗位名称"
+        },
+        {
+          "Name": "code",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "标识"
+        },
+        {
+          "Name": "sort",
+          "Type": "int",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "排序"
+        },
+        {
+          "Name": "status",
+          "Type": "tinyint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "状态 1正常 2停用或失败"
+        },
+        {
+          "Name": "remark",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "备注"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "创建时间"
+        },
+        {
+          "Name": "updated_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "修改时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_positions_code_index",
+          "Columns": [
+            "code"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE `admin_positions` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `name` varchar(255) NOT NULL COMMENT '岗位名称',\n  `code` varchar(255) NOT NULL COMMENT '标识',\n  `sort` int NOT NULL COMMENT '排序',\n  `status` tinyint NOT NULL COMMENT '状态 1正常 2停用或失败',\n  `remark` varchar(255) NOT NULL COMMENT '备注',\n  `created_at` bigint NOT NULL COMMENT '创建时间',\n  `updated_at` bigint NOT NULL COMMENT '修改时间',\n  PRIMARY KEY (`id`),\n  KEY `admin_positions_code_index` (`code`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='系统:岗位表'"
+    },
+    "admin_roles": {
+      "comment": "系统:角色表",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "name",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "角色名称"
+        },
+        {
+          "Name": "code",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "标识"
+        },
+        {
+          "Name": "scope",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "数据范围"
+        },
+        {
+          "Name": "department_ids",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "自定义部门"
+        },
+        {
+          "Name": "permissions",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "权限标识"
+        },
+        {
+          "Name": "sort",
+          "Type": "int",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "排序"
+        },
+        {
+          "Name": "status",
+          "Type": "tinyint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "状态 1正常 2停用或失败"
+        },
+        {
+          "Name": "remark",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "备注"
+        },
+        {
+          "Name": "level",
+          "Type": "int",
+          "Nullable": false,
+          "Default": "100",
+          "AutoIncrement": false,
+          "Comment": "角色级别，数值越小级别越高"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "创建时间"
+        },
+        {
+          "Name": "updated_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "修改时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_roles_code_index",
+          "Columns": [
+            "code"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE `admin_roles` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `name` varchar(255) NOT NULL COMMENT '角色名称',\n  `code` varchar(255) NOT NULL COMMENT '标识',\n  `scope` varchar(255) NOT NULL COMMENT '数据范围',\n  `department_ids` text NOT NULL COMMENT '自定义部门',\n  `permissions` text NOT NULL COMMENT '权限标识',\n  `sort` int NOT NULL COMMENT '排序',\n  `status` tinyint NOT NULL COMMENT '状态 1正常 2停用或失败',\n  `remark` varchar(255) NOT NULL COMMENT '备注',\n  `level` int NOT NULL DEFAULT '100' COMMENT '角色级别，数值越小级别越高',\n  `created_at` bigint NOT NULL COMMENT '创建时间',\n  `updated_at` bigint NOT NULL COMMENT '修改时间',\n  PRIMARY KEY (`id`),\n  KEY `admin_roles_code_index` (`code`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='系统:角色表'"
+    },
+    "admin_sessions": {
+      "comment": "系统:管理员会话表",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "管理员"
+        },
+        {
+          "Name": "token_hash",
+          "Type": "varchar(64)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "令牌摘要"
+        },
+        {
+          "Name": "expires_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "过期时间"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "创建时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_sessions_expires_at_index",
+          "Columns": [
+            "expires_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_sessions_token_hash_index",
+          "Columns": [
+            "token_hash"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_sessions_user_id_index",
+          "Columns": [
+            "user_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE `admin_sessions` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `user_id` bigint NOT NULL COMMENT '管理员',\n  `token_hash` varchar(64) NOT NULL COMMENT '令牌摘要',\n  `expires_at` bigint NOT NULL COMMENT '过期时间',\n  `created_at` bigint NOT NULL COMMENT '创建时间',\n  PRIMARY KEY (`id`),\n  KEY `admin_sessions_user_id_index` (`user_id`),\n  KEY `admin_sessions_token_hash_index` (`token_hash`),\n  KEY `admin_sessions_expires_at_index` (`expires_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='系统:管理员会话表'"
+    },
+    "admin_settings": {
+      "comment": "系统:配置分组",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "key",
+          "Type": "varchar(96)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "配置组"
+        },
+        {
+          "Name": "val",
+          "Type": "json",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "配置内容"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "创建时间"
+        },
+        {
+          "Name": "updated_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "更新时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_settings_key_unique",
+          "Columns": [
+            "key"
+          ],
+          "Unique": true,
+          "Primary": false
+        },
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE `admin_settings` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `key` varchar(96) NOT NULL COMMENT '配置组',\n  `val` json NOT NULL COMMENT '配置内容',\n  `created_at` bigint NOT NULL COMMENT '创建时间',\n  `updated_at` bigint NOT NULL COMMENT '更新时间',\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `admin_settings_key_unique` (`key`)\n) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='系统:配置分组'"
+    },
+    "admin_task_logs": {
+      "comment": "系统:定时任务执行日志",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "task_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "在线任务编号"
+        },
+        {
+          "Name": "name",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "任务名称"
+        },
+        {
+          "Name": "status",
+          "Type": "varchar(16)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "执行结果"
+        },
+        {
+          "Name": "code",
+          "Type": "int",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "HTTP 响应状态"
+        },
+        {
+          "Name": "duration_ms",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "执行耗时毫秒"
+        },
+        {
+          "Name": "error",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "异常摘要"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "执行时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_task_logs_created_at_index",
+          "Columns": [
+            "created_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_task_logs_task_id_created_at_index",
+          "Columns": [
+            "task_id",
+            "created_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE `admin_task_logs` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `task_id` bigint NOT NULL COMMENT '在线任务编号',\n  `name` varchar(255) NOT NULL COMMENT '任务名称',\n  `status` varchar(16) NOT NULL COMMENT '执行结果',\n  `code` int NOT NULL COMMENT 'HTTP 响应状态',\n  `duration_ms` bigint NOT NULL COMMENT '执行耗时毫秒',\n  `error` text NOT NULL COMMENT '异常摘要',\n  `created_at` bigint NOT NULL COMMENT '执行时间',\n  PRIMARY KEY (`id`),\n  KEY `admin_task_logs_task_id_created_at_index` (`task_id`,`created_at`),\n  KEY `admin_task_logs_created_at_index` (`created_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='系统:定时任务执行日志'"
+    },
+    "admin_tasks": {
+      "comment": "系统:在线定时任务",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "name",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "名称"
+        },
+        {
+          "Name": "cron",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "五段式 Cron"
+        },
+        {
+          "Name": "timezone",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "时区"
+        },
+        {
+          "Name": "next_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "下次执行时间"
+        },
+        {
+          "Name": "enabled",
+          "Type": "tinyint(1)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "是否启用"
+        },
+        {
+          "Name": "method",
+          "Type": "varchar(12)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "GET、POST 或 MONITOR"
+        },
+        {
+          "Name": "url",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "目标地址"
+        },
+        {
+          "Name": "params",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "JSON 参数"
+        },
+        {
+          "Name": "timeout",
+          "Type": "int",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "超时秒数"
+        },
+        {
+          "Name": "retries",
+          "Type": "int",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "额外尝试次数"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "创建时间"
+        },
+        {
+          "Name": "updated_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "更新时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_tasks_enabled_next_at_index",
+          "Columns": [
+            "enabled",
+            "next_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE `admin_tasks` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `name` varchar(255) NOT NULL COMMENT '名称',\n  `cron` varchar(255) NOT NULL COMMENT '五段式 Cron',\n  `timezone` varchar(255) NOT NULL COMMENT '时区',\n  `next_at` bigint NOT NULL COMMENT '下次执行时间',\n  `enabled` tinyint(1) NOT NULL COMMENT '是否启用',\n  `method` varchar(12) NOT NULL COMMENT 'GET、POST 或 MONITOR',\n  `url` text NOT NULL COMMENT '目标地址',\n  `params` text NOT NULL COMMENT 'JSON 参数',\n  `timeout` int NOT NULL COMMENT '超时秒数',\n  `retries` int NOT NULL COMMENT '额外尝试次数',\n  `created_at` bigint NOT NULL COMMENT '创建时间',\n  `updated_at` bigint NOT NULL COMMENT '更新时间',\n  PRIMARY KEY (`id`),\n  KEY `admin_tasks_enabled_next_at_index` (`enabled`,`next_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='系统:在线定时任务'"
+    },
+    "admin_transfers": {
+      "comment": "系统:数据导入与异步产物",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "申请人"
+        },
+        {
+          "Name": "kind",
+          "Type": "varchar(24)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "任务类型"
+        },
+        {
+          "Name": "resource",
+          "Type": "varchar(64)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "业务资源"
+        },
+        {
+          "Name": "name",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "文件名"
+        },
+        {
+          "Name": "format",
+          "Type": "varchar(12)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "文件格式"
+        },
+        {
+          "Name": "filters",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "筛选条件"
+        },
+        {
+          "Name": "disk",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "私有存储磁盘"
+        },
+        {
+          "Name": "path",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "私有存储路径"
+        },
+        {
+          "Name": "status",
+          "Type": "varchar(24)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "任务状态"
+        },
+        {
+          "Name": "progress",
+          "Type": "int",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "进度百分比"
+        },
+        {
+          "Name": "count",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "数据行数"
+        },
+        {
+          "Name": "error",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "失败摘要"
+        },
+        {
+          "Name": "expires_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "文件过期时间"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "申请时间"
+        },
+        {
+          "Name": "updated_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "状态更新时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_transfers_expires_at_index",
+          "Columns": [
+            "expires_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_transfers_user_id_kind_status_index",
+          "Columns": [
+            "user_id",
+            "kind",
+            "status"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE `admin_transfers` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `user_id` bigint NOT NULL COMMENT '申请人',\n  `kind` varchar(24) NOT NULL COMMENT '任务类型',\n  `resource` varchar(64) NOT NULL COMMENT '业务资源',\n  `name` varchar(255) NOT NULL COMMENT '文件名',\n  `format` varchar(12) NOT NULL COMMENT '文件格式',\n  `filters` text NOT NULL COMMENT '筛选条件',\n  `disk` varchar(255) NOT NULL COMMENT '私有存储磁盘',\n  `path` varchar(255) NOT NULL COMMENT '私有存储路径',\n  `status` varchar(24) NOT NULL COMMENT '任务状态',\n  `progress` int NOT NULL COMMENT '进度百分比',\n  `count` bigint NOT NULL COMMENT '数据行数',\n  `error` text NOT NULL COMMENT '失败摘要',\n  `expires_at` bigint NOT NULL COMMENT '文件过期时间',\n  `created_at` bigint NOT NULL COMMENT '申请时间',\n  `updated_at` bigint NOT NULL COMMENT '状态更新时间',\n  PRIMARY KEY (`id`),\n  KEY `admin_transfers_user_id_kind_status_index` (`user_id`,`kind`,`status`),\n  KEY `admin_transfers_expires_at_index` (`expires_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='系统:数据导入与异步产物'"
+    },
+    "admin_users": {
+      "comment": "系统:管理员表",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "username",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "用户名"
+        },
+        {
+          "Name": "name",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "姓名"
+        },
+        {
+          "Name": "password",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "密码哈希"
+        },
+        {
+          "Name": "email",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "邮箱"
+        },
+        {
+          "Name": "phone",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "手机号"
+        },
+        {
+          "Name": "avatar",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "头像"
+        },
+        {
+          "Name": "department_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "所属部门"
+        },
+        {
+          "Name": "role_ids",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "角色"
+        },
+        {
+          "Name": "position_ids",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "岗位"
+        },
+        {
+          "Name": "super_admin",
+          "Type": "tinyint(1)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "超级管理员"
+        },
+        {
+          "Name": "status",
+          "Type": "tinyint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "状态 1正常 2停用或失败"
+        },
+        {
+          "Name": "last_login_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "最近登录时间"
+        },
+        {
+          "Name": "home_path",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": "/dashboard",
+          "AutoIncrement": false,
+          "Comment": "登录首页"
+        },
+        {
+          "Name": "gender",
+          "Type": "int",
+          "Nullable": false,
+          "Default": "0",
+          "AutoIncrement": false,
+          "Comment": "性别 0保密 1男 2女"
+        },
+        {
+          "Name": "remark",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": "",
+          "AutoIncrement": false,
+          "Comment": "备注"
+        },
+        {
+          "Name": "bio",
+          "Type": "varchar(500)",
+          "Nullable": false,
+          "Default": "",
+          "AutoIncrement": false,
+          "Comment": "个人介绍"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "创建时间"
+        },
+        {
+          "Name": "updated_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "修改时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_users_department_id_index",
+          "Columns": [
+            "department_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_users_status_index",
+          "Columns": [
+            "status"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_users_username_index",
+          "Columns": [
+            "username"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE `admin_users` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `username` varchar(255) NOT NULL COMMENT '用户名',\n  `name` varchar(255) NOT NULL COMMENT '姓名',\n  `password` varchar(255) NOT NULL COMMENT '密码哈希',\n  `email` varchar(255) NOT NULL COMMENT '邮箱',\n  `phone` varchar(255) NOT NULL COMMENT '手机号',\n  `avatar` varchar(255) NOT NULL COMMENT '头像',\n  `department_id` bigint NOT NULL COMMENT '所属部门',\n  `role_ids` text NOT NULL COMMENT '角色',\n  `position_ids` text NOT NULL COMMENT '岗位',\n  `super_admin` tinyint(1) NOT NULL COMMENT '超级管理员',\n  `status` tinyint NOT NULL COMMENT '状态 1正常 2停用或失败',\n  `last_login_at` bigint NOT NULL COMMENT '最近登录时间',\n  `home_path` varchar(255) NOT NULL DEFAULT '/dashboard' COMMENT '登录首页',\n  `gender` int NOT NULL DEFAULT '0' COMMENT '性别 0保密 1男 2女',\n  `remark` varchar(255) NOT NULL DEFAULT '' COMMENT '备注',\n  `bio` varchar(500) NOT NULL DEFAULT '' COMMENT '个人介绍',\n  `created_at` bigint NOT NULL COMMENT '创建时间',\n  `updated_at` bigint NOT NULL COMMENT '修改时间',\n  PRIMARY KEY (`id`),\n  KEY `admin_users_username_index` (`username`),\n  KEY `admin_users_department_id_index` (`department_id`),\n  KEY `admin_users_status_index` (`status`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='系统:管理员表'"
+    },
+    "articles": {
+      "comment": "文章管理",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "title",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "标题"
+        },
+        {
+          "Name": "content",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "正文"
+        },
+        {
+          "Name": "status",
+          "Type": "tinyint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "状态"
+        },
+        {
+          "Name": "created_by",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "0",
+          "AutoIncrement": false,
+          "Comment": "创建人"
+        },
+        {
+          "Name": "department_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "0",
+          "AutoIncrement": false,
+          "Comment": "所属部门"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "创建时间"
+        },
+        {
+          "Name": "updated_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "修改时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "articles_created_by_index",
+          "Columns": [
+            "created_by"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "articles_department_id_index",
+          "Columns": [
+            "department_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE `articles` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `title` varchar(255) NOT NULL COMMENT '标题',\n  `content` text NOT NULL COMMENT '正文',\n  `status` tinyint NOT NULL COMMENT '状态',\n  `created_by` bigint NOT NULL DEFAULT '0' COMMENT '创建人',\n  `department_id` bigint NOT NULL DEFAULT '0' COMMENT '所属部门',\n  `created_at` bigint NOT NULL COMMENT '创建时间',\n  `updated_at` bigint NOT NULL COMMENT '修改时间',\n  PRIMARY KEY (`id`),\n  KEY `articles_created_by_index` (`created_by`),\n  KEY `articles_department_id_index` (`department_id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='文章管理'"
+    },
+    "bbs_boards": {
+      "comment": "论坛:版块",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "name",
+          "Type": "varchar(80)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "名称"
+        },
+        {
+          "Name": "icon",
+          "Type": "varchar(80)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "图标"
+        },
+        {
+          "Name": "description",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "简介"
+        },
+        {
+          "Name": "sort",
+          "Type": "int",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "排序"
+        },
+        {
+          "Name": "status",
+          "Type": "tinyint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "状态 1正常 2隐藏或停用"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "创建时间"
+        },
+        {
+          "Name": "updated_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "修改时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "bbs_boards_status_sort_id_index",
+          "Columns": [
+            "status",
+            "sort",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE `bbs_boards` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `name` varchar(80) NOT NULL COMMENT '名称',\n  `icon` varchar(80) NOT NULL COMMENT '图标',\n  `description` varchar(255) NOT NULL COMMENT '简介',\n  `sort` int NOT NULL COMMENT '排序',\n  `status` tinyint NOT NULL COMMENT '状态 1正常 2隐藏或停用',\n  `created_at` bigint NOT NULL COMMENT '创建时间',\n  `updated_at` bigint NOT NULL COMMENT '修改时间',\n  PRIMARY KEY (`id`),\n  KEY `bbs_boards_status_sort_id_index` (`status`,`sort`,`id`)\n) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='论坛:版块'"
+    },
+    "bbs_conversation_users": {
+      "comment": "论坛:私聊成员",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "conversation_id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "会话"
+        },
+        {
+          "Name": "user_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "成员"
+        },
+        {
+          "Name": "last_read_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "已读消息"
+        },
+        {
+          "Name": "blocked_at",
+          "Type": "bigint",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "屏蔽时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "bbs_conversation_users_conversation_id_user_id_unique",
+          "Columns": [
+            "conversation_id",
+            "user_id"
+          ],
+          "Unique": true,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_conversation_users_user_id_conversation_id_index",
+          "Columns": [
+            "user_id",
+            "conversation_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE `bbs_conversation_users` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `conversation_id` bigint unsigned NOT NULL COMMENT '会话',\n  `user_id` bigint NOT NULL COMMENT '成员',\n  `last_read_id` bigint NOT NULL COMMENT '已读消息',\n  `blocked_at` bigint DEFAULT NULL COMMENT '屏蔽时间',\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `bbs_conversation_users_conversation_id_user_id_unique` (`conversation_id`,`user_id`),\n  KEY `bbs_conversation_users_user_id_conversation_id_index` (`user_id`,`conversation_id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='论坛:私聊成员'"
+    },
+    "bbs_conversations": {
+      "comment": "论坛:会话",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "code",
+          "Type": "varchar(48)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "会话标识"
+        },
+        {
+          "Name": "last_message_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "最后消息"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "创建时间"
+        },
+        {
+          "Name": "updated_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "修改时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "bbs_conversations_code_unique",
+          "Columns": [
+            "code"
+          ],
+          "Unique": true,
+          "Primary": false
+        },
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE `bbs_conversations` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `code` varchar(48) NOT NULL COMMENT '会话标识',\n  `last_message_id` bigint NOT NULL COMMENT '最后消息',\n  `created_at` bigint NOT NULL COMMENT '创建时间',\n  `updated_at` bigint NOT NULL COMMENT '修改时间',\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `bbs_conversations_code_unique` (`code`)\n) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='论坛:会话'"
+    },
+    "bbs_messages": {
+      "comment": "论坛:聊天消息",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "conversation_id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "会话"
+        },
+        {
+          "Name": "sender_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "发送人"
+        },
+        {
+          "Name": "request_id",
+          "Type": "varchar(64)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "请求号"
+        },
+        {
+          "Name": "content",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "消息"
+        },
+        {
+          "Name": "attachment_ids",
+          "Type": "json",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "附件"
+        },
+        {
+          "Name": "reply_to_id",
+          "Type": "bigint",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "引用目标"
+        },
+        {
+          "Name": "is_quote",
+          "Type": "tinyint(1)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "是否引用"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "发送时间"
+        },
+        {
+          "Name": "recalled_at",
+          "Type": "bigint",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "撤回时间"
+        },
+        {
+          "Name": "hidden_at",
+          "Type": "bigint",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "隐藏时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "bbs_messages_conversation_id_id_index",
+          "Columns": [
+            "conversation_id",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_messages_conversation_id_sender_id_request_id_index",
+          "Columns": [
+            "conversation_id",
+            "sender_id",
+            "request_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE `bbs_messages` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `conversation_id` bigint unsigned NOT NULL COMMENT '会话',\n  `sender_id` bigint NOT NULL COMMENT '发送人',\n  `request_id` varchar(64) NOT NULL COMMENT '请求号',\n  `content` text NOT NULL COMMENT '消息',\n  `attachment_ids` json NOT NULL COMMENT '附件',\n  `reply_to_id` bigint DEFAULT NULL COMMENT '引用目标',\n  `is_quote` tinyint(1) NOT NULL COMMENT '是否引用',\n  `created_at` bigint NOT NULL COMMENT '发送时间',\n  `recalled_at` bigint DEFAULT NULL COMMENT '撤回时间',\n  `hidden_at` bigint DEFAULT NULL COMMENT '隐藏时间',\n  PRIMARY KEY (`id`),\n  KEY `bbs_messages_conversation_id_id_index` (`conversation_id`,`id`),\n  KEY `bbs_messages_conversation_id_sender_id_request_id_index` (`conversation_id`,`sender_id`,`request_id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='论坛:聊天消息'"
+    },
+    "bbs_notifications": {
+      "comment": "论坛:互动通知",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "收件人"
+        },
+        {
+          "Name": "actor_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "发起人"
+        },
+        {
+          "Name": "source_type",
+          "Type": "varchar(12)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "来源类型"
+        },
+        {
+          "Name": "source_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "来源记录"
+        },
+        {
+          "Name": "reasons",
+          "Type": "json",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "提醒原因"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "提醒时间"
+        },
+        {
+          "Name": "read_at",
+          "Type": "bigint",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "已读时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "bbs_notifications_source_type_source_id_user_id_index",
+          "Columns": [
+            "source_type",
+            "source_id",
+            "user_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_notifications_user_id_id_index",
+          "Columns": [
+            "user_id",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_notifications_user_id_read_at_id_index",
+          "Columns": [
+            "user_id",
+            "read_at",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE `bbs_notifications` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `user_id` bigint NOT NULL COMMENT '收件人',\n  `actor_id` bigint NOT NULL COMMENT '发起人',\n  `source_type` varchar(12) NOT NULL COMMENT '来源类型',\n  `source_id` bigint NOT NULL COMMENT '来源记录',\n  `reasons` json NOT NULL COMMENT '提醒原因',\n  `created_at` bigint NOT NULL COMMENT '提醒时间',\n  `read_at` bigint DEFAULT NULL COMMENT '已读时间',\n  PRIMARY KEY (`id`),\n  KEY `bbs_notifications_user_id_read_at_id_index` (`user_id`,`read_at`,`id`),\n  KEY `bbs_notifications_user_id_id_index` (`user_id`,`id`),\n  KEY `bbs_notifications_source_type_source_id_user_id_index` (`source_type`,`source_id`,`user_id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='论坛:互动通知'"
+    },
+    "bbs_posts": {
+      "comment": "论坛:长帖正文",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "topic_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "主题"
+        },
+        {
+          "Name": "content",
+          "Type": "longtext",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "正文"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "bbs_posts_topic_id_unique",
+          "Columns": [
+            "topic_id"
+          ],
+          "Unique": true,
+          "Primary": false
+        },
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE `bbs_posts` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `topic_id` bigint NOT NULL COMMENT '主题',\n  `content` longtext NOT NULL COMMENT '正文',\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `bbs_posts_topic_id_unique` (`topic_id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='论坛:长帖正文'"
+    },
+    "bbs_replies": {
+      "comment": "论坛:回复",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "topic_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "主题"
+        },
+        {
+          "Name": "user_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "作者"
+        },
+        {
+          "Name": "request_id",
+          "Type": "varchar(64)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "请求号"
+        },
+        {
+          "Name": "reply_to_id",
+          "Type": "bigint",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "回复目标"
+        },
+        {
+          "Name": "is_quote",
+          "Type": "tinyint(1)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "是否引用"
+        },
+        {
+          "Name": "content",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "正文"
+        },
+        {
+          "Name": "image_ids",
+          "Type": "json",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "图片"
+        },
+        {
+          "Name": "status",
+          "Type": "tinyint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "状态 1正常 2隐藏或停用"
+        },
+        {
+          "Name": "deleted_at",
+          "Type": "bigint",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "删除时间"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "创建时间"
+        },
+        {
+          "Name": "updated_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "修改时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "bbs_replies_topic_id_id_index",
+          "Columns": [
+            "topic_id",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_replies_user_id_id_index",
+          "Columns": [
+            "user_id",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_replies_user_id_request_id_index",
+          "Columns": [
+            "user_id",
+            "request_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE `bbs_replies` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `topic_id` bigint NOT NULL COMMENT '主题',\n  `user_id` bigint NOT NULL COMMENT '作者',\n  `request_id` varchar(64) NOT NULL COMMENT '请求号',\n  `reply_to_id` bigint DEFAULT NULL COMMENT '回复目标',\n  `is_quote` tinyint(1) NOT NULL COMMENT '是否引用',\n  `content` text NOT NULL COMMENT '正文',\n  `image_ids` json NOT NULL COMMENT '图片',\n  `status` tinyint NOT NULL COMMENT '状态 1正常 2隐藏或停用',\n  `deleted_at` bigint DEFAULT NULL COMMENT '删除时间',\n  `created_at` bigint NOT NULL COMMENT '创建时间',\n  `updated_at` bigint NOT NULL COMMENT '修改时间',\n  PRIMARY KEY (`id`),\n  KEY `bbs_replies_topic_id_id_index` (`topic_id`,`id`),\n  KEY `bbs_replies_user_id_id_index` (`user_id`,`id`),\n  KEY `bbs_replies_user_id_request_id_index` (`user_id`,`request_id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='论坛:回复'"
+    },
+    "bbs_topic_users": {
+      "comment": "论坛:主题互动",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "topic_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "主题"
+        },
+        {
+          "Name": "user_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "用户"
+        },
+        {
+          "Name": "liked_at",
+          "Type": "bigint",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "点赞时间"
+        },
+        {
+          "Name": "favorited_at",
+          "Type": "bigint",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "收藏时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "bbs_topic_users_topic_id_user_id_unique",
+          "Columns": [
+            "topic_id",
+            "user_id"
+          ],
+          "Unique": true,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_topic_users_user_id_favorited_at_topic_id_index",
+          "Columns": [
+            "user_id",
+            "favorited_at",
+            "topic_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE `bbs_topic_users` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `topic_id` bigint NOT NULL COMMENT '主题',\n  `user_id` bigint NOT NULL COMMENT '用户',\n  `liked_at` bigint DEFAULT NULL COMMENT '点赞时间',\n  `favorited_at` bigint DEFAULT NULL COMMENT '收藏时间',\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `bbs_topic_users_topic_id_user_id_unique` (`topic_id`,`user_id`),\n  KEY `bbs_topic_users_user_id_favorited_at_topic_id_index` (`user_id`,`favorited_at`,`topic_id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='论坛:主题互动'"
+    },
+    "bbs_topics": {
+      "comment": "论坛:主题",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "board_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "版块"
+        },
+        {
+          "Name": "user_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "作者"
+        },
+        {
+          "Name": "region",
+          "Type": "varchar(80)",
+          "Nullable": false,
+          "Default": "",
+          "AutoIncrement": false,
+          "Comment": "发布属地"
+        },
+        {
+          "Name": "request_id",
+          "Type": "varchar(64)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "请求号"
+        },
+        {
+          "Name": "title",
+          "Type": "varchar(200)",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "长帖标题"
+        },
+        {
+          "Name": "text",
+          "Type": "varchar(512)",
+          "Nullable": false,
+          "Default": "",
+          "AutoIncrement": false,
+          "Comment": "动态或摘要"
+        },
+        {
+          "Name": "image_ids",
+          "Type": "json",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "图片"
+        },
+        {
+          "Name": "pinned_at",
+          "Type": "bigint",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "置顶时间"
+        },
+        {
+          "Name": "locked_at",
+          "Type": "bigint",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "锁定时间"
+        },
+        {
+          "Name": "status",
+          "Type": "tinyint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "状态 1正常 2隐藏或停用"
+        },
+        {
+          "Name": "view_count",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "浏览数"
+        },
+        {
+          "Name": "reply_count",
+          "Type": "int",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "回复数"
+        },
+        {
+          "Name": "like_count",
+          "Type": "int",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "点赞数"
+        },
+        {
+          "Name": "favorite_count",
+          "Type": "int",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "收藏数"
+        },
+        {
+          "Name": "last_reply_at",
+          "Type": "bigint",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "最后回复时间"
+        },
+        {
+          "Name": "deleted_at",
+          "Type": "bigint",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "删除时间"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "创建时间"
+        },
+        {
+          "Name": "updated_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "修改时间"
+        },
+        {
+          "Name": "active_at",
+          "Type": "bigint",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "最后活跃时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "bbs_topics_active",
+          "Columns": [
+            "status",
+            "deleted_at",
+            "pinned_at",
+            "active_at",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_topics_board_active",
+          "Columns": [
+            "status",
+            "deleted_at",
+            "board_id",
+            "pinned_at",
+            "active_at",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_topics_status_created_at_id_index",
+          "Columns": [
+            "status",
+            "created_at",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_topics_user_id_id_index",
+          "Columns": [
+            "user_id",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_topics_user_id_request_id_index",
+          "Columns": [
+            "user_id",
+            "request_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE `bbs_topics` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `board_id` bigint NOT NULL COMMENT '版块',\n  `user_id` bigint NOT NULL COMMENT '作者',\n  `region` varchar(80) NOT NULL DEFAULT '' COMMENT '发布属地',\n  `request_id` varchar(64) NOT NULL COMMENT '请求号',\n  `title` varchar(200) DEFAULT NULL COMMENT '长帖标题',\n  `text` varchar(512) NOT NULL DEFAULT '' COMMENT '动态或摘要',\n  `image_ids` json NOT NULL COMMENT '图片',\n  `pinned_at` bigint DEFAULT NULL COMMENT '置顶时间',\n  `locked_at` bigint DEFAULT NULL COMMENT '锁定时间',\n  `status` tinyint NOT NULL COMMENT '状态 1正常 2隐藏或停用',\n  `view_count` bigint NOT NULL COMMENT '浏览数',\n  `reply_count` int NOT NULL COMMENT '回复数',\n  `like_count` int NOT NULL COMMENT '点赞数',\n  `favorite_count` int NOT NULL COMMENT '收藏数',\n  `last_reply_at` bigint DEFAULT NULL COMMENT '最后回复时间',\n  `deleted_at` bigint DEFAULT NULL COMMENT '删除时间',\n  `created_at` bigint NOT NULL COMMENT '创建时间',\n  `updated_at` bigint NOT NULL COMMENT '修改时间',\n  `active_at` bigint GENERATED ALWAYS AS (coalesce(`last_reply_at`,`created_at`)) VIRTUAL COMMENT '最后活跃时间',\n  PRIMARY KEY (`id`),\n  KEY `bbs_topics_status_created_at_id_index` (`status`,`created_at`,`id`),\n  KEY `bbs_topics_user_id_id_index` (`user_id`,`id`),\n  KEY `bbs_topics_user_id_request_id_index` (`user_id`,`request_id`),\n  KEY `bbs_topics_active` (`status`,`deleted_at`,`pinned_at`,`active_at`,`id`),\n  KEY `bbs_topics_board_active` (`status`,`deleted_at`,`board_id`,`pinned_at`,`active_at`,`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='论坛:主题'"
+    },
+    "cache": {
+      "columns": [
+        {
+          "Name": "key",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "value",
+          "Type": "mediumtext",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "expiration",
+          "Type": "datetime(6)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "cache_expiration_index",
+          "Columns": [
+            "expiration"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "key"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE `cache` (\n  `key` varchar(255) NOT NULL,\n  `value` mediumtext NOT NULL,\n  `expiration` datetime(6) NOT NULL,\n  PRIMARY KEY (`key`),\n  KEY `cache_expiration_index` (`expiration`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    "cache_locks": {
+      "columns": [
+        {
+          "Name": "key",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "owner",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "expiration",
+          "Type": "datetime(6)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "cache_locks_expiration_index",
+          "Columns": [
+            "expiration"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "key"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE `cache_locks` (\n  `key` varchar(255) NOT NULL,\n  `owner` varchar(255) NOT NULL,\n  `expiration` datetime(6) NOT NULL,\n  PRIMARY KEY (`key`),\n  KEY `cache_locks_expiration_index` (`expiration`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    "failed_jobs": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "job_id",
+          "Type": "varchar(36)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "connection",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "queue",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "payload",
+          "Type": "longtext",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "error",
+          "Type": "longtext",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "failed_at",
+          "Type": "datetime(6)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "failed_jobs_connection_queue_failed_at_index",
+          "Columns": [
+            "connection",
+            "queue",
+            "failed_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "failed_jobs_job_id_unique",
+          "Columns": [
+            "job_id"
+          ],
+          "Unique": true,
+          "Primary": false
+        },
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE `failed_jobs` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `job_id` varchar(36) NOT NULL,\n  `connection` varchar(255) NOT NULL,\n  `queue` varchar(255) NOT NULL,\n  `payload` longtext NOT NULL,\n  `error` longtext NOT NULL,\n  `failed_at` datetime(6) NOT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `failed_jobs_job_id_unique` (`job_id`),\n  KEY `failed_jobs_connection_queue_failed_at_index` (`connection`,`queue`,`failed_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    "job_batch_jobs": {
+      "columns": [
+        {
+          "Name": "batch_id",
+          "Type": "varchar(36)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "job_id",
+          "Type": "varchar(36)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "status",
+          "Type": "varchar(16)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "batch_id",
+            "job_id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE `job_batch_jobs` (\n  `batch_id` varchar(36) NOT NULL,\n  `job_id` varchar(36) NOT NULL,\n  `status` varchar(16) NOT NULL,\n  PRIMARY KEY (`batch_id`,`job_id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    "job_batches": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "varchar(36)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "name",
+          "Type": "varchar(255)",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "total_jobs",
+          "Type": "int",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "pending_jobs",
+          "Type": "int",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "failed_jobs",
+          "Type": "int",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "options",
+          "Type": "longtext",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "created_at",
+          "Type": "datetime(6)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "cancelled_at",
+          "Type": "datetime(6)",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "finished_at",
+          "Type": "datetime(6)",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE `job_batches` (\n  `id` varchar(36) NOT NULL,\n  `name` varchar(255) DEFAULT NULL,\n  `total_jobs` int NOT NULL,\n  `pending_jobs` int NOT NULL,\n  `failed_jobs` int NOT NULL,\n  `options` longtext NOT NULL,\n  `created_at` datetime(6) NOT NULL,\n  `cancelled_at` datetime(6) DEFAULT NULL,\n  `finished_at` datetime(6) DEFAULT NULL,\n  PRIMARY KEY (`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    "jobs": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "queue",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "payload",
+          "Type": "longtext",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "attempts",
+          "Type": "int",
+          "Nullable": false,
+          "Default": "0",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "reserved_at",
+          "Type": "datetime(6)",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "available_at",
+          "Type": "datetime(6)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "created_at",
+          "Type": "datetime(6)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "jobs_queue_id_index",
+          "Columns": [
+            "queue",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE `jobs` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `queue` varchar(255) NOT NULL,\n  `payload` longtext NOT NULL,\n  `attempts` int NOT NULL DEFAULT '0',\n  `reserved_at` datetime(6) DEFAULT NULL,\n  `available_at` datetime(6) NOT NULL,\n  `created_at` datetime(6) NOT NULL,\n  PRIMARY KEY (`id`),\n  KEY `jobs_queue_id_index` (`queue`,`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    "sessions": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "bigint unsigned",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "ip_address",
+          "Type": "varchar(45)",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "user_agent",
+          "Type": "text",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "payload",
+          "Type": "longtext",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "last_activity",
+          "Type": "datetime(6)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        },
+        {
+          "Name": "sessions_last_activity_index",
+          "Columns": [
+            "last_activity"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "sessions_user_id_index",
+          "Columns": [
+            "user_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        }
+      ],
+      "create": "CREATE TABLE `sessions` (\n  `id` varchar(255) NOT NULL,\n  `user_id` bigint unsigned DEFAULT NULL,\n  `ip_address` varchar(45) DEFAULT NULL,\n  `user_agent` text,\n  `payload` longtext NOT NULL,\n  `last_activity` datetime(6) NOT NULL,\n  PRIMARY KEY (`id`),\n  KEY `sessions_user_id_index` (`user_id`),\n  KEY `sessions_last_activity_index` (`last_activity`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    "user_tokens": {
+      "comment": "业务用户登录凭证",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "业务用户"
+        },
+        {
+          "Name": "sha256",
+          "Type": "varchar(64)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "令牌摘要"
+        },
+        {
+          "Name": "expires_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "过期时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        },
+        {
+          "Name": "user_tokens_expires_at_index",
+          "Columns": [
+            "expires_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "user_tokens_sha256_index",
+          "Columns": [
+            "sha256"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "user_tokens_user_id_index",
+          "Columns": [
+            "user_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        }
+      ],
+      "create": "CREATE TABLE `user_tokens` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `user_id` bigint NOT NULL COMMENT '业务用户',\n  `sha256` varchar(64) NOT NULL COMMENT '令牌摘要',\n  `expires_at` bigint NOT NULL COMMENT '过期时间',\n  PRIMARY KEY (`id`),\n  KEY `user_tokens_user_id_index` (`user_id`),\n  KEY `user_tokens_sha256_index` (`sha256`),\n  KEY `user_tokens_expires_at_index` (`expires_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='业务用户登录凭证'"
+    },
+    "users": {
+      "comment": "业务用户表",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint unsigned",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "unique_id",
+          "Type": "varchar(32)",
+          "Nullable": false,
+          "Default": "",
+          "AutoIncrement": false,
+          "Comment": "用户编号"
+        },
+        {
+          "Name": "username",
+          "Type": "varchar(30)",
+          "Nullable": false,
+          "Default": "",
+          "AutoIncrement": false,
+          "Comment": "公开用户名"
+        },
+        {
+          "Name": "avatar",
+          "Type": "varchar(1024)",
+          "Nullable": false,
+          "Default": "",
+          "AutoIncrement": false,
+          "Comment": "头像链接"
+        },
+        {
+          "Name": "avatar_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "0",
+          "AutoIncrement": false,
+          "Comment": "头像附件"
+        },
+        {
+          "Name": "status",
+          "Type": "tinyint",
+          "Nullable": false,
+          "Default": "1",
+          "AutoIncrement": false,
+          "Comment": "状态 1正常 2停用"
+        },
+        {
+          "Name": "muted_until",
+          "Type": "bigint",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "禁言截止时间"
+        },
+        {
+          "Name": "name",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "姓名"
+        },
+        {
+          "Name": "email",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "登录邮箱"
+        },
+        {
+          "Name": "email_verified_at",
+          "Type": "bigint",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "邮箱验证时间"
+        },
+        {
+          "Name": "password",
+          "Type": "varchar(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "密码哈希"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "创建时间"
+        },
+        {
+          "Name": "updated_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "修改时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "PRIMARY",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        },
+        {
+          "Name": "users_email_index",
+          "Columns": [
+            "email"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "users_unique_id_index",
+          "Columns": [
+            "unique_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "users_username_index",
+          "Columns": [
+            "username"
+          ],
+          "Unique": false,
+          "Primary": false
+        }
+      ],
+      "create": "CREATE TABLE `users` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `unique_id` varchar(32) NOT NULL DEFAULT '' COMMENT '用户编号',\n  `username` varchar(30) NOT NULL DEFAULT '' COMMENT '公开用户名',\n  `avatar` varchar(1024) NOT NULL DEFAULT '' COMMENT '头像链接',\n  `avatar_id` bigint NOT NULL DEFAULT '0' COMMENT '头像附件',\n  `status` tinyint NOT NULL DEFAULT '1' COMMENT '状态 1正常 2停用',\n  `muted_until` bigint DEFAULT NULL COMMENT '禁言截止时间',\n  `name` varchar(255) NOT NULL COMMENT '姓名',\n  `email` varchar(255) NOT NULL COMMENT '登录邮箱',\n  `email_verified_at` bigint DEFAULT NULL COMMENT '邮箱验证时间',\n  `password` varchar(255) NOT NULL COMMENT '密码哈希',\n  `created_at` bigint NOT NULL COMMENT '创建时间',\n  `updated_at` bigint NOT NULL COMMENT '修改时间',\n  PRIMARY KEY (`id`),\n  KEY `users_unique_id_index` (`unique_id`),\n  KEY `users_username_index` (`username`),\n  KEY `users_email_index` (`email`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='业务用户表'"
+    }
+  },
+  "checksum": "8e6d336678a79534dc8280b6595d15f040840456bd82908a40100d0d0b451d17"
+}

@@ -1,0 +1,47 @@
+<script setup lang="ts">
+  import { computed, ref, watchPostEffect, shallowRef } from 'vue'
+  import { useRouter } from 'vue-router'
+
+  import { openImages, type Profile } from './forum'
+  const props = defineProps<{
+    text: string
+    markdown?: boolean
+    mentions?: Record<string, Profile>
+    attachmentURL?: (id: number) => string
+  }>()
+  const root = ref<HTMLElement>()
+  const router = useRouter()
+  const link = (name: string) =>
+    props.mentions ? (props.mentions[name] ? '/u/' + props.mentions[name].id : '') : '/u/@' + name
+  const md = shallowRef<typeof import('@dawnim/laravel-admin/editor')>()
+  if (props.markdown) import('@dawnim/laravel-admin/editor').then((lib) => (md.value = lib))
+  const body = computed(
+    () => md.value?.renderMarkdown(props.text, { mentionURL: link, attachmentURL: props.attachmentURL }) || ''
+  )
+  const parts = computed(() => props.text.split(/(?<![\w@\\])(@[a-z][a-z0-9_]{0,29})(?!\w)/g))
+  watchPostEffect(() => {
+    if (body.value && root.value) md.value!.enhanceMarkdown(root.value)
+  })
+  function select(event: MouseEvent) {
+    const el = event.target as HTMLElement
+    if (el.matches('a.md-mention')) {
+      event.preventDefault()
+      router.push(el.getAttribute('href')!)
+    }
+    if (el instanceof HTMLImageElement) {
+      const images = Array.from(new Set(Array.from(root.value!.querySelectorAll('img'), (img) => img.src)))
+      openImages(images, images.indexOf(el.src))
+    }
+  }
+</script>
+<template>
+  <div v-if="markdown" :key="body" class="markdown-body" ref="root" @click="select" v-html="body" />
+  <div v-else class="plain">
+    <template v-for="(part, i) in parts" :key="i">
+      <RouterLink v-if="i % 2 && link(part.slice(1))" :to="link(part.slice(1))" @click.stop>
+        {{ part }}
+      </RouterLink>
+      <template v-else>{{ part }}</template>
+    </template>
+  </div>
+</template>

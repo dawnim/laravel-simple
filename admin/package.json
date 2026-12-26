@@ -1,0 +1,27 @@
+{
+  "name": "laravel-simple-admin",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "types:check": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "@dawnim/laravel-admin": "https://github.com/dawnim/laravel-admin/releases/download/v0.1.2/dawnim-laravel-admin-0.1.2.tgz",
+    "element-plus": "2.14.4",
+    "laravel-echo": "^2.6.3",
+    "lucide-vue-next": "^1.0.0",
+    "pusher-js": "^8.4.0",
+    "vue": "3.5.41",
+    "vue-router": "^4.6.4"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@vitejs/plugin-vue": "6.0.8",
+    "laravel-vite-plugin": "^2.0.0",
+    "typescript": "~5.9.3",
+    "vite": "7.3.6",
+    "vue-tsc": "3.1.1"
+  }
+}

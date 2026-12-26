@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="color-scheme" content="light">
+    <link rel="icon" type="image/svg+xml" href="{{viteAsset "resources/js/island.svg"}}">
+    {{head}}
+    {{vite "resources/js/main.ts"}}
+  </head>
+  <body>
+    <div id="forum">
+      {{with .}}
+      <header class="top">
+        <div class="shell row">
+          <a class="brand row" href="/" aria-label="青屿社区">
+            <img src="{{viteAsset "resources/js/island.svg"}}" width="34" height="34" alt="">青屿
+          </a>
+          {{with .Topic}}<a href="/?board_id={{.BoardID}}">{{$.Title}}</a>{{end}}
+        </div>
+      </header>
+      <main class="shell source">
+        <div class="reading stack">
+          {{with .Topic}}
+          <article class="panel story detail">
+            <header class="row byline">
+              <a class="author" href="/u/{{.UserID}}">{{.Author.Name}}</a>
+              {{with .Region}}<span>{{.}}</span>{{end}}
+            </header>
+            <div class="story-body">
+              {{if .Title}}
+              <h1>{{.Title}}</h1>
+              <div class="markdown-body">{{$.Body}}</div>
+              {{else}}
+              <h1>{{.Author.Name}}的动态</h1>
+              <p class="plain">{{.Text}}</p>
+              {{range .ImageIDs.V}}<img loading="lazy" src="/api/bbs/topics/{{$.Topic.ID}}/attachments/{{.}}" alt="动态图片">{{end}}
+              {{end}}
+            </div>
+          </article>
+          <section class="panel" id="replies">
+            <h2 class="row tabs">回复 · {{.ReplyCount}}</h2>
+            {{range $i,$r := $.Replies.Items}}
+            <article class="reply" id="r-{{.ID}}">
+              {{if .DeletedAt}}此回复已删除{{else}}
+              <a href="/u/{{.UserID}}">{{.Author.Name}}</a>
+              <div class="markdown-body">{{index $.ReplyBodies $i}}</div>
+              {{range .ImageIDs.V}}<img loading="lazy" src="/api/bbs/replies/{{$r.ID}}/attachments/{{.}}" alt="回复图片">{{end}}
+              {{end}}
+            </article>
+            {{end}}
+          </section>
+          {{else}}
+          <section class="panel">
+            <h1 class="row tabs">{{.Title}}</h1>
+            <nav class="row filters" aria-label="版块">
+              {{range .Boards}}<a class="badge" href="/?board_id={{.ID}}">{{.Name}}</a>{{end}}
+            </nav>
+            {{range .Topics.Items}}
+            <article class="story">
+              <header class="row byline">
+                <a class="author" href="/u/{{.UserID}}">{{.Author.Name}}</a>
+                {{with .Region}}<span>{{.}}</span>{{end}}
+              </header>
+              <a class="story-body" href="/t/{{.ID}}">
+                {{if .Title}}<h2>{{.Title}}</h2>{{end}}
+                {{if .Text}}<p class="plain">{{.Text}}</p>{{else if not .Title}}<p>分享了 {{len .ImageIDs.V}} 张照片</p>{{end}}
+                {{if .ImageIDs.V}}<img loading="lazy" src="/api/bbs/topics/{{.ID}}/attachments/{{index .ImageIDs.V 0}}?thumb=1" alt="主题图片">{{end}}
+              </a>
+            </article>
+            {{else}}<p class="empty">暂无主题</p>{{end}}
+          </section>
+          {{end}}
+          <nav class="row pager" aria-label="分页">
+            {{with .Pages.PreviousPageURL}}<a rel="prev" href="{{.}}">上一页</a>{{end}}
+            {{with .Pages.NextPageURL}}<a rel="next" href="{{.}}">下一页</a>{{end}}
+          </nav>
+        </div>
+      </main>
+      {{end}}
+    </div>
+    {{with .}}<script type="application/json" id="forum-data">{{.}}</script>{{end}}
+  </body>
+</html>

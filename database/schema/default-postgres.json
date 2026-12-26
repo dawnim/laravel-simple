@@ -1,0 +1,4632 @@
+{
+  "version": 1,
+  "dialect": "postgres",
+  "migrations": [
+    "0001_01_01_000000_create_users_table",
+    "0001_01_01_000001_create_sessions_table",
+    "0001_01_01_000002_create_cache_table",
+    "0001_01_01_000003_create_jobs_table",
+    "2026_12_25_000001_create_admin_users_table",
+    "2026_12_25_000002_create_admin_sessions_table",
+    "2026_12_25_000003_create_admin_roles_table",
+    "2026_12_25_000004_create_admin_positions_table",
+    "2026_12_25_000005_create_admin_departments_table",
+    "2026_12_25_000006_create_admin_menus_table",
+    "2026_12_25_000007_create_admin_login_logs_table",
+    "2026_12_25_000008_create_admin_operation_logs_table",
+    "2026_12_25_000009_create_admin_files_table",
+    "2026_12_25_000010_create_admin_attachments_table",
+    "2026_12_25_000011_create_admin_messages_table",
+    "2026_12_25_000012_create_admin_notifications_table",
+    "2026_12_25_000020_create_admin_transfers_table",
+    "2026_12_25_000021_create_admin_attachment_categories_table",
+    "2026_12_25_000030_create_admin_tasks_table",
+    "2026_12_25_000031_create_admin_task_logs_table",
+    "2026_12_25_000032_create_admin_backup_plans_table",
+    "2026_12_25_000040_create_admin_settings_table",
+    "2026_12_25_000043_create_admin_mail_logs_table",
+    "2026_12_25_010000_create_user_tokens_table",
+    "2026_12_25_074905_create_articles_table",
+    "2026_12_26_000010_create_bbs_boards_table",
+    "2026_12_26_000011_create_bbs_topics_table",
+    "2026_12_26_000012_create_bbs_posts_table",
+    "2026_12_26_000013_create_bbs_replies_table",
+    "2026_12_26_000014_create_bbs_topic_users_table",
+    "2026_12_26_000015_create_bbs_notifications_table",
+    "2026_12_26_000016_create_bbs_conversations_table",
+    "2026_12_26_000017_create_bbs_conversation_users_table",
+    "2026_12_26_000018_create_bbs_messages_table",
+    "2026_12_26_000021_initialize_user_identity"
+  ],
+  "tables": {
+    "admin_attachment_categories": {
+      "comments": [
+        "COMMENT ON TABLE \"admin_attachment_categories\" IS '系统:附件分类表'",
+        "COMMENT ON COLUMN \"admin_attachment_categories\".\"owner_type\" IS '所属身份'",
+        "COMMENT ON COLUMN \"admin_attachment_categories\".\"user_id\" IS '上传者'",
+        "COMMENT ON COLUMN \"admin_attachment_categories\".\"code\" IS '自动归类标识'",
+        "COMMENT ON COLUMN \"admin_attachment_categories\".\"name\" IS '分类名'",
+        "COMMENT ON COLUMN \"admin_attachment_categories\".\"parent_id\" IS '上级分类'",
+        "COMMENT ON COLUMN \"admin_attachment_categories\".\"sort\" IS '排序'",
+        "COMMENT ON COLUMN \"admin_attachment_categories\".\"created_at\" IS '创建时间'",
+        "COMMENT ON COLUMN \"admin_attachment_categories\".\"updated_at\" IS '修改时间'"
+      ],
+      "constraints": {
+        "admin_attachment_categories_pkey": "CONSTRAINT \"admin_attachment_categories_pkey\" PRIMARY KEY (id)"
+      },
+      "comment": "系统:附件分类表",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('admin_attachment_categories_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "owner_type",
+          "Type": "character varying(32)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "所属身份"
+        },
+        {
+          "Name": "user_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "上传者"
+        },
+        {
+          "Name": "code",
+          "Type": "character varying(16)",
+          "Nullable": false,
+          "Default": "''::character varying",
+          "AutoIncrement": false,
+          "Comment": "自动归类标识"
+        },
+        {
+          "Name": "name",
+          "Type": "character varying(80)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "分类名"
+        },
+        {
+          "Name": "parent_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "'0'::bigint",
+          "AutoIncrement": false,
+          "Comment": "上级分类"
+        },
+        {
+          "Name": "sort",
+          "Type": "integer",
+          "Nullable": false,
+          "Default": "100",
+          "AutoIncrement": false,
+          "Comment": "排序"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "创建时间"
+        },
+        {
+          "Name": "updated_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "修改时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_attachment_categories_owner_type_user_id_index",
+          "Columns": [
+            "owner_type",
+            "user_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_attachment_categories_parent_id_index",
+          "Columns": [
+            "parent_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_attachment_categories_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"admin_attachment_categories\" (\"id\" bigserial NOT NULL, \"owner_type\" character varying(32) NOT NULL, \"user_id\" bigint NOT NULL, \"code\" character varying(16) NOT NULL DEFAULT ''::character varying, \"name\" character varying(80) NOT NULL, \"parent_id\" bigint NOT NULL DEFAULT '0'::bigint, \"sort\" integer NOT NULL DEFAULT 100, \"created_at\" bigint NOT NULL, \"updated_at\" bigint NOT NULL, CONSTRAINT \"admin_attachment_categories_pkey\" PRIMARY KEY (id))",
+      "index_sql": {
+        "admin_attachment_categories_owner_type_user_id_index": "CREATE INDEX admin_attachment_categories_owner_type_user_id_index ON public.admin_attachment_categories USING btree (owner_type, user_id)",
+        "admin_attachment_categories_parent_id_index": "CREATE INDEX admin_attachment_categories_parent_id_index ON public.admin_attachment_categories USING btree (parent_id)"
+      }
+    },
+    "admin_attachments": {
+      "comments": [
+        "COMMENT ON TABLE \"admin_attachments\" IS '系统:附件表'",
+        "COMMENT ON COLUMN \"admin_attachments\".\"file_id\" IS '文件编号'",
+        "COMMENT ON COLUMN \"admin_attachments\".\"name\" IS '附件名'",
+        "COMMENT ON COLUMN \"admin_attachments\".\"user_id\" IS '上传者'",
+        "COMMENT ON COLUMN \"admin_attachments\".\"owner_type\" IS '所属身份'",
+        "COMMENT ON COLUMN \"admin_attachments\".\"scope\" IS '业务归属'",
+        "COMMENT ON COLUMN \"admin_attachments\".\"category_id\" IS '分类'",
+        "COMMENT ON COLUMN \"admin_attachments\".\"created_at\" IS '创建时间'",
+        "COMMENT ON COLUMN \"admin_attachments\".\"updated_at\" IS '修改时间'"
+      ],
+      "constraints": {
+        "admin_attachments_pkey": "CONSTRAINT \"admin_attachments_pkey\" PRIMARY KEY (id)"
+      },
+      "comment": "系统:附件表",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('admin_attachments_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "file_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "文件编号"
+        },
+        {
+          "Name": "name",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "附件名"
+        },
+        {
+          "Name": "user_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "上传者"
+        },
+        {
+          "Name": "owner_type",
+          "Type": "character varying(32)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "所属身份"
+        },
+        {
+          "Name": "scope",
+          "Type": "character varying(32)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "业务归属"
+        },
+        {
+          "Name": "category_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "分类"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "创建时间"
+        },
+        {
+          "Name": "updated_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "修改时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_attachments_categories",
+          "Columns": [
+            "scope",
+            "owner_type",
+            "category_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_attachments_file_id_index",
+          "Columns": [
+            "file_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_attachments_owner_type_user_id_scope_index",
+          "Columns": [
+            "owner_type",
+            "user_id",
+            "scope"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_attachments_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        },
+        {
+          "Name": "admin_attachments_scope_created_at_id_index",
+          "Columns": [
+            "scope",
+            "created_at",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        }
+      ],
+      "create": "CREATE TABLE \"admin_attachments\" (\"id\" bigserial NOT NULL, \"file_id\" bigint NOT NULL, \"name\" character varying(255) NOT NULL, \"user_id\" bigint NOT NULL, \"owner_type\" character varying(32) NOT NULL, \"scope\" character varying(32) NOT NULL, \"category_id\" bigint NOT NULL, \"created_at\" bigint NOT NULL, \"updated_at\" bigint NOT NULL, CONSTRAINT \"admin_attachments_pkey\" PRIMARY KEY (id))",
+      "index_sql": {
+        "admin_attachments_categories": "CREATE INDEX admin_attachments_categories ON public.admin_attachments USING btree (scope, owner_type, category_id)",
+        "admin_attachments_file_id_index": "CREATE INDEX admin_attachments_file_id_index ON public.admin_attachments USING btree (file_id)",
+        "admin_attachments_owner_type_user_id_scope_index": "CREATE INDEX admin_attachments_owner_type_user_id_scope_index ON public.admin_attachments USING btree (owner_type, user_id, scope)",
+        "admin_attachments_scope_created_at_id_index": "CREATE INDEX admin_attachments_scope_created_at_id_index ON public.admin_attachments USING btree (scope, created_at, id)"
+      }
+    },
+    "admin_backup_plans": {
+      "comments": [
+        "COMMENT ON TABLE \"admin_backup_plans\" IS '系统:数据库备份计划'",
+        "COMMENT ON COLUMN \"admin_backup_plans\".\"name\" IS '名称'",
+        "COMMENT ON COLUMN \"admin_backup_plans\".\"connection\" IS '数据库连接'",
+        "COMMENT ON COLUMN \"admin_backup_plans\".\"disk\" IS '私有磁盘'",
+        "COMMENT ON COLUMN \"admin_backup_plans\".\"time\" IS '本地执行时间'",
+        "COMMENT ON COLUMN \"admin_backup_plans\".\"timezone\" IS '时区'",
+        "COMMENT ON COLUMN \"admin_backup_plans\".\"daily\" IS '日备保留份数'",
+        "COMMENT ON COLUMN \"admin_backup_plans\".\"weekly\" IS '周备保留份数'",
+        "COMMENT ON COLUMN \"admin_backup_plans\".\"enabled\" IS '是否启用'",
+        "COMMENT ON COLUMN \"admin_backup_plans\".\"next_at\" IS '下次执行时间'",
+        "COMMENT ON COLUMN \"admin_backup_plans\".\"created_at\" IS '创建时间'",
+        "COMMENT ON COLUMN \"admin_backup_plans\".\"updated_at\" IS '更新时间'"
+      ],
+      "constraints": {
+        "admin_backup_plans_pkey": "CONSTRAINT \"admin_backup_plans_pkey\" PRIMARY KEY (id)"
+      },
+      "comment": "系统:数据库备份计划",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('admin_backup_plans_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "name",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "名称"
+        },
+        {
+          "Name": "connection",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "数据库连接"
+        },
+        {
+          "Name": "disk",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "私有磁盘"
+        },
+        {
+          "Name": "time",
+          "Type": "character varying(5)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "本地执行时间"
+        },
+        {
+          "Name": "timezone",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "时区"
+        },
+        {
+          "Name": "daily",
+          "Type": "integer",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "日备保留份数"
+        },
+        {
+          "Name": "weekly",
+          "Type": "integer",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "周备保留份数"
+        },
+        {
+          "Name": "enabled",
+          "Type": "boolean",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "是否启用"
+        },
+        {
+          "Name": "next_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "下次执行时间"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "创建时间"
+        },
+        {
+          "Name": "updated_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "更新时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_backup_plans_enabled_next_at_index",
+          "Columns": [
+            "enabled",
+            "next_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_backup_plans_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"admin_backup_plans\" (\"id\" bigserial NOT NULL, \"name\" character varying(255) NOT NULL, \"connection\" character varying(255) NOT NULL, \"disk\" character varying(255) NOT NULL, \"time\" character varying(5) NOT NULL, \"timezone\" character varying(255) NOT NULL, \"daily\" integer NOT NULL, \"weekly\" integer NOT NULL, \"enabled\" boolean NOT NULL, \"next_at\" bigint NOT NULL, \"created_at\" bigint NOT NULL, \"updated_at\" bigint NOT NULL, CONSTRAINT \"admin_backup_plans_pkey\" PRIMARY KEY (id))",
+      "index_sql": {
+        "admin_backup_plans_enabled_next_at_index": "CREATE INDEX admin_backup_plans_enabled_next_at_index ON public.admin_backup_plans USING btree (enabled, next_at)"
+      }
+    },
+    "admin_departments": {
+      "comments": [
+        "COMMENT ON TABLE \"admin_departments\" IS '系统:部门表'",
+        "COMMENT ON COLUMN \"admin_departments\".\"name\" IS '部门名称'",
+        "COMMENT ON COLUMN \"admin_departments\".\"code\" IS '标识'",
+        "COMMENT ON COLUMN \"admin_departments\".\"parent_id\" IS '上级部门'",
+        "COMMENT ON COLUMN \"admin_departments\".\"leader\" IS '负责人'",
+        "COMMENT ON COLUMN \"admin_departments\".\"sort\" IS '排序'",
+        "COMMENT ON COLUMN \"admin_departments\".\"status\" IS '状态 1正常 2停用或失败'",
+        "COMMENT ON COLUMN \"admin_departments\".\"remark\" IS '备注'",
+        "COMMENT ON COLUMN \"admin_departments\".\"created_at\" IS '创建时间'",
+        "COMMENT ON COLUMN \"admin_departments\".\"updated_at\" IS '修改时间'"
+      ],
+      "constraints": {
+        "admin_departments_pkey": "CONSTRAINT \"admin_departments_pkey\" PRIMARY KEY (id)"
+      },
+      "comment": "系统:部门表",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('admin_departments_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "name",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "部门名称"
+        },
+        {
+          "Name": "code",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "标识"
+        },
+        {
+          "Name": "parent_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "上级部门"
+        },
+        {
+          "Name": "leader",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "负责人"
+        },
+        {
+          "Name": "sort",
+          "Type": "integer",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "排序"
+        },
+        {
+          "Name": "status",
+          "Type": "smallint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "状态 1正常 2停用或失败"
+        },
+        {
+          "Name": "remark",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "备注"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "创建时间"
+        },
+        {
+          "Name": "updated_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "修改时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_departments_code_index",
+          "Columns": [
+            "code"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_departments_parent_id_index",
+          "Columns": [
+            "parent_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_departments_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"admin_departments\" (\"id\" bigserial NOT NULL, \"name\" character varying(255) NOT NULL, \"code\" character varying(255) NOT NULL, \"parent_id\" bigint NOT NULL, \"leader\" character varying(255) NOT NULL, \"sort\" integer NOT NULL, \"status\" smallint NOT NULL, \"remark\" character varying(255) NOT NULL, \"created_at\" bigint NOT NULL, \"updated_at\" bigint NOT NULL, CONSTRAINT \"admin_departments_pkey\" PRIMARY KEY (id))",
+      "index_sql": {
+        "admin_departments_code_index": "CREATE INDEX admin_departments_code_index ON public.admin_departments USING btree (code)",
+        "admin_departments_parent_id_index": "CREATE INDEX admin_departments_parent_id_index ON public.admin_departments USING btree (parent_id)"
+      }
+    },
+    "admin_files": {
+      "comments": [
+        "COMMENT ON TABLE \"admin_files\" IS '系统:存储文件表'",
+        "COMMENT ON COLUMN \"admin_files\".\"sha256\" IS 'SHA-256 内容摘要'",
+        "COMMENT ON COLUMN \"admin_files\".\"path\" IS '存储路径'",
+        "COMMENT ON COLUMN \"admin_files\".\"disk\" IS '存储磁盘'",
+        "COMMENT ON COLUMN \"admin_files\".\"size\" IS '字节数'",
+        "COMMENT ON COLUMN \"admin_files\".\"mime\" IS '文件类型'",
+        "COMMENT ON COLUMN \"admin_files\".\"unreferenced_at\" IS '最后一个引用移除时间'",
+        "COMMENT ON COLUMN \"admin_files\".\"width\" IS '原图宽度'",
+        "COMMENT ON COLUMN \"admin_files\".\"height\" IS '原图高度'",
+        "COMMENT ON COLUMN \"admin_files\".\"thumbnail\" IS '预览图路径'",
+        "COMMENT ON COLUMN \"admin_files\".\"created_at\" IS '上传时间'"
+      ],
+      "constraints": {
+        "admin_files_pkey": "CONSTRAINT \"admin_files_pkey\" PRIMARY KEY (id)",
+        "admin_files_sha256_unique": "CONSTRAINT \"admin_files_sha256_unique\" UNIQUE (sha256)"
+      },
+      "comment": "系统:存储文件表",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('admin_files_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "sha256",
+          "Type": "character varying(64)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "SHA-256 内容摘要"
+        },
+        {
+          "Name": "path",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "存储路径"
+        },
+        {
+          "Name": "disk",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "存储磁盘"
+        },
+        {
+          "Name": "size",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "字节数"
+        },
+        {
+          "Name": "mime",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "文件类型"
+        },
+        {
+          "Name": "unreferenced_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "最后一个引用移除时间"
+        },
+        {
+          "Name": "width",
+          "Type": "integer",
+          "Nullable": false,
+          "Default": "0",
+          "AutoIncrement": false,
+          "Comment": "原图宽度"
+        },
+        {
+          "Name": "height",
+          "Type": "integer",
+          "Nullable": false,
+          "Default": "0",
+          "AutoIncrement": false,
+          "Comment": "原图高度"
+        },
+        {
+          "Name": "thumbnail",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": "''::character varying",
+          "AutoIncrement": false,
+          "Comment": "预览图路径"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "上传时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_files_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        },
+        {
+          "Name": "admin_files_sha256_unique",
+          "Columns": [
+            "sha256"
+          ],
+          "Unique": true,
+          "Primary": false
+        },
+        {
+          "Name": "admin_files_unreferenced_at_index",
+          "Columns": [
+            "unreferenced_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        }
+      ],
+      "create": "CREATE TABLE \"admin_files\" (\"id\" bigserial NOT NULL, \"sha256\" character varying(64) NOT NULL, \"path\" character varying(255) NOT NULL, \"disk\" character varying(255) NOT NULL, \"size\" bigint NOT NULL, \"mime\" character varying(255) NOT NULL, \"unreferenced_at\" bigint NOT NULL, \"width\" integer NOT NULL DEFAULT 0, \"height\" integer NOT NULL DEFAULT 0, \"thumbnail\" character varying(255) NOT NULL DEFAULT ''::character varying, \"created_at\" bigint NOT NULL, CONSTRAINT \"admin_files_pkey\" PRIMARY KEY (id), CONSTRAINT \"admin_files_sha256_unique\" UNIQUE (sha256))",
+      "index_sql": {
+        "admin_files_unreferenced_at_index": "CREATE INDEX admin_files_unreferenced_at_index ON public.admin_files USING btree (unreferenced_at)"
+      }
+    },
+    "admin_login_logs": {
+      "comments": [
+        "COMMENT ON TABLE \"admin_login_logs\" IS '系统:登录日志表'",
+        "COMMENT ON COLUMN \"admin_login_logs\".\"user_id\" IS '管理员'",
+        "COMMENT ON COLUMN \"admin_login_logs\".\"username\" IS '登录账号'",
+        "COMMENT ON COLUMN \"admin_login_logs\".\"ip\" IS '请求地址'",
+        "COMMENT ON COLUMN \"admin_login_logs\".\"user_agent\" IS '客户端'",
+        "COMMENT ON COLUMN \"admin_login_logs\".\"status\" IS '状态 1正常 2停用或失败'",
+        "COMMENT ON COLUMN \"admin_login_logs\".\"message\" IS '描述'",
+        "COMMENT ON COLUMN \"admin_login_logs\".\"created_at\" IS '登录时间'"
+      ],
+      "constraints": {
+        "admin_login_logs_pkey": "CONSTRAINT \"admin_login_logs_pkey\" PRIMARY KEY (id)"
+      },
+      "comment": "系统:登录日志表",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('admin_login_logs_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "管理员"
+        },
+        {
+          "Name": "username",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "登录账号"
+        },
+        {
+          "Name": "ip",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "请求地址"
+        },
+        {
+          "Name": "user_agent",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "客户端"
+        },
+        {
+          "Name": "status",
+          "Type": "smallint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "状态 1正常 2停用或失败"
+        },
+        {
+          "Name": "message",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "描述"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "登录时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_login_logs_created_at_index",
+          "Columns": [
+            "created_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_login_logs_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        },
+        {
+          "Name": "admin_login_logs_user_id_created_at_id_index",
+          "Columns": [
+            "user_id",
+            "created_at",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        }
+      ],
+      "create": "CREATE TABLE \"admin_login_logs\" (\"id\" bigserial NOT NULL, \"user_id\" bigint NOT NULL, \"username\" character varying(255) NOT NULL, \"ip\" character varying(255) NOT NULL, \"user_agent\" text NOT NULL, \"status\" smallint NOT NULL, \"message\" character varying(255) NOT NULL, \"created_at\" bigint NOT NULL, CONSTRAINT \"admin_login_logs_pkey\" PRIMARY KEY (id))",
+      "index_sql": {
+        "admin_login_logs_created_at_index": "CREATE INDEX admin_login_logs_created_at_index ON public.admin_login_logs USING btree (created_at)",
+        "admin_login_logs_user_id_created_at_id_index": "CREATE INDEX admin_login_logs_user_id_created_at_id_index ON public.admin_login_logs USING btree (user_id, created_at, id)"
+      }
+    },
+    "admin_mail_logs": {
+      "comments": [
+        "COMMENT ON TABLE \"admin_mail_logs\" IS '系统:邮件发送日志表'",
+        "COMMENT ON COLUMN \"admin_mail_logs\".\"user_id\" IS '操作管理员'",
+        "COMMENT ON COLUMN \"admin_mail_logs\".\"email\" IS '收件人'",
+        "COMMENT ON COLUMN \"admin_mail_logs\".\"subject\" IS '主题'",
+        "COMMENT ON COLUMN \"admin_mail_logs\".\"mailer\" IS '邮件通道'",
+        "COMMENT ON COLUMN \"admin_mail_logs\".\"status\" IS '结果 1成功 2失败'",
+        "COMMENT ON COLUMN \"admin_mail_logs\".\"message\" IS '结果说明'",
+        "COMMENT ON COLUMN \"admin_mail_logs\".\"sender\" IS '发件邮箱'",
+        "COMMENT ON COLUMN \"admin_mail_logs\".\"gateway\" IS '邮件主机'",
+        "COMMENT ON COLUMN \"admin_mail_logs\".\"created_at\" IS '发送时间'"
+      ],
+      "constraints": {
+        "admin_mail_logs_pkey": "CONSTRAINT \"admin_mail_logs_pkey\" PRIMARY KEY (id)"
+      },
+      "comment": "系统:邮件发送日志表",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('admin_mail_logs_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "操作管理员"
+        },
+        {
+          "Name": "email",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "收件人"
+        },
+        {
+          "Name": "subject",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "主题"
+        },
+        {
+          "Name": "mailer",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "邮件通道"
+        },
+        {
+          "Name": "status",
+          "Type": "smallint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "结果 1成功 2失败"
+        },
+        {
+          "Name": "message",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "结果说明"
+        },
+        {
+          "Name": "sender",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": "''::character varying",
+          "AutoIncrement": false,
+          "Comment": "发件邮箱"
+        },
+        {
+          "Name": "gateway",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": "''::character varying",
+          "AutoIncrement": false,
+          "Comment": "邮件主机"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "发送时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_mail_logs_created_at_index",
+          "Columns": [
+            "created_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_mail_logs_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        },
+        {
+          "Name": "admin_mail_logs_user_id_created_at_id_index",
+          "Columns": [
+            "user_id",
+            "created_at",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        }
+      ],
+      "create": "CREATE TABLE \"admin_mail_logs\" (\"id\" bigserial NOT NULL, \"user_id\" bigint NOT NULL, \"email\" character varying(255) NOT NULL, \"subject\" character varying(255) NOT NULL, \"mailer\" character varying(255) NOT NULL, \"status\" smallint NOT NULL, \"message\" character varying(255) NOT NULL, \"sender\" character varying(255) NOT NULL DEFAULT ''::character varying, \"gateway\" character varying(255) NOT NULL DEFAULT ''::character varying, \"created_at\" bigint NOT NULL, CONSTRAINT \"admin_mail_logs_pkey\" PRIMARY KEY (id))",
+      "index_sql": {
+        "admin_mail_logs_created_at_index": "CREATE INDEX admin_mail_logs_created_at_index ON public.admin_mail_logs USING btree (created_at)",
+        "admin_mail_logs_user_id_created_at_id_index": "CREATE INDEX admin_mail_logs_user_id_created_at_id_index ON public.admin_mail_logs USING btree (user_id, created_at, id)"
+      }
+    },
+    "admin_menus": {
+      "comments": [
+        "COMMENT ON TABLE \"admin_menus\" IS '系统:自定义菜单表'",
+        "COMMENT ON COLUMN \"admin_menus\".\"key\" IS '菜单标识'",
+        "COMMENT ON COLUMN \"admin_menus\".\"parent_key\" IS '上级菜单标识'",
+        "COMMENT ON COLUMN \"admin_menus\".\"title\" IS '标题'",
+        "COMMENT ON COLUMN \"admin_menus\".\"path\" IS '路径'",
+        "COMMENT ON COLUMN \"admin_menus\".\"icon\" IS '图标'",
+        "COMMENT ON COLUMN \"admin_menus\".\"type\" IS '类型'",
+        "COMMENT ON COLUMN \"admin_menus\".\"sort\" IS '排序'",
+        "COMMENT ON COLUMN \"admin_menus\".\"status\" IS '状态 1正常 2停用或失败'",
+        "COMMENT ON COLUMN \"admin_menus\".\"is_hidden\" IS '隐藏菜单'",
+        "COMMENT ON COLUMN \"admin_menus\".\"is_fixed_tab\" IS '固定标签页'",
+        "COMMENT ON COLUMN \"admin_menus\".\"is_keep_alive\" IS '缓存页面'",
+        "COMMENT ON COLUMN \"admin_menus\".\"is_full_page\" IS '全屏显示'",
+        "COMMENT ON COLUMN \"admin_menus\".\"is_iframe\" IS '内嵌外链'",
+        "COMMENT ON COLUMN \"admin_menus\".\"created_at\" IS '创建时间'",
+        "COMMENT ON COLUMN \"admin_menus\".\"updated_at\" IS '修改时间'"
+      ],
+      "constraints": {
+        "admin_menus_pkey": "CONSTRAINT \"admin_menus_pkey\" PRIMARY KEY (id)"
+      },
+      "comment": "系统:自定义菜单表",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('admin_menus_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "key",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "菜单标识"
+        },
+        {
+          "Name": "parent_key",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "上级菜单标识"
+        },
+        {
+          "Name": "title",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "标题"
+        },
+        {
+          "Name": "path",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "路径"
+        },
+        {
+          "Name": "icon",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "图标"
+        },
+        {
+          "Name": "type",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "类型"
+        },
+        {
+          "Name": "sort",
+          "Type": "integer",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "排序"
+        },
+        {
+          "Name": "status",
+          "Type": "smallint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "状态 1正常 2停用或失败"
+        },
+        {
+          "Name": "is_hidden",
+          "Type": "boolean",
+          "Nullable": false,
+          "Default": "false",
+          "AutoIncrement": false,
+          "Comment": "隐藏菜单"
+        },
+        {
+          "Name": "is_fixed_tab",
+          "Type": "boolean",
+          "Nullable": false,
+          "Default": "false",
+          "AutoIncrement": false,
+          "Comment": "固定标签页"
+        },
+        {
+          "Name": "is_keep_alive",
+          "Type": "boolean",
+          "Nullable": false,
+          "Default": "true",
+          "AutoIncrement": false,
+          "Comment": "缓存页面"
+        },
+        {
+          "Name": "is_full_page",
+          "Type": "boolean",
+          "Nullable": false,
+          "Default": "false",
+          "AutoIncrement": false,
+          "Comment": "全屏显示"
+        },
+        {
+          "Name": "is_iframe",
+          "Type": "boolean",
+          "Nullable": false,
+          "Default": "false",
+          "AutoIncrement": false,
+          "Comment": "内嵌外链"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "创建时间"
+        },
+        {
+          "Name": "updated_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "修改时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_menus_key_index",
+          "Columns": [
+            "key"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_menus_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"admin_menus\" (\"id\" bigserial NOT NULL, \"key\" character varying(255) NOT NULL, \"parent_key\" character varying(255) NOT NULL, \"title\" character varying(255) NOT NULL, \"path\" character varying(255) NOT NULL, \"icon\" character varying(255) NOT NULL, \"type\" character varying(255) NOT NULL, \"sort\" integer NOT NULL, \"status\" smallint NOT NULL, \"is_hidden\" boolean NOT NULL DEFAULT false, \"is_fixed_tab\" boolean NOT NULL DEFAULT false, \"is_keep_alive\" boolean NOT NULL DEFAULT true, \"is_full_page\" boolean NOT NULL DEFAULT false, \"is_iframe\" boolean NOT NULL DEFAULT false, \"created_at\" bigint NOT NULL, \"updated_at\" bigint NOT NULL, CONSTRAINT \"admin_menus_pkey\" PRIMARY KEY (id))",
+      "index_sql": {
+        "admin_menus_key_index": "CREATE INDEX admin_menus_key_index ON public.admin_menus USING btree (key)"
+      }
+    },
+    "admin_messages": {
+      "comments": [
+        "COMMENT ON TABLE \"admin_messages\" IS '系统:私信表'",
+        "COMMENT ON COLUMN \"admin_messages\".\"sender_id\" IS '发送人'",
+        "COMMENT ON COLUMN \"admin_messages\".\"receiver_id\" IS '接收人'",
+        "COMMENT ON COLUMN \"admin_messages\".\"request_id\" IS '请求标识'",
+        "COMMENT ON COLUMN \"admin_messages\".\"body\" IS '消息内容'",
+        "COMMENT ON COLUMN \"admin_messages\".\"attachment_id\" IS '附件'",
+        "COMMENT ON COLUMN \"admin_messages\".\"read_at\" IS '已读时间'",
+        "COMMENT ON COLUMN \"admin_messages\".\"created_at\" IS '发送时间'"
+      ],
+      "constraints": {
+        "admin_messages_pkey": "CONSTRAINT \"admin_messages_pkey\" PRIMARY KEY (id)"
+      },
+      "comment": "系统:私信表",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('admin_messages_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "sender_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "发送人"
+        },
+        {
+          "Name": "receiver_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "接收人"
+        },
+        {
+          "Name": "request_id",
+          "Type": "character varying(80)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "请求标识"
+        },
+        {
+          "Name": "body",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "消息内容"
+        },
+        {
+          "Name": "attachment_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "附件"
+        },
+        {
+          "Name": "read_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "已读时间"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "发送时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_messages_attachment_id_index",
+          "Columns": [
+            "attachment_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_messages_created_at_index",
+          "Columns": [
+            "created_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_messages_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        },
+        {
+          "Name": "admin_messages_receiver_id_read_at_index",
+          "Columns": [
+            "receiver_id",
+            "read_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_messages_sender_id_receiver_id_id_index",
+          "Columns": [
+            "sender_id",
+            "receiver_id",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_messages_sender_id_request_id_index",
+          "Columns": [
+            "sender_id",
+            "request_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        }
+      ],
+      "create": "CREATE TABLE \"admin_messages\" (\"id\" bigserial NOT NULL, \"sender_id\" bigint NOT NULL, \"receiver_id\" bigint NOT NULL, \"request_id\" character varying(80) NOT NULL, \"body\" text NOT NULL, \"attachment_id\" bigint NOT NULL, \"read_at\" bigint NOT NULL, \"created_at\" bigint NOT NULL, CONSTRAINT \"admin_messages_pkey\" PRIMARY KEY (id))",
+      "index_sql": {
+        "admin_messages_attachment_id_index": "CREATE INDEX admin_messages_attachment_id_index ON public.admin_messages USING btree (attachment_id)",
+        "admin_messages_created_at_index": "CREATE INDEX admin_messages_created_at_index ON public.admin_messages USING btree (created_at)",
+        "admin_messages_receiver_id_read_at_index": "CREATE INDEX admin_messages_receiver_id_read_at_index ON public.admin_messages USING btree (receiver_id, read_at)",
+        "admin_messages_sender_id_receiver_id_id_index": "CREATE INDEX admin_messages_sender_id_receiver_id_id_index ON public.admin_messages USING btree (sender_id, receiver_id, id)",
+        "admin_messages_sender_id_request_id_index": "CREATE INDEX admin_messages_sender_id_request_id_index ON public.admin_messages USING btree (sender_id, request_id)"
+      }
+    },
+    "admin_notifications": {
+      "comments": [
+        "COMMENT ON TABLE \"admin_notifications\" IS '系统:通知表'",
+        "COMMENT ON COLUMN \"admin_notifications\".\"user_id\" IS '接收人'",
+        "COMMENT ON COLUMN \"admin_notifications\".\"title\" IS '标题'",
+        "COMMENT ON COLUMN \"admin_notifications\".\"body\" IS '正文'",
+        "COMMENT ON COLUMN \"admin_notifications\".\"path\" IS '页面链接'",
+        "COMMENT ON COLUMN \"admin_notifications\".\"read_at\" IS '已读时间'",
+        "COMMENT ON COLUMN \"admin_notifications\".\"created_at\" IS '发送时间'"
+      ],
+      "constraints": {
+        "admin_notifications_pkey": "CONSTRAINT \"admin_notifications_pkey\" PRIMARY KEY (id)"
+      },
+      "comment": "系统:通知表",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('admin_notifications_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "接收人"
+        },
+        {
+          "Name": "title",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "标题"
+        },
+        {
+          "Name": "body",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "正文"
+        },
+        {
+          "Name": "path",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "页面链接"
+        },
+        {
+          "Name": "read_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "已读时间"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "发送时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_notifications_created_at_index",
+          "Columns": [
+            "created_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_notifications_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        },
+        {
+          "Name": "admin_notifications_user_id_read_at_index",
+          "Columns": [
+            "user_id",
+            "read_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        }
+      ],
+      "create": "CREATE TABLE \"admin_notifications\" (\"id\" bigserial NOT NULL, \"user_id\" bigint NOT NULL, \"title\" character varying(255) NOT NULL, \"body\" text NOT NULL, \"path\" character varying(255) NOT NULL, \"read_at\" bigint NOT NULL, \"created_at\" bigint NOT NULL, CONSTRAINT \"admin_notifications_pkey\" PRIMARY KEY (id))",
+      "index_sql": {
+        "admin_notifications_created_at_index": "CREATE INDEX admin_notifications_created_at_index ON public.admin_notifications USING btree (created_at)",
+        "admin_notifications_user_id_read_at_index": "CREATE INDEX admin_notifications_user_id_read_at_index ON public.admin_notifications USING btree (user_id, read_at)"
+      }
+    },
+    "admin_operation_logs": {
+      "comments": [
+        "COMMENT ON TABLE \"admin_operation_logs\" IS '系统:操作日志表'",
+        "COMMENT ON COLUMN \"admin_operation_logs\".\"user_id\" IS '管理员'",
+        "COMMENT ON COLUMN \"admin_operation_logs\".\"username\" IS '登录账号'",
+        "COMMENT ON COLUMN \"admin_operation_logs\".\"ip\" IS '请求地址'",
+        "COMMENT ON COLUMN \"admin_operation_logs\".\"user_agent\" IS '客户端'",
+        "COMMENT ON COLUMN \"admin_operation_logs\".\"action\" IS '动作'",
+        "COMMENT ON COLUMN \"admin_operation_logs\".\"resource\" IS '资源'",
+        "COMMENT ON COLUMN \"admin_operation_logs\".\"resource_id\" IS '资源标识'",
+        "COMMENT ON COLUMN \"admin_operation_logs\".\"before\" IS '变更前'",
+        "COMMENT ON COLUMN \"admin_operation_logs\".\"after\" IS '变更后'",
+        "COMMENT ON COLUMN \"admin_operation_logs\".\"message\" IS '描述'",
+        "COMMENT ON COLUMN \"admin_operation_logs\".\"status\" IS '状态 1正常 2停用或失败'",
+        "COMMENT ON COLUMN \"admin_operation_logs\".\"route\" IS '操作路由'",
+        "COMMENT ON COLUMN \"admin_operation_logs\".\"created_at\" IS '操作时间'"
+      ],
+      "constraints": {
+        "admin_operation_logs_pkey": "CONSTRAINT \"admin_operation_logs_pkey\" PRIMARY KEY (id)"
+      },
+      "comment": "系统:操作日志表",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('admin_operation_logs_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "管理员"
+        },
+        {
+          "Name": "username",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "登录账号"
+        },
+        {
+          "Name": "ip",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "请求地址"
+        },
+        {
+          "Name": "user_agent",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "客户端"
+        },
+        {
+          "Name": "action",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "动作"
+        },
+        {
+          "Name": "resource",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "资源"
+        },
+        {
+          "Name": "resource_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "资源标识"
+        },
+        {
+          "Name": "before",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "变更前"
+        },
+        {
+          "Name": "after",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "变更后"
+        },
+        {
+          "Name": "message",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "描述"
+        },
+        {
+          "Name": "status",
+          "Type": "smallint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "状态 1正常 2停用或失败"
+        },
+        {
+          "Name": "route",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": "''::character varying",
+          "AutoIncrement": false,
+          "Comment": "操作路由"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "操作时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_operation_logs_created_at_index",
+          "Columns": [
+            "created_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_operation_logs_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        },
+        {
+          "Name": "admin_operation_logs_user_id_created_at_id_index",
+          "Columns": [
+            "user_id",
+            "created_at",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        }
+      ],
+      "create": "CREATE TABLE \"admin_operation_logs\" (\"id\" bigserial NOT NULL, \"user_id\" bigint NOT NULL, \"username\" character varying(255) NOT NULL, \"ip\" character varying(255) NOT NULL, \"user_agent\" text NOT NULL, \"action\" character varying(255) NOT NULL, \"resource\" character varying(255) NOT NULL, \"resource_id\" bigint NOT NULL, \"before\" text NOT NULL, \"after\" text NOT NULL, \"message\" character varying(255) NOT NULL, \"status\" smallint NOT NULL, \"route\" character varying(255) NOT NULL DEFAULT ''::character varying, \"created_at\" bigint NOT NULL, CONSTRAINT \"admin_operation_logs_pkey\" PRIMARY KEY (id))",
+      "index_sql": {
+        "admin_operation_logs_created_at_index": "CREATE INDEX admin_operation_logs_created_at_index ON public.admin_operation_logs USING btree (created_at)",
+        "admin_operation_logs_user_id_created_at_id_index": "CREATE INDEX admin_operation_logs_user_id_created_at_id_index ON public.admin_operation_logs USING btree (user_id, created_at, id)"
+      }
+    },
+    "admin_positions": {
+      "comments": [
+        "COMMENT ON TABLE \"admin_positions\" IS '系统:岗位表'",
+        "COMMENT ON COLUMN \"admin_positions\".\"name\" IS '岗位名称'",
+        "COMMENT ON COLUMN \"admin_positions\".\"code\" IS '标识'",
+        "COMMENT ON COLUMN \"admin_positions\".\"sort\" IS '排序'",
+        "COMMENT ON COLUMN \"admin_positions\".\"status\" IS '状态 1正常 2停用或失败'",
+        "COMMENT ON COLUMN \"admin_positions\".\"remark\" IS '备注'",
+        "COMMENT ON COLUMN \"admin_positions\".\"created_at\" IS '创建时间'",
+        "COMMENT ON COLUMN \"admin_positions\".\"updated_at\" IS '修改时间'"
+      ],
+      "constraints": {
+        "admin_positions_pkey": "CONSTRAINT \"admin_positions_pkey\" PRIMARY KEY (id)"
+      },
+      "comment": "系统:岗位表",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('admin_positions_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "name",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "岗位名称"
+        },
+        {
+          "Name": "code",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "标识"
+        },
+        {
+          "Name": "sort",
+          "Type": "integer",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "排序"
+        },
+        {
+          "Name": "status",
+          "Type": "smallint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "状态 1正常 2停用或失败"
+        },
+        {
+          "Name": "remark",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "备注"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "创建时间"
+        },
+        {
+          "Name": "updated_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "修改时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_positions_code_index",
+          "Columns": [
+            "code"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_positions_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"admin_positions\" (\"id\" bigserial NOT NULL, \"name\" character varying(255) NOT NULL, \"code\" character varying(255) NOT NULL, \"sort\" integer NOT NULL, \"status\" smallint NOT NULL, \"remark\" character varying(255) NOT NULL, \"created_at\" bigint NOT NULL, \"updated_at\" bigint NOT NULL, CONSTRAINT \"admin_positions_pkey\" PRIMARY KEY (id))",
+      "index_sql": {
+        "admin_positions_code_index": "CREATE INDEX admin_positions_code_index ON public.admin_positions USING btree (code)"
+      }
+    },
+    "admin_roles": {
+      "comments": [
+        "COMMENT ON TABLE \"admin_roles\" IS '系统:角色表'",
+        "COMMENT ON COLUMN \"admin_roles\".\"name\" IS '角色名称'",
+        "COMMENT ON COLUMN \"admin_roles\".\"code\" IS '标识'",
+        "COMMENT ON COLUMN \"admin_roles\".\"scope\" IS '数据范围'",
+        "COMMENT ON COLUMN \"admin_roles\".\"department_ids\" IS '自定义部门'",
+        "COMMENT ON COLUMN \"admin_roles\".\"permissions\" IS '权限标识'",
+        "COMMENT ON COLUMN \"admin_roles\".\"sort\" IS '排序'",
+        "COMMENT ON COLUMN \"admin_roles\".\"status\" IS '状态 1正常 2停用或失败'",
+        "COMMENT ON COLUMN \"admin_roles\".\"remark\" IS '备注'",
+        "COMMENT ON COLUMN \"admin_roles\".\"level\" IS '角色级别，数值越小级别越高'",
+        "COMMENT ON COLUMN \"admin_roles\".\"created_at\" IS '创建时间'",
+        "COMMENT ON COLUMN \"admin_roles\".\"updated_at\" IS '修改时间'"
+      ],
+      "constraints": {
+        "admin_roles_pkey": "CONSTRAINT \"admin_roles_pkey\" PRIMARY KEY (id)"
+      },
+      "comment": "系统:角色表",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('admin_roles_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "name",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "角色名称"
+        },
+        {
+          "Name": "code",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "标识"
+        },
+        {
+          "Name": "scope",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "数据范围"
+        },
+        {
+          "Name": "department_ids",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "自定义部门"
+        },
+        {
+          "Name": "permissions",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "权限标识"
+        },
+        {
+          "Name": "sort",
+          "Type": "integer",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "排序"
+        },
+        {
+          "Name": "status",
+          "Type": "smallint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "状态 1正常 2停用或失败"
+        },
+        {
+          "Name": "remark",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "备注"
+        },
+        {
+          "Name": "level",
+          "Type": "integer",
+          "Nullable": false,
+          "Default": "100",
+          "AutoIncrement": false,
+          "Comment": "角色级别，数值越小级别越高"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "创建时间"
+        },
+        {
+          "Name": "updated_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "修改时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_roles_code_index",
+          "Columns": [
+            "code"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_roles_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"admin_roles\" (\"id\" bigserial NOT NULL, \"name\" character varying(255) NOT NULL, \"code\" character varying(255) NOT NULL, \"scope\" character varying(255) NOT NULL, \"department_ids\" text NOT NULL, \"permissions\" text NOT NULL, \"sort\" integer NOT NULL, \"status\" smallint NOT NULL, \"remark\" character varying(255) NOT NULL, \"level\" integer NOT NULL DEFAULT 100, \"created_at\" bigint NOT NULL, \"updated_at\" bigint NOT NULL, CONSTRAINT \"admin_roles_pkey\" PRIMARY KEY (id))",
+      "index_sql": {
+        "admin_roles_code_index": "CREATE INDEX admin_roles_code_index ON public.admin_roles USING btree (code)"
+      }
+    },
+    "admin_sessions": {
+      "comments": [
+        "COMMENT ON TABLE \"admin_sessions\" IS '系统:管理员会话表'",
+        "COMMENT ON COLUMN \"admin_sessions\".\"user_id\" IS '管理员'",
+        "COMMENT ON COLUMN \"admin_sessions\".\"token_hash\" IS '令牌摘要'",
+        "COMMENT ON COLUMN \"admin_sessions\".\"expires_at\" IS '过期时间'",
+        "COMMENT ON COLUMN \"admin_sessions\".\"created_at\" IS '创建时间'"
+      ],
+      "constraints": {
+        "admin_sessions_pkey": "CONSTRAINT \"admin_sessions_pkey\" PRIMARY KEY (id)"
+      },
+      "comment": "系统:管理员会话表",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('admin_sessions_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "管理员"
+        },
+        {
+          "Name": "token_hash",
+          "Type": "character varying(64)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "令牌摘要"
+        },
+        {
+          "Name": "expires_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "过期时间"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "创建时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_sessions_expires_at_index",
+          "Columns": [
+            "expires_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_sessions_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        },
+        {
+          "Name": "admin_sessions_token_hash_index",
+          "Columns": [
+            "token_hash"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_sessions_user_id_index",
+          "Columns": [
+            "user_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        }
+      ],
+      "create": "CREATE TABLE \"admin_sessions\" (\"id\" bigserial NOT NULL, \"user_id\" bigint NOT NULL, \"token_hash\" character varying(64) NOT NULL, \"expires_at\" bigint NOT NULL, \"created_at\" bigint NOT NULL, CONSTRAINT \"admin_sessions_pkey\" PRIMARY KEY (id))",
+      "index_sql": {
+        "admin_sessions_expires_at_index": "CREATE INDEX admin_sessions_expires_at_index ON public.admin_sessions USING btree (expires_at)",
+        "admin_sessions_token_hash_index": "CREATE INDEX admin_sessions_token_hash_index ON public.admin_sessions USING btree (token_hash)",
+        "admin_sessions_user_id_index": "CREATE INDEX admin_sessions_user_id_index ON public.admin_sessions USING btree (user_id)"
+      }
+    },
+    "admin_settings": {
+      "comments": [
+        "COMMENT ON TABLE \"admin_settings\" IS '系统:配置分组'",
+        "COMMENT ON COLUMN \"admin_settings\".\"key\" IS '配置组'",
+        "COMMENT ON COLUMN \"admin_settings\".\"val\" IS '配置内容'",
+        "COMMENT ON COLUMN \"admin_settings\".\"created_at\" IS '创建时间'",
+        "COMMENT ON COLUMN \"admin_settings\".\"updated_at\" IS '更新时间'"
+      ],
+      "constraints": {
+        "admin_settings_key_unique": "CONSTRAINT \"admin_settings_key_unique\" UNIQUE (key)",
+        "admin_settings_pkey": "CONSTRAINT \"admin_settings_pkey\" PRIMARY KEY (id)"
+      },
+      "comment": "系统:配置分组",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('admin_settings_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "key",
+          "Type": "character varying(96)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "配置组"
+        },
+        {
+          "Name": "val",
+          "Type": "json",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "配置内容"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "创建时间"
+        },
+        {
+          "Name": "updated_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "更新时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_settings_key_unique",
+          "Columns": [
+            "key"
+          ],
+          "Unique": true,
+          "Primary": false
+        },
+        {
+          "Name": "admin_settings_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"admin_settings\" (\"id\" bigserial NOT NULL, \"key\" character varying(96) NOT NULL, \"val\" json NOT NULL, \"created_at\" bigint NOT NULL, \"updated_at\" bigint NOT NULL, CONSTRAINT \"admin_settings_key_unique\" UNIQUE (key), CONSTRAINT \"admin_settings_pkey\" PRIMARY KEY (id))"
+    },
+    "admin_task_logs": {
+      "comments": [
+        "COMMENT ON TABLE \"admin_task_logs\" IS '系统:定时任务执行日志'",
+        "COMMENT ON COLUMN \"admin_task_logs\".\"task_id\" IS '在线任务编号'",
+        "COMMENT ON COLUMN \"admin_task_logs\".\"name\" IS '任务名称'",
+        "COMMENT ON COLUMN \"admin_task_logs\".\"status\" IS '执行结果'",
+        "COMMENT ON COLUMN \"admin_task_logs\".\"code\" IS 'HTTP 响应状态'",
+        "COMMENT ON COLUMN \"admin_task_logs\".\"duration_ms\" IS '执行耗时毫秒'",
+        "COMMENT ON COLUMN \"admin_task_logs\".\"error\" IS '异常摘要'",
+        "COMMENT ON COLUMN \"admin_task_logs\".\"created_at\" IS '执行时间'"
+      ],
+      "constraints": {
+        "admin_task_logs_pkey": "CONSTRAINT \"admin_task_logs_pkey\" PRIMARY KEY (id)"
+      },
+      "comment": "系统:定时任务执行日志",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('admin_task_logs_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "task_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "在线任务编号"
+        },
+        {
+          "Name": "name",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "任务名称"
+        },
+        {
+          "Name": "status",
+          "Type": "character varying(16)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "执行结果"
+        },
+        {
+          "Name": "code",
+          "Type": "integer",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "HTTP 响应状态"
+        },
+        {
+          "Name": "duration_ms",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "执行耗时毫秒"
+        },
+        {
+          "Name": "error",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "异常摘要"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "执行时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_task_logs_created_at_index",
+          "Columns": [
+            "created_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_task_logs_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        },
+        {
+          "Name": "admin_task_logs_task_id_created_at_index",
+          "Columns": [
+            "task_id",
+            "created_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        }
+      ],
+      "create": "CREATE TABLE \"admin_task_logs\" (\"id\" bigserial NOT NULL, \"task_id\" bigint NOT NULL, \"name\" character varying(255) NOT NULL, \"status\" character varying(16) NOT NULL, \"code\" integer NOT NULL, \"duration_ms\" bigint NOT NULL, \"error\" text NOT NULL, \"created_at\" bigint NOT NULL, CONSTRAINT \"admin_task_logs_pkey\" PRIMARY KEY (id))",
+      "index_sql": {
+        "admin_task_logs_created_at_index": "CREATE INDEX admin_task_logs_created_at_index ON public.admin_task_logs USING btree (created_at)",
+        "admin_task_logs_task_id_created_at_index": "CREATE INDEX admin_task_logs_task_id_created_at_index ON public.admin_task_logs USING btree (task_id, created_at)"
+      }
+    },
+    "admin_tasks": {
+      "comments": [
+        "COMMENT ON TABLE \"admin_tasks\" IS '系统:在线定时任务'",
+        "COMMENT ON COLUMN \"admin_tasks\".\"name\" IS '名称'",
+        "COMMENT ON COLUMN \"admin_tasks\".\"cron\" IS '五段式 Cron'",
+        "COMMENT ON COLUMN \"admin_tasks\".\"timezone\" IS '时区'",
+        "COMMENT ON COLUMN \"admin_tasks\".\"next_at\" IS '下次执行时间'",
+        "COMMENT ON COLUMN \"admin_tasks\".\"enabled\" IS '是否启用'",
+        "COMMENT ON COLUMN \"admin_tasks\".\"method\" IS 'GET、POST 或 MONITOR'",
+        "COMMENT ON COLUMN \"admin_tasks\".\"url\" IS '目标地址'",
+        "COMMENT ON COLUMN \"admin_tasks\".\"params\" IS 'JSON 参数'",
+        "COMMENT ON COLUMN \"admin_tasks\".\"timeout\" IS '超时秒数'",
+        "COMMENT ON COLUMN \"admin_tasks\".\"retries\" IS '额外尝试次数'",
+        "COMMENT ON COLUMN \"admin_tasks\".\"created_at\" IS '创建时间'",
+        "COMMENT ON COLUMN \"admin_tasks\".\"updated_at\" IS '更新时间'"
+      ],
+      "constraints": {
+        "admin_tasks_pkey": "CONSTRAINT \"admin_tasks_pkey\" PRIMARY KEY (id)"
+      },
+      "comment": "系统:在线定时任务",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('admin_tasks_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "name",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "名称"
+        },
+        {
+          "Name": "cron",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "五段式 Cron"
+        },
+        {
+          "Name": "timezone",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "时区"
+        },
+        {
+          "Name": "next_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "下次执行时间"
+        },
+        {
+          "Name": "enabled",
+          "Type": "boolean",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "是否启用"
+        },
+        {
+          "Name": "method",
+          "Type": "character varying(12)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "GET、POST 或 MONITOR"
+        },
+        {
+          "Name": "url",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "目标地址"
+        },
+        {
+          "Name": "params",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "JSON 参数"
+        },
+        {
+          "Name": "timeout",
+          "Type": "integer",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "超时秒数"
+        },
+        {
+          "Name": "retries",
+          "Type": "integer",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "额外尝试次数"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "创建时间"
+        },
+        {
+          "Name": "updated_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "更新时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_tasks_enabled_next_at_index",
+          "Columns": [
+            "enabled",
+            "next_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_tasks_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"admin_tasks\" (\"id\" bigserial NOT NULL, \"name\" character varying(255) NOT NULL, \"cron\" character varying(255) NOT NULL, \"timezone\" character varying(255) NOT NULL, \"next_at\" bigint NOT NULL, \"enabled\" boolean NOT NULL, \"method\" character varying(12) NOT NULL, \"url\" text NOT NULL, \"params\" text NOT NULL, \"timeout\" integer NOT NULL, \"retries\" integer NOT NULL, \"created_at\" bigint NOT NULL, \"updated_at\" bigint NOT NULL, CONSTRAINT \"admin_tasks_pkey\" PRIMARY KEY (id))",
+      "index_sql": {
+        "admin_tasks_enabled_next_at_index": "CREATE INDEX admin_tasks_enabled_next_at_index ON public.admin_tasks USING btree (enabled, next_at)"
+      }
+    },
+    "admin_transfers": {
+      "comments": [
+        "COMMENT ON TABLE \"admin_transfers\" IS '系统:数据导入与异步产物'",
+        "COMMENT ON COLUMN \"admin_transfers\".\"user_id\" IS '申请人'",
+        "COMMENT ON COLUMN \"admin_transfers\".\"kind\" IS '任务类型'",
+        "COMMENT ON COLUMN \"admin_transfers\".\"resource\" IS '业务资源'",
+        "COMMENT ON COLUMN \"admin_transfers\".\"name\" IS '文件名'",
+        "COMMENT ON COLUMN \"admin_transfers\".\"format\" IS '文件格式'",
+        "COMMENT ON COLUMN \"admin_transfers\".\"filters\" IS '筛选条件'",
+        "COMMENT ON COLUMN \"admin_transfers\".\"disk\" IS '私有存储磁盘'",
+        "COMMENT ON COLUMN \"admin_transfers\".\"path\" IS '私有存储路径'",
+        "COMMENT ON COLUMN \"admin_transfers\".\"status\" IS '任务状态'",
+        "COMMENT ON COLUMN \"admin_transfers\".\"progress\" IS '进度百分比'",
+        "COMMENT ON COLUMN \"admin_transfers\".\"count\" IS '数据行数'",
+        "COMMENT ON COLUMN \"admin_transfers\".\"error\" IS '失败摘要'",
+        "COMMENT ON COLUMN \"admin_transfers\".\"expires_at\" IS '文件过期时间'",
+        "COMMENT ON COLUMN \"admin_transfers\".\"created_at\" IS '申请时间'",
+        "COMMENT ON COLUMN \"admin_transfers\".\"updated_at\" IS '状态更新时间'"
+      ],
+      "constraints": {
+        "admin_transfers_pkey": "CONSTRAINT \"admin_transfers_pkey\" PRIMARY KEY (id)"
+      },
+      "comment": "系统:数据导入与异步产物",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('admin_transfers_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "申请人"
+        },
+        {
+          "Name": "kind",
+          "Type": "character varying(24)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "任务类型"
+        },
+        {
+          "Name": "resource",
+          "Type": "character varying(64)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "业务资源"
+        },
+        {
+          "Name": "name",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "文件名"
+        },
+        {
+          "Name": "format",
+          "Type": "character varying(12)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "文件格式"
+        },
+        {
+          "Name": "filters",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "筛选条件"
+        },
+        {
+          "Name": "disk",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "私有存储磁盘"
+        },
+        {
+          "Name": "path",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "私有存储路径"
+        },
+        {
+          "Name": "status",
+          "Type": "character varying(24)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "任务状态"
+        },
+        {
+          "Name": "progress",
+          "Type": "integer",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "进度百分比"
+        },
+        {
+          "Name": "count",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "数据行数"
+        },
+        {
+          "Name": "error",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "失败摘要"
+        },
+        {
+          "Name": "expires_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "文件过期时间"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "申请时间"
+        },
+        {
+          "Name": "updated_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "状态更新时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_transfers_expires_at_index",
+          "Columns": [
+            "expires_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_transfers_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        },
+        {
+          "Name": "admin_transfers_user_id_kind_status_index",
+          "Columns": [
+            "user_id",
+            "kind",
+            "status"
+          ],
+          "Unique": false,
+          "Primary": false
+        }
+      ],
+      "create": "CREATE TABLE \"admin_transfers\" (\"id\" bigserial NOT NULL, \"user_id\" bigint NOT NULL, \"kind\" character varying(24) NOT NULL, \"resource\" character varying(64) NOT NULL, \"name\" character varying(255) NOT NULL, \"format\" character varying(12) NOT NULL, \"filters\" text NOT NULL, \"disk\" character varying(255) NOT NULL, \"path\" character varying(255) NOT NULL, \"status\" character varying(24) NOT NULL, \"progress\" integer NOT NULL, \"count\" bigint NOT NULL, \"error\" text NOT NULL, \"expires_at\" bigint NOT NULL, \"created_at\" bigint NOT NULL, \"updated_at\" bigint NOT NULL, CONSTRAINT \"admin_transfers_pkey\" PRIMARY KEY (id))",
+      "index_sql": {
+        "admin_transfers_expires_at_index": "CREATE INDEX admin_transfers_expires_at_index ON public.admin_transfers USING btree (expires_at)",
+        "admin_transfers_user_id_kind_status_index": "CREATE INDEX admin_transfers_user_id_kind_status_index ON public.admin_transfers USING btree (user_id, kind, status)"
+      }
+    },
+    "admin_users": {
+      "comments": [
+        "COMMENT ON TABLE \"admin_users\" IS '系统:管理员表'",
+        "COMMENT ON COLUMN \"admin_users\".\"username\" IS '用户名'",
+        "COMMENT ON COLUMN \"admin_users\".\"name\" IS '姓名'",
+        "COMMENT ON COLUMN \"admin_users\".\"password\" IS '密码哈希'",
+        "COMMENT ON COLUMN \"admin_users\".\"email\" IS '邮箱'",
+        "COMMENT ON COLUMN \"admin_users\".\"phone\" IS '手机号'",
+        "COMMENT ON COLUMN \"admin_users\".\"avatar\" IS '头像'",
+        "COMMENT ON COLUMN \"admin_users\".\"department_id\" IS '所属部门'",
+        "COMMENT ON COLUMN \"admin_users\".\"role_ids\" IS '角色'",
+        "COMMENT ON COLUMN \"admin_users\".\"position_ids\" IS '岗位'",
+        "COMMENT ON COLUMN \"admin_users\".\"super_admin\" IS '超级管理员'",
+        "COMMENT ON COLUMN \"admin_users\".\"status\" IS '状态 1正常 2停用或失败'",
+        "COMMENT ON COLUMN \"admin_users\".\"last_login_at\" IS '最近登录时间'",
+        "COMMENT ON COLUMN \"admin_users\".\"home_path\" IS '登录首页'",
+        "COMMENT ON COLUMN \"admin_users\".\"gender\" IS '性别 0保密 1男 2女'",
+        "COMMENT ON COLUMN \"admin_users\".\"remark\" IS '备注'",
+        "COMMENT ON COLUMN \"admin_users\".\"bio\" IS '个人介绍'",
+        "COMMENT ON COLUMN \"admin_users\".\"created_at\" IS '创建时间'",
+        "COMMENT ON COLUMN \"admin_users\".\"updated_at\" IS '修改时间'"
+      ],
+      "constraints": {
+        "admin_users_pkey": "CONSTRAINT \"admin_users_pkey\" PRIMARY KEY (id)"
+      },
+      "comment": "系统:管理员表",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('admin_users_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "username",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "用户名"
+        },
+        {
+          "Name": "name",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "姓名"
+        },
+        {
+          "Name": "password",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "密码哈希"
+        },
+        {
+          "Name": "email",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "邮箱"
+        },
+        {
+          "Name": "phone",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "手机号"
+        },
+        {
+          "Name": "avatar",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "头像"
+        },
+        {
+          "Name": "department_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "所属部门"
+        },
+        {
+          "Name": "role_ids",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "角色"
+        },
+        {
+          "Name": "position_ids",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "岗位"
+        },
+        {
+          "Name": "super_admin",
+          "Type": "boolean",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "超级管理员"
+        },
+        {
+          "Name": "status",
+          "Type": "smallint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "状态 1正常 2停用或失败"
+        },
+        {
+          "Name": "last_login_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "最近登录时间"
+        },
+        {
+          "Name": "home_path",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": "'/dashboard'::character varying",
+          "AutoIncrement": false,
+          "Comment": "登录首页"
+        },
+        {
+          "Name": "gender",
+          "Type": "integer",
+          "Nullable": false,
+          "Default": "0",
+          "AutoIncrement": false,
+          "Comment": "性别 0保密 1男 2女"
+        },
+        {
+          "Name": "remark",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": "''::character varying",
+          "AutoIncrement": false,
+          "Comment": "备注"
+        },
+        {
+          "Name": "bio",
+          "Type": "character varying(500)",
+          "Nullable": false,
+          "Default": "''::character varying",
+          "AutoIncrement": false,
+          "Comment": "个人介绍"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "创建时间"
+        },
+        {
+          "Name": "updated_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "修改时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_users_department_id_index",
+          "Columns": [
+            "department_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_users_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        },
+        {
+          "Name": "admin_users_status_index",
+          "Columns": [
+            "status"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_users_username_index",
+          "Columns": [
+            "username"
+          ],
+          "Unique": false,
+          "Primary": false
+        }
+      ],
+      "create": "CREATE TABLE \"admin_users\" (\"id\" bigserial NOT NULL, \"username\" character varying(255) NOT NULL, \"name\" character varying(255) NOT NULL, \"password\" character varying(255) NOT NULL, \"email\" character varying(255) NOT NULL, \"phone\" character varying(255) NOT NULL, \"avatar\" character varying(255) NOT NULL, \"department_id\" bigint NOT NULL, \"role_ids\" text NOT NULL, \"position_ids\" text NOT NULL, \"super_admin\" boolean NOT NULL, \"status\" smallint NOT NULL, \"last_login_at\" bigint NOT NULL, \"home_path\" character varying(255) NOT NULL DEFAULT '/dashboard'::character varying, \"gender\" integer NOT NULL DEFAULT 0, \"remark\" character varying(255) NOT NULL DEFAULT ''::character varying, \"bio\" character varying(500) NOT NULL DEFAULT ''::character varying, \"created_at\" bigint NOT NULL, \"updated_at\" bigint NOT NULL, CONSTRAINT \"admin_users_pkey\" PRIMARY KEY (id))",
+      "index_sql": {
+        "admin_users_department_id_index": "CREATE INDEX admin_users_department_id_index ON public.admin_users USING btree (department_id)",
+        "admin_users_status_index": "CREATE INDEX admin_users_status_index ON public.admin_users USING btree (status)",
+        "admin_users_username_index": "CREATE INDEX admin_users_username_index ON public.admin_users USING btree (username)"
+      }
+    },
+    "articles": {
+      "comments": [
+        "COMMENT ON TABLE \"articles\" IS '文章管理'",
+        "COMMENT ON COLUMN \"articles\".\"title\" IS '标题'",
+        "COMMENT ON COLUMN \"articles\".\"content\" IS '正文'",
+        "COMMENT ON COLUMN \"articles\".\"status\" IS '状态'",
+        "COMMENT ON COLUMN \"articles\".\"created_by\" IS '创建人'",
+        "COMMENT ON COLUMN \"articles\".\"department_id\" IS '所属部门'",
+        "COMMENT ON COLUMN \"articles\".\"created_at\" IS '创建时间'",
+        "COMMENT ON COLUMN \"articles\".\"updated_at\" IS '修改时间'"
+      ],
+      "constraints": {
+        "articles_pkey": "CONSTRAINT \"articles_pkey\" PRIMARY KEY (id)"
+      },
+      "comment": "文章管理",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('articles_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "title",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "标题"
+        },
+        {
+          "Name": "content",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "正文"
+        },
+        {
+          "Name": "status",
+          "Type": "smallint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "状态"
+        },
+        {
+          "Name": "created_by",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "'0'::bigint",
+          "AutoIncrement": false,
+          "Comment": "创建人"
+        },
+        {
+          "Name": "department_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "'0'::bigint",
+          "AutoIncrement": false,
+          "Comment": "所属部门"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "创建时间"
+        },
+        {
+          "Name": "updated_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "修改时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "articles_created_by_index",
+          "Columns": [
+            "created_by"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "articles_department_id_index",
+          "Columns": [
+            "department_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "articles_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"articles\" (\"id\" bigserial NOT NULL, \"title\" character varying(255) NOT NULL, \"content\" text NOT NULL, \"status\" smallint NOT NULL, \"created_by\" bigint NOT NULL DEFAULT '0'::bigint, \"department_id\" bigint NOT NULL DEFAULT '0'::bigint, \"created_at\" bigint NOT NULL, \"updated_at\" bigint NOT NULL, CONSTRAINT \"articles_pkey\" PRIMARY KEY (id))",
+      "index_sql": {
+        "articles_created_by_index": "CREATE INDEX articles_created_by_index ON public.articles USING btree (created_by)",
+        "articles_department_id_index": "CREATE INDEX articles_department_id_index ON public.articles USING btree (department_id)"
+      }
+    },
+    "bbs_boards": {
+      "comments": [
+        "COMMENT ON TABLE \"bbs_boards\" IS '论坛:版块'",
+        "COMMENT ON COLUMN \"bbs_boards\".\"name\" IS '名称'",
+        "COMMENT ON COLUMN \"bbs_boards\".\"icon\" IS '图标'",
+        "COMMENT ON COLUMN \"bbs_boards\".\"description\" IS '简介'",
+        "COMMENT ON COLUMN \"bbs_boards\".\"sort\" IS '排序'",
+        "COMMENT ON COLUMN \"bbs_boards\".\"status\" IS '状态 1正常 2隐藏或停用'",
+        "COMMENT ON COLUMN \"bbs_boards\".\"created_at\" IS '创建时间'",
+        "COMMENT ON COLUMN \"bbs_boards\".\"updated_at\" IS '修改时间'"
+      ],
+      "constraints": {
+        "bbs_boards_pkey": "CONSTRAINT \"bbs_boards_pkey\" PRIMARY KEY (id)"
+      },
+      "comment": "论坛:版块",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('bbs_boards_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "name",
+          "Type": "character varying(80)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "名称"
+        },
+        {
+          "Name": "icon",
+          "Type": "character varying(80)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "图标"
+        },
+        {
+          "Name": "description",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "简介"
+        },
+        {
+          "Name": "sort",
+          "Type": "integer",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "排序"
+        },
+        {
+          "Name": "status",
+          "Type": "smallint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "状态 1正常 2隐藏或停用"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "创建时间"
+        },
+        {
+          "Name": "updated_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "修改时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "bbs_boards_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        },
+        {
+          "Name": "bbs_boards_status_sort_id_index",
+          "Columns": [
+            "status",
+            "sort",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        }
+      ],
+      "create": "CREATE TABLE \"bbs_boards\" (\"id\" bigserial NOT NULL, \"name\" character varying(80) NOT NULL, \"icon\" character varying(80) NOT NULL, \"description\" character varying(255) NOT NULL, \"sort\" integer NOT NULL, \"status\" smallint NOT NULL, \"created_at\" bigint NOT NULL, \"updated_at\" bigint NOT NULL, CONSTRAINT \"bbs_boards_pkey\" PRIMARY KEY (id))",
+      "index_sql": {
+        "bbs_boards_status_sort_id_index": "CREATE INDEX bbs_boards_status_sort_id_index ON public.bbs_boards USING btree (status, sort, id)"
+      }
+    },
+    "bbs_conversation_users": {
+      "comments": [
+        "COMMENT ON TABLE \"bbs_conversation_users\" IS '论坛:私聊成员'",
+        "COMMENT ON COLUMN \"bbs_conversation_users\".\"conversation_id\" IS '会话'",
+        "COMMENT ON COLUMN \"bbs_conversation_users\".\"user_id\" IS '成员'",
+        "COMMENT ON COLUMN \"bbs_conversation_users\".\"last_read_id\" IS '已读消息'",
+        "COMMENT ON COLUMN \"bbs_conversation_users\".\"blocked_at\" IS '屏蔽时间'"
+      ],
+      "constraints": {
+        "bbs_conversation_users_conversation_id_user_id_unique": "CONSTRAINT \"bbs_conversation_users_conversation_id_user_id_unique\" UNIQUE (conversation_id, user_id)",
+        "bbs_conversation_users_pkey": "CONSTRAINT \"bbs_conversation_users_pkey\" PRIMARY KEY (id)"
+      },
+      "comment": "论坛:私聊成员",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('bbs_conversation_users_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "conversation_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "会话"
+        },
+        {
+          "Name": "user_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "成员"
+        },
+        {
+          "Name": "last_read_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "已读消息"
+        },
+        {
+          "Name": "blocked_at",
+          "Type": "bigint",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "屏蔽时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "bbs_conversation_users_conversation_id_user_id_unique",
+          "Columns": [
+            "conversation_id",
+            "user_id"
+          ],
+          "Unique": true,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_conversation_users_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        },
+        {
+          "Name": "bbs_conversation_users_user_id_conversation_id_index",
+          "Columns": [
+            "user_id",
+            "conversation_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        }
+      ],
+      "create": "CREATE TABLE \"bbs_conversation_users\" (\"id\" bigserial NOT NULL, \"conversation_id\" bigint NOT NULL, \"user_id\" bigint NOT NULL, \"last_read_id\" bigint NOT NULL, \"blocked_at\" bigint, CONSTRAINT \"bbs_conversation_users_conversation_id_user_id_unique\" UNIQUE (conversation_id, user_id), CONSTRAINT \"bbs_conversation_users_pkey\" PRIMARY KEY (id))",
+      "index_sql": {
+        "bbs_conversation_users_user_id_conversation_id_index": "CREATE INDEX bbs_conversation_users_user_id_conversation_id_index ON public.bbs_conversation_users USING btree (user_id, conversation_id)"
+      }
+    },
+    "bbs_conversations": {
+      "comments": [
+        "COMMENT ON TABLE \"bbs_conversations\" IS '论坛:会话'",
+        "COMMENT ON COLUMN \"bbs_conversations\".\"code\" IS '会话标识'",
+        "COMMENT ON COLUMN \"bbs_conversations\".\"last_message_id\" IS '最后消息'",
+        "COMMENT ON COLUMN \"bbs_conversations\".\"created_at\" IS '创建时间'",
+        "COMMENT ON COLUMN \"bbs_conversations\".\"updated_at\" IS '修改时间'"
+      ],
+      "constraints": {
+        "bbs_conversations_code_unique": "CONSTRAINT \"bbs_conversations_code_unique\" UNIQUE (code)",
+        "bbs_conversations_pkey": "CONSTRAINT \"bbs_conversations_pkey\" PRIMARY KEY (id)"
+      },
+      "comment": "论坛:会话",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('bbs_conversations_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "code",
+          "Type": "character varying(48)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "会话标识"
+        },
+        {
+          "Name": "last_message_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "最后消息"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "创建时间"
+        },
+        {
+          "Name": "updated_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "修改时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "bbs_conversations_code_unique",
+          "Columns": [
+            "code"
+          ],
+          "Unique": true,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_conversations_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"bbs_conversations\" (\"id\" bigserial NOT NULL, \"code\" character varying(48) NOT NULL, \"last_message_id\" bigint NOT NULL, \"created_at\" bigint NOT NULL, \"updated_at\" bigint NOT NULL, CONSTRAINT \"bbs_conversations_code_unique\" UNIQUE (code), CONSTRAINT \"bbs_conversations_pkey\" PRIMARY KEY (id))"
+    },
+    "bbs_messages": {
+      "comments": [
+        "COMMENT ON TABLE \"bbs_messages\" IS '论坛:聊天消息'",
+        "COMMENT ON COLUMN \"bbs_messages\".\"conversation_id\" IS '会话'",
+        "COMMENT ON COLUMN \"bbs_messages\".\"sender_id\" IS '发送人'",
+        "COMMENT ON COLUMN \"bbs_messages\".\"request_id\" IS '请求号'",
+        "COMMENT ON COLUMN \"bbs_messages\".\"content\" IS '消息'",
+        "COMMENT ON COLUMN \"bbs_messages\".\"attachment_ids\" IS '附件'",
+        "COMMENT ON COLUMN \"bbs_messages\".\"reply_to_id\" IS '引用目标'",
+        "COMMENT ON COLUMN \"bbs_messages\".\"is_quote\" IS '是否引用'",
+        "COMMENT ON COLUMN \"bbs_messages\".\"created_at\" IS '发送时间'",
+        "COMMENT ON COLUMN \"bbs_messages\".\"recalled_at\" IS '撤回时间'",
+        "COMMENT ON COLUMN \"bbs_messages\".\"hidden_at\" IS '隐藏时间'"
+      ],
+      "constraints": {
+        "bbs_messages_pkey": "CONSTRAINT \"bbs_messages_pkey\" PRIMARY KEY (id)"
+      },
+      "comment": "论坛:聊天消息",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('bbs_messages_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "conversation_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "会话"
+        },
+        {
+          "Name": "sender_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "发送人"
+        },
+        {
+          "Name": "request_id",
+          "Type": "character varying(64)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "请求号"
+        },
+        {
+          "Name": "content",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "消息"
+        },
+        {
+          "Name": "attachment_ids",
+          "Type": "json",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "附件"
+        },
+        {
+          "Name": "reply_to_id",
+          "Type": "bigint",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "引用目标"
+        },
+        {
+          "Name": "is_quote",
+          "Type": "boolean",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "是否引用"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "发送时间"
+        },
+        {
+          "Name": "recalled_at",
+          "Type": "bigint",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "撤回时间"
+        },
+        {
+          "Name": "hidden_at",
+          "Type": "bigint",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "隐藏时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "bbs_messages_conversation_id_id_index",
+          "Columns": [
+            "conversation_id",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_messages_conversation_id_sender_id_request_id_index",
+          "Columns": [
+            "conversation_id",
+            "sender_id",
+            "request_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_messages_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"bbs_messages\" (\"id\" bigserial NOT NULL, \"conversation_id\" bigint NOT NULL, \"sender_id\" bigint NOT NULL, \"request_id\" character varying(64) NOT NULL, \"content\" text NOT NULL, \"attachment_ids\" json NOT NULL, \"reply_to_id\" bigint, \"is_quote\" boolean NOT NULL, \"created_at\" bigint NOT NULL, \"recalled_at\" bigint, \"hidden_at\" bigint, CONSTRAINT \"bbs_messages_pkey\" PRIMARY KEY (id))",
+      "index_sql": {
+        "bbs_messages_conversation_id_id_index": "CREATE INDEX bbs_messages_conversation_id_id_index ON public.bbs_messages USING btree (conversation_id, id)",
+        "bbs_messages_conversation_id_sender_id_request_id_index": "CREATE INDEX bbs_messages_conversation_id_sender_id_request_id_index ON public.bbs_messages USING btree (conversation_id, sender_id, request_id)"
+      }
+    },
+    "bbs_notifications": {
+      "comments": [
+        "COMMENT ON TABLE \"bbs_notifications\" IS '论坛:互动通知'",
+        "COMMENT ON COLUMN \"bbs_notifications\".\"user_id\" IS '收件人'",
+        "COMMENT ON COLUMN \"bbs_notifications\".\"actor_id\" IS '发起人'",
+        "COMMENT ON COLUMN \"bbs_notifications\".\"source_type\" IS '来源类型'",
+        "COMMENT ON COLUMN \"bbs_notifications\".\"source_id\" IS '来源记录'",
+        "COMMENT ON COLUMN \"bbs_notifications\".\"reasons\" IS '提醒原因'",
+        "COMMENT ON COLUMN \"bbs_notifications\".\"created_at\" IS '提醒时间'",
+        "COMMENT ON COLUMN \"bbs_notifications\".\"read_at\" IS '已读时间'"
+      ],
+      "constraints": {
+        "bbs_notifications_pkey": "CONSTRAINT \"bbs_notifications_pkey\" PRIMARY KEY (id)"
+      },
+      "comment": "论坛:互动通知",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('bbs_notifications_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "收件人"
+        },
+        {
+          "Name": "actor_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "发起人"
+        },
+        {
+          "Name": "source_type",
+          "Type": "character varying(12)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "来源类型"
+        },
+        {
+          "Name": "source_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "来源记录"
+        },
+        {
+          "Name": "reasons",
+          "Type": "json",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "提醒原因"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "提醒时间"
+        },
+        {
+          "Name": "read_at",
+          "Type": "bigint",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "已读时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "bbs_notifications_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        },
+        {
+          "Name": "bbs_notifications_source_type_source_id_user_id_index",
+          "Columns": [
+            "source_type",
+            "source_id",
+            "user_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_notifications_user_id_id_index",
+          "Columns": [
+            "user_id",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_notifications_user_id_read_at_id_index",
+          "Columns": [
+            "user_id",
+            "read_at",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        }
+      ],
+      "create": "CREATE TABLE \"bbs_notifications\" (\"id\" bigserial NOT NULL, \"user_id\" bigint NOT NULL, \"actor_id\" bigint NOT NULL, \"source_type\" character varying(12) NOT NULL, \"source_id\" bigint NOT NULL, \"reasons\" json NOT NULL, \"created_at\" bigint NOT NULL, \"read_at\" bigint, CONSTRAINT \"bbs_notifications_pkey\" PRIMARY KEY (id))",
+      "index_sql": {
+        "bbs_notifications_source_type_source_id_user_id_index": "CREATE INDEX bbs_notifications_source_type_source_id_user_id_index ON public.bbs_notifications USING btree (source_type, source_id, user_id)",
+        "bbs_notifications_user_id_id_index": "CREATE INDEX bbs_notifications_user_id_id_index ON public.bbs_notifications USING btree (user_id, id)",
+        "bbs_notifications_user_id_read_at_id_index": "CREATE INDEX bbs_notifications_user_id_read_at_id_index ON public.bbs_notifications USING btree (user_id, read_at, id)"
+      }
+    },
+    "bbs_posts": {
+      "comments": [
+        "COMMENT ON TABLE \"bbs_posts\" IS '论坛:长帖正文'",
+        "COMMENT ON COLUMN \"bbs_posts\".\"topic_id\" IS '主题'",
+        "COMMENT ON COLUMN \"bbs_posts\".\"content\" IS '正文'"
+      ],
+      "constraints": {
+        "bbs_posts_pkey": "CONSTRAINT \"bbs_posts_pkey\" PRIMARY KEY (id)",
+        "bbs_posts_topic_id_unique": "CONSTRAINT \"bbs_posts_topic_id_unique\" UNIQUE (topic_id)"
+      },
+      "comment": "论坛:长帖正文",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('bbs_posts_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "topic_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "主题"
+        },
+        {
+          "Name": "content",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "正文"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "bbs_posts_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        },
+        {
+          "Name": "bbs_posts_topic_id_unique",
+          "Columns": [
+            "topic_id"
+          ],
+          "Unique": true,
+          "Primary": false
+        }
+      ],
+      "create": "CREATE TABLE \"bbs_posts\" (\"id\" bigserial NOT NULL, \"topic_id\" bigint NOT NULL, \"content\" text NOT NULL, CONSTRAINT \"bbs_posts_pkey\" PRIMARY KEY (id), CONSTRAINT \"bbs_posts_topic_id_unique\" UNIQUE (topic_id))"
+    },
+    "bbs_replies": {
+      "comments": [
+        "COMMENT ON TABLE \"bbs_replies\" IS '论坛:回复'",
+        "COMMENT ON COLUMN \"bbs_replies\".\"topic_id\" IS '主题'",
+        "COMMENT ON COLUMN \"bbs_replies\".\"user_id\" IS '作者'",
+        "COMMENT ON COLUMN \"bbs_replies\".\"request_id\" IS '请求号'",
+        "COMMENT ON COLUMN \"bbs_replies\".\"reply_to_id\" IS '回复目标'",
+        "COMMENT ON COLUMN \"bbs_replies\".\"is_quote\" IS '是否引用'",
+        "COMMENT ON COLUMN \"bbs_replies\".\"content\" IS '正文'",
+        "COMMENT ON COLUMN \"bbs_replies\".\"image_ids\" IS '图片'",
+        "COMMENT ON COLUMN \"bbs_replies\".\"status\" IS '状态 1正常 2隐藏或停用'",
+        "COMMENT ON COLUMN \"bbs_replies\".\"deleted_at\" IS '删除时间'",
+        "COMMENT ON COLUMN \"bbs_replies\".\"created_at\" IS '创建时间'",
+        "COMMENT ON COLUMN \"bbs_replies\".\"updated_at\" IS '修改时间'"
+      ],
+      "constraints": {
+        "bbs_replies_pkey": "CONSTRAINT \"bbs_replies_pkey\" PRIMARY KEY (id)"
+      },
+      "comment": "论坛:回复",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('bbs_replies_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "topic_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "主题"
+        },
+        {
+          "Name": "user_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "作者"
+        },
+        {
+          "Name": "request_id",
+          "Type": "character varying(64)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "请求号"
+        },
+        {
+          "Name": "reply_to_id",
+          "Type": "bigint",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "回复目标"
+        },
+        {
+          "Name": "is_quote",
+          "Type": "boolean",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "是否引用"
+        },
+        {
+          "Name": "content",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "正文"
+        },
+        {
+          "Name": "image_ids",
+          "Type": "json",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "图片"
+        },
+        {
+          "Name": "status",
+          "Type": "smallint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "状态 1正常 2隐藏或停用"
+        },
+        {
+          "Name": "deleted_at",
+          "Type": "bigint",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "删除时间"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "创建时间"
+        },
+        {
+          "Name": "updated_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "修改时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "bbs_replies_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        },
+        {
+          "Name": "bbs_replies_topic_id_id_index",
+          "Columns": [
+            "topic_id",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_replies_user_id_id_index",
+          "Columns": [
+            "user_id",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_replies_user_id_request_id_index",
+          "Columns": [
+            "user_id",
+            "request_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        }
+      ],
+      "create": "CREATE TABLE \"bbs_replies\" (\"id\" bigserial NOT NULL, \"topic_id\" bigint NOT NULL, \"user_id\" bigint NOT NULL, \"request_id\" character varying(64) NOT NULL, \"reply_to_id\" bigint, \"is_quote\" boolean NOT NULL, \"content\" text NOT NULL, \"image_ids\" json NOT NULL, \"status\" smallint NOT NULL, \"deleted_at\" bigint, \"created_at\" bigint NOT NULL, \"updated_at\" bigint NOT NULL, CONSTRAINT \"bbs_replies_pkey\" PRIMARY KEY (id))",
+      "index_sql": {
+        "bbs_replies_topic_id_id_index": "CREATE INDEX bbs_replies_topic_id_id_index ON public.bbs_replies USING btree (topic_id, id)",
+        "bbs_replies_user_id_id_index": "CREATE INDEX bbs_replies_user_id_id_index ON public.bbs_replies USING btree (user_id, id)",
+        "bbs_replies_user_id_request_id_index": "CREATE INDEX bbs_replies_user_id_request_id_index ON public.bbs_replies USING btree (user_id, request_id)"
+      }
+    },
+    "bbs_topic_users": {
+      "comments": [
+        "COMMENT ON TABLE \"bbs_topic_users\" IS '论坛:主题互动'",
+        "COMMENT ON COLUMN \"bbs_topic_users\".\"topic_id\" IS '主题'",
+        "COMMENT ON COLUMN \"bbs_topic_users\".\"user_id\" IS '用户'",
+        "COMMENT ON COLUMN \"bbs_topic_users\".\"liked_at\" IS '点赞时间'",
+        "COMMENT ON COLUMN \"bbs_topic_users\".\"favorited_at\" IS '收藏时间'"
+      ],
+      "constraints": {
+        "bbs_topic_users_pkey": "CONSTRAINT \"bbs_topic_users_pkey\" PRIMARY KEY (id)",
+        "bbs_topic_users_topic_id_user_id_unique": "CONSTRAINT \"bbs_topic_users_topic_id_user_id_unique\" UNIQUE (topic_id, user_id)"
+      },
+      "comment": "论坛:主题互动",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('bbs_topic_users_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "topic_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "主题"
+        },
+        {
+          "Name": "user_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "用户"
+        },
+        {
+          "Name": "liked_at",
+          "Type": "bigint",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "点赞时间"
+        },
+        {
+          "Name": "favorited_at",
+          "Type": "bigint",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "收藏时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "bbs_topic_users_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        },
+        {
+          "Name": "bbs_topic_users_topic_id_user_id_unique",
+          "Columns": [
+            "topic_id",
+            "user_id"
+          ],
+          "Unique": true,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_topic_users_user_id_favorited_at_topic_id_index",
+          "Columns": [
+            "user_id",
+            "favorited_at",
+            "topic_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        }
+      ],
+      "create": "CREATE TABLE \"bbs_topic_users\" (\"id\" bigserial NOT NULL, \"topic_id\" bigint NOT NULL, \"user_id\" bigint NOT NULL, \"liked_at\" bigint, \"favorited_at\" bigint, CONSTRAINT \"bbs_topic_users_pkey\" PRIMARY KEY (id), CONSTRAINT \"bbs_topic_users_topic_id_user_id_unique\" UNIQUE (topic_id, user_id))",
+      "index_sql": {
+        "bbs_topic_users_user_id_favorited_at_topic_id_index": "CREATE INDEX bbs_topic_users_user_id_favorited_at_topic_id_index ON public.bbs_topic_users USING btree (user_id, favorited_at, topic_id)"
+      }
+    },
+    "bbs_topics": {
+      "comments": [
+        "COMMENT ON TABLE \"bbs_topics\" IS '论坛:主题'",
+        "COMMENT ON COLUMN \"bbs_topics\".\"board_id\" IS '版块'",
+        "COMMENT ON COLUMN \"bbs_topics\".\"user_id\" IS '作者'",
+        "COMMENT ON COLUMN \"bbs_topics\".\"region\" IS '发布属地'",
+        "COMMENT ON COLUMN \"bbs_topics\".\"request_id\" IS '请求号'",
+        "COMMENT ON COLUMN \"bbs_topics\".\"title\" IS '长帖标题'",
+        "COMMENT ON COLUMN \"bbs_topics\".\"text\" IS '动态或摘要'",
+        "COMMENT ON COLUMN \"bbs_topics\".\"image_ids\" IS '图片'",
+        "COMMENT ON COLUMN \"bbs_topics\".\"pinned_at\" IS '置顶时间'",
+        "COMMENT ON COLUMN \"bbs_topics\".\"locked_at\" IS '锁定时间'",
+        "COMMENT ON COLUMN \"bbs_topics\".\"status\" IS '状态 1正常 2隐藏或停用'",
+        "COMMENT ON COLUMN \"bbs_topics\".\"view_count\" IS '浏览数'",
+        "COMMENT ON COLUMN \"bbs_topics\".\"reply_count\" IS '回复数'",
+        "COMMENT ON COLUMN \"bbs_topics\".\"like_count\" IS '点赞数'",
+        "COMMENT ON COLUMN \"bbs_topics\".\"favorite_count\" IS '收藏数'",
+        "COMMENT ON COLUMN \"bbs_topics\".\"last_reply_at\" IS '最后回复时间'",
+        "COMMENT ON COLUMN \"bbs_topics\".\"deleted_at\" IS '删除时间'",
+        "COMMENT ON COLUMN \"bbs_topics\".\"created_at\" IS '创建时间'",
+        "COMMENT ON COLUMN \"bbs_topics\".\"updated_at\" IS '修改时间'",
+        "COMMENT ON COLUMN \"bbs_topics\".\"active_at\" IS '最后活跃时间'"
+      ],
+      "constraints": {
+        "bbs_topics_pkey": "CONSTRAINT \"bbs_topics_pkey\" PRIMARY KEY (id)"
+      },
+      "comment": "论坛:主题",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('bbs_topics_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "board_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "版块"
+        },
+        {
+          "Name": "user_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "作者"
+        },
+        {
+          "Name": "region",
+          "Type": "character varying(80)",
+          "Nullable": false,
+          "Default": "''::character varying",
+          "AutoIncrement": false,
+          "Comment": "发布属地"
+        },
+        {
+          "Name": "request_id",
+          "Type": "character varying(64)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "请求号"
+        },
+        {
+          "Name": "title",
+          "Type": "character varying(200)",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "长帖标题"
+        },
+        {
+          "Name": "text",
+          "Type": "character varying(512)",
+          "Nullable": false,
+          "Default": "''::character varying",
+          "AutoIncrement": false,
+          "Comment": "动态或摘要"
+        },
+        {
+          "Name": "image_ids",
+          "Type": "json",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "图片"
+        },
+        {
+          "Name": "pinned_at",
+          "Type": "bigint",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "置顶时间"
+        },
+        {
+          "Name": "locked_at",
+          "Type": "bigint",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "锁定时间"
+        },
+        {
+          "Name": "status",
+          "Type": "smallint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "状态 1正常 2隐藏或停用"
+        },
+        {
+          "Name": "view_count",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "浏览数"
+        },
+        {
+          "Name": "reply_count",
+          "Type": "integer",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "回复数"
+        },
+        {
+          "Name": "like_count",
+          "Type": "integer",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "点赞数"
+        },
+        {
+          "Name": "favorite_count",
+          "Type": "integer",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "收藏数"
+        },
+        {
+          "Name": "last_reply_at",
+          "Type": "bigint",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "最后回复时间"
+        },
+        {
+          "Name": "deleted_at",
+          "Type": "bigint",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "删除时间"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "创建时间"
+        },
+        {
+          "Name": "updated_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "修改时间"
+        },
+        {
+          "Name": "active_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "最后活跃时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "bbs_topics_active",
+          "Columns": [
+            "status",
+            "deleted_at",
+            "pinned_at",
+            "active_at",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_topics_board_active",
+          "Columns": [
+            "status",
+            "deleted_at",
+            "board_id",
+            "pinned_at",
+            "active_at",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_topics_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        },
+        {
+          "Name": "bbs_topics_status_created_at_id_index",
+          "Columns": [
+            "status",
+            "created_at",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_topics_user_id_id_index",
+          "Columns": [
+            "user_id",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_topics_user_id_request_id_index",
+          "Columns": [
+            "user_id",
+            "request_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        }
+      ],
+      "index_sql": {
+        "bbs_topics_active": "CREATE INDEX bbs_topics_active ON public.bbs_topics USING btree (status, deleted_at, pinned_at, active_at, id)",
+        "bbs_topics_board_active": "CREATE INDEX bbs_topics_board_active ON public.bbs_topics USING btree (status, deleted_at, board_id, pinned_at, active_at, id)",
+        "bbs_topics_status_created_at_id_index": "CREATE INDEX bbs_topics_status_created_at_id_index ON public.bbs_topics USING btree (status, created_at, id)",
+        "bbs_topics_user_id_id_index": "CREATE INDEX bbs_topics_user_id_id_index ON public.bbs_topics USING btree (user_id, id)",
+        "bbs_topics_user_id_request_id_index": "CREATE INDEX bbs_topics_user_id_request_id_index ON public.bbs_topics USING btree (user_id, request_id)"
+      }
+    },
+    "cache": {
+      "constraints": {
+        "cache_pkey": "CONSTRAINT \"cache_pkey\" PRIMARY KEY (key)"
+      },
+      "columns": [
+        {
+          "Name": "key",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "value",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "expiration",
+          "Type": "timestamp(6) without time zone",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "cache_expiration_index",
+          "Columns": [
+            "expiration"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "cache_pkey",
+          "Columns": [
+            "key"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"cache\" (\"key\" character varying(255) NOT NULL, \"value\" text NOT NULL, \"expiration\" timestamp(6) without time zone NOT NULL, CONSTRAINT \"cache_pkey\" PRIMARY KEY (key))",
+      "index_sql": {
+        "cache_expiration_index": "CREATE INDEX cache_expiration_index ON public.cache USING btree (expiration)"
+      }
+    },
+    "cache_locks": {
+      "constraints": {
+        "cache_locks_pkey": "CONSTRAINT \"cache_locks_pkey\" PRIMARY KEY (key)"
+      },
+      "columns": [
+        {
+          "Name": "key",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "owner",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "expiration",
+          "Type": "timestamp(6) without time zone",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "cache_locks_expiration_index",
+          "Columns": [
+            "expiration"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "cache_locks_pkey",
+          "Columns": [
+            "key"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"cache_locks\" (\"key\" character varying(255) NOT NULL, \"owner\" character varying(255) NOT NULL, \"expiration\" timestamp(6) without time zone NOT NULL, CONSTRAINT \"cache_locks_pkey\" PRIMARY KEY (key))",
+      "index_sql": {
+        "cache_locks_expiration_index": "CREATE INDEX cache_locks_expiration_index ON public.cache_locks USING btree (expiration)"
+      }
+    },
+    "failed_jobs": {
+      "constraints": {
+        "failed_jobs_job_id_unique": "CONSTRAINT \"failed_jobs_job_id_unique\" UNIQUE (job_id)",
+        "failed_jobs_pkey": "CONSTRAINT \"failed_jobs_pkey\" PRIMARY KEY (id)"
+      },
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('failed_jobs_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "job_id",
+          "Type": "character varying(36)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "connection",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "queue",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "payload",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "error",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "failed_at",
+          "Type": "timestamp(6) without time zone",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "failed_jobs_connection_queue_failed_at_index",
+          "Columns": [
+            "connection",
+            "queue",
+            "failed_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "failed_jobs_job_id_unique",
+          "Columns": [
+            "job_id"
+          ],
+          "Unique": true,
+          "Primary": false
+        },
+        {
+          "Name": "failed_jobs_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"failed_jobs\" (\"id\" bigserial NOT NULL, \"job_id\" character varying(36) NOT NULL, \"connection\" character varying(255) NOT NULL, \"queue\" character varying(255) NOT NULL, \"payload\" text NOT NULL, \"error\" text NOT NULL, \"failed_at\" timestamp(6) without time zone NOT NULL, CONSTRAINT \"failed_jobs_job_id_unique\" UNIQUE (job_id), CONSTRAINT \"failed_jobs_pkey\" PRIMARY KEY (id))",
+      "index_sql": {
+        "failed_jobs_connection_queue_failed_at_index": "CREATE INDEX failed_jobs_connection_queue_failed_at_index ON public.failed_jobs USING btree (connection, queue, failed_at)"
+      }
+    },
+    "job_batch_jobs": {
+      "constraints": {
+        "job_batch_jobs_pkey": "CONSTRAINT \"job_batch_jobs_pkey\" PRIMARY KEY (batch_id, job_id)"
+      },
+      "columns": [
+        {
+          "Name": "batch_id",
+          "Type": "character varying(36)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "job_id",
+          "Type": "character varying(36)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "status",
+          "Type": "character varying(16)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "job_batch_jobs_pkey",
+          "Columns": [
+            "batch_id",
+            "job_id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"job_batch_jobs\" (\"batch_id\" character varying(36) NOT NULL, \"job_id\" character varying(36) NOT NULL, \"status\" character varying(16) NOT NULL, CONSTRAINT \"job_batch_jobs_pkey\" PRIMARY KEY (batch_id, job_id))"
+    },
+    "job_batches": {
+      "constraints": {
+        "job_batches_pkey": "CONSTRAINT \"job_batches_pkey\" PRIMARY KEY (id)"
+      },
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "character varying(36)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "name",
+          "Type": "character varying(255)",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "total_jobs",
+          "Type": "integer",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "pending_jobs",
+          "Type": "integer",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "failed_jobs",
+          "Type": "integer",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "options",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "created_at",
+          "Type": "timestamp(6) without time zone",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "cancelled_at",
+          "Type": "timestamp(6) without time zone",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "finished_at",
+          "Type": "timestamp(6) without time zone",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "job_batches_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"job_batches\" (\"id\" character varying(36) NOT NULL, \"name\" character varying(255), \"total_jobs\" integer NOT NULL, \"pending_jobs\" integer NOT NULL, \"failed_jobs\" integer NOT NULL, \"options\" text NOT NULL, \"created_at\" timestamp(6) without time zone NOT NULL, \"cancelled_at\" timestamp(6) without time zone, \"finished_at\" timestamp(6) without time zone, CONSTRAINT \"job_batches_pkey\" PRIMARY KEY (id))"
+    },
+    "jobs": {
+      "constraints": {
+        "jobs_pkey": "CONSTRAINT \"jobs_pkey\" PRIMARY KEY (id)"
+      },
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('jobs_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "queue",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "payload",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "attempts",
+          "Type": "integer",
+          "Nullable": false,
+          "Default": "0",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "reserved_at",
+          "Type": "timestamp(6) without time zone",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "available_at",
+          "Type": "timestamp(6) without time zone",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "created_at",
+          "Type": "timestamp(6) without time zone",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "jobs_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        },
+        {
+          "Name": "jobs_queue_id_index",
+          "Columns": [
+            "queue",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        }
+      ],
+      "create": "CREATE TABLE \"jobs\" (\"id\" bigserial NOT NULL, \"queue\" character varying(255) NOT NULL, \"payload\" text NOT NULL, \"attempts\" integer NOT NULL DEFAULT 0, \"reserved_at\" timestamp(6) without time zone, \"available_at\" timestamp(6) without time zone NOT NULL, \"created_at\" timestamp(6) without time zone NOT NULL, CONSTRAINT \"jobs_pkey\" PRIMARY KEY (id))",
+      "index_sql": {
+        "jobs_queue_id_index": "CREATE INDEX jobs_queue_id_index ON public.jobs USING btree (queue, id)"
+      }
+    },
+    "sessions": {
+      "constraints": {
+        "sessions_pkey": "CONSTRAINT \"sessions_pkey\" PRIMARY KEY (id)"
+      },
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "bigint",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "ip_address",
+          "Type": "character varying(45)",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "user_agent",
+          "Type": "text",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "payload",
+          "Type": "text",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "last_activity",
+          "Type": "timestamp(6) without time zone",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "sessions_last_activity_index",
+          "Columns": [
+            "last_activity"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "sessions_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        },
+        {
+          "Name": "sessions_user_id_index",
+          "Columns": [
+            "user_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        }
+      ],
+      "create": "CREATE TABLE \"sessions\" (\"id\" character varying(255) NOT NULL, \"user_id\" bigint, \"ip_address\" character varying(45), \"user_agent\" text, \"payload\" text NOT NULL, \"last_activity\" timestamp(6) without time zone NOT NULL, CONSTRAINT \"sessions_pkey\" PRIMARY KEY (id))",
+      "index_sql": {
+        "sessions_last_activity_index": "CREATE INDEX sessions_last_activity_index ON public.sessions USING btree (last_activity)",
+        "sessions_user_id_index": "CREATE INDEX sessions_user_id_index ON public.sessions USING btree (user_id)"
+      }
+    },
+    "user_tokens": {
+      "comments": [
+        "COMMENT ON TABLE \"user_tokens\" IS '业务用户登录凭证'",
+        "COMMENT ON COLUMN \"user_tokens\".\"user_id\" IS '业务用户'",
+        "COMMENT ON COLUMN \"user_tokens\".\"sha256\" IS '令牌摘要'",
+        "COMMENT ON COLUMN \"user_tokens\".\"expires_at\" IS '过期时间'"
+      ],
+      "constraints": {
+        "user_tokens_pkey": "CONSTRAINT \"user_tokens_pkey\" PRIMARY KEY (id)"
+      },
+      "comment": "业务用户登录凭证",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('user_tokens_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "业务用户"
+        },
+        {
+          "Name": "sha256",
+          "Type": "character varying(64)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "令牌摘要"
+        },
+        {
+          "Name": "expires_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "过期时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "user_tokens_expires_at_index",
+          "Columns": [
+            "expires_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "user_tokens_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        },
+        {
+          "Name": "user_tokens_sha256_index",
+          "Columns": [
+            "sha256"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "user_tokens_user_id_index",
+          "Columns": [
+            "user_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        }
+      ],
+      "create": "CREATE TABLE \"user_tokens\" (\"id\" bigserial NOT NULL, \"user_id\" bigint NOT NULL, \"sha256\" character varying(64) NOT NULL, \"expires_at\" bigint NOT NULL, CONSTRAINT \"user_tokens_pkey\" PRIMARY KEY (id))",
+      "index_sql": {
+        "user_tokens_expires_at_index": "CREATE INDEX user_tokens_expires_at_index ON public.user_tokens USING btree (expires_at)",
+        "user_tokens_sha256_index": "CREATE INDEX user_tokens_sha256_index ON public.user_tokens USING btree (sha256)",
+        "user_tokens_user_id_index": "CREATE INDEX user_tokens_user_id_index ON public.user_tokens USING btree (user_id)"
+      }
+    },
+    "users": {
+      "comments": [
+        "COMMENT ON TABLE \"users\" IS '业务用户表'",
+        "COMMENT ON COLUMN \"users\".\"unique_id\" IS '用户编号'",
+        "COMMENT ON COLUMN \"users\".\"username\" IS '公开用户名'",
+        "COMMENT ON COLUMN \"users\".\"avatar\" IS '头像链接'",
+        "COMMENT ON COLUMN \"users\".\"avatar_id\" IS '头像附件'",
+        "COMMENT ON COLUMN \"users\".\"status\" IS '状态 1正常 2停用'",
+        "COMMENT ON COLUMN \"users\".\"muted_until\" IS '禁言截止时间'",
+        "COMMENT ON COLUMN \"users\".\"name\" IS '姓名'",
+        "COMMENT ON COLUMN \"users\".\"email\" IS '登录邮箱'",
+        "COMMENT ON COLUMN \"users\".\"email_verified_at\" IS '邮箱验证时间'",
+        "COMMENT ON COLUMN \"users\".\"password\" IS '密码哈希'",
+        "COMMENT ON COLUMN \"users\".\"created_at\" IS '创建时间'",
+        "COMMENT ON COLUMN \"users\".\"updated_at\" IS '修改时间'"
+      ],
+      "constraints": {
+        "users_pkey": "CONSTRAINT \"users_pkey\" PRIMARY KEY (id)"
+      },
+      "comment": "业务用户表",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('users_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "unique_id",
+          "Type": "character varying(32)",
+          "Nullable": false,
+          "Default": "''::character varying",
+          "AutoIncrement": false,
+          "Comment": "用户编号"
+        },
+        {
+          "Name": "username",
+          "Type": "character varying(30)",
+          "Nullable": false,
+          "Default": "''::character varying",
+          "AutoIncrement": false,
+          "Comment": "公开用户名"
+        },
+        {
+          "Name": "avatar",
+          "Type": "character varying(1024)",
+          "Nullable": false,
+          "Default": "''::character varying",
+          "AutoIncrement": false,
+          "Comment": "头像链接"
+        },
+        {
+          "Name": "avatar_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "'0'::bigint",
+          "AutoIncrement": false,
+          "Comment": "头像附件"
+        },
+        {
+          "Name": "status",
+          "Type": "smallint",
+          "Nullable": false,
+          "Default": "'1'::smallint",
+          "AutoIncrement": false,
+          "Comment": "状态 1正常 2停用"
+        },
+        {
+          "Name": "muted_until",
+          "Type": "bigint",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "禁言截止时间"
+        },
+        {
+          "Name": "name",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "姓名"
+        },
+        {
+          "Name": "email",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "登录邮箱"
+        },
+        {
+          "Name": "email_verified_at",
+          "Type": "bigint",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "邮箱验证时间"
+        },
+        {
+          "Name": "password",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "密码哈希"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "创建时间"
+        },
+        {
+          "Name": "updated_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "修改时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "users_email_index",
+          "Columns": [
+            "email"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "users_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        },
+        {
+          "Name": "users_unique_id_index",
+          "Columns": [
+            "unique_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "users_username_index",
+          "Columns": [
+            "username"
+          ],
+          "Unique": false,
+          "Primary": false
+        }
+      ],
+      "create": "CREATE TABLE \"users\" (\"id\" bigserial NOT NULL, \"unique_id\" character varying(32) NOT NULL DEFAULT ''::character varying, \"username\" character varying(30) NOT NULL DEFAULT ''::character varying, \"avatar\" character varying(1024) NOT NULL DEFAULT ''::character varying, \"avatar_id\" bigint NOT NULL DEFAULT '0'::bigint, \"status\" smallint NOT NULL DEFAULT '1'::smallint, \"muted_until\" bigint, \"name\" character varying(255) NOT NULL, \"email\" character varying(255) NOT NULL, \"email_verified_at\" bigint, \"password\" character varying(255) NOT NULL, \"created_at\" bigint NOT NULL, \"updated_at\" bigint NOT NULL, CONSTRAINT \"users_pkey\" PRIMARY KEY (id))",
+      "index_sql": {
+        "users_email_index": "CREATE INDEX users_email_index ON public.users USING btree (email)",
+        "users_unique_id_index": "CREATE INDEX users_unique_id_index ON public.users USING btree (unique_id)",
+        "users_username_index": "CREATE INDEX users_username_index ON public.users USING btree (username)"
+      }
+    }
+  },
+  "checksum": "a77af6e8d1b57442c21e003e4167358dccf4b3eb027a27fc474bc02feb034fa0"
+}

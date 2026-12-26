@@ -1,0 +1,17 @@
+package migrations
+
+import (
+	"context"
+
+	"go.laravel.com/schema"
+)
+
+func createUserTokensTable(ctx context.Context) error {
+	return schema.Create(ctx, "user_tokens", func(table *schema.Blueprint) {
+		table.Comment("业务用户登录凭证")
+		table.ID()
+		table.BigInteger("user_id").Comment("业务用户").Index()
+		table.String("sha256").Length(64).Comment("令牌摘要").Index()
+		table.BigInteger("expires_at").Comment("过期时间").Index()
+	})
+}

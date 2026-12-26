@@ -1,0 +1,44 @@
+package models
+
+import (
+	"context"
+	"strconv"
+
+	"github.com/dawnim/laravel-go-server/models"
+	"go.laravel.com/auth"
+	"go.laravel.com/db"
+)
+
+type User struct {
+	ID              int64  `json:"id"`
+	UniqueID        string `json:"unique_id"`
+	Username        string `json:"username"`
+	Avatar          string `json:"avatar"`
+	AvatarID        int64  `json:"avatar_id"`
+	Status          int64  `db:",default" json:"status"`
+	MutedUntil      *int64 `json:"muted_until"`
+	Name            string `json:"name"`
+	Email           string `json:"email"`
+	EmailVerifiedAt *int64 `json:"email_verified_at"`
+	Password        string `json:"-"`
+	SessionID       int64  `db:"-" json:"-"`
+	models.Timestamps
+}
+
+func (u User) AuthIdentifier() string    { return strconv.FormatInt(u.ID, 10) }
+func (u User) AuthPassword() string      { return u.Password }
+func (u User) AuthRememberToken() string { return "" }
+
+func CurrentUser(ctx context.Context) *User { return auth.User[User](ctx) }
+
+type Profile struct {
+	ID       int64  `json:"id"`
+	UniqueID string `json:"unique_id"`
+	Username string `json:"username"`
+	Name     string `json:"name"`
+	Avatar   string `json:"avatar"`
+}
+
+func Profiles() *db.Query {
+	return db.Table("users").Select("id", "unique_id", "username", "name", "avatar")
+}
