@@ -1,0 +1,74 @@
+import type {
+  Attachment,
+  Announcement,
+  Bills,
+  Board,
+  Conversation,
+  History,
+  Message,
+  Page,
+  Profile,
+  Reply,
+  Topic,
+  Unread
+} from '../types'
+
+type Request = <T>(path: string, method?: string, data?: unknown) => Promise<T>
+
+export function community(request: Request) {
+  return {
+    login: (data: object, register = false) =>
+      request<{ token: string }>(register ? '/api/register' : '/api/login', 'POST', data),
+    logout: () => request<void>('/api/logout', 'POST'),
+    updateProfile: (name: string, avatar: string, id: number) =>
+      request<Profile>('/me', 'PATCH', { name, ...(id ? { avatar_id: id } : { avatar }) }),
+    importImage(value: string, site: string) {
+      const url = value.trim()
+      const path = url.startsWith(site) ? url.slice(site.length) : url
+      return /^\/media\/[A-Z2-7]{26}\.[a-z0-9]{1,16}$/.test(path)
+        ? request<Attachment>('/api/attachments/resolve', 'POST', { path })
+        : request<Attachment>('/api/attachments/remote', 'POST', { url })
+    },
+    bills: (page: number) => request<Bills>('/me/bills?page=' + page),
+    profile: () => request<Profile>('/api/profile'),
+    user: (id: number | string) => request<Profile>('/users/' + id),
+    unread: () =>
+      request<Unread & Pick<Profile, 'muted_until' | 'moderator' | 'balance'>>('/unread'),
+    boards: async () => (await request<{ items: Board[] }>('/boards')).items,
+    topics: (query = '', favorites = false) =>
+      request<Page<Topic>>((favorites ? '/me/favorites' : '/topics') + (query && '?' + query)),
+    topic: (id: number, preview = false) =>
+      request<Topic>('/topics/' + id + (preview ? '?preview=1' : '')),
+    publish: (data: object, id?: number) =>
+      request<Topic>(id ? '/topics/' + id : '/topics', id ? 'PATCH' : 'POST', data),
+    removeTopic: (id: number) => request<void>('/topics/' + id, 'DELETE'),
+    async react(topic: Topic, action: 'like' | 'favorite') {
+      const on = action === 'like' ? topic.liked : topic.favorited
+      Object.assign(
+        topic,
+        await request('/topics/' + topic.id + '/' + action, on ? 'DELETE' : 'PUT')
+      )
+    },
+    replies: (id: number, query = '') =>
+      request<Page<Reply>>('/topics/' + id + '/replies' + (query && '?' + query)),
+    reply: (topicId: number, data: object, id?: number) =>
+      request<Reply>(
+        id ? '/replies/' + id : '/topics/' + topicId + '/replies',
+        id ? 'PATCH' : 'POST',
+        data
+      ),
+    removeReply: (id: number) => request<void>('/replies/' + id, 'DELETE'),
+    announcements: (page = 1) => request<Page<Announcement>>('/announcements?page=' + page),
+    conversations: async () =>
+      (await request<{ items: Conversation[] }>('/conversations')).items || [],
+    recall: (id: number) => request<void>('/messages/' + id, 'DELETE'),
+    block: (id: string, blocked: boolean) =>
+      request<void>('/conversations/' + id + '/block', blocked ? 'PUT' : 'DELETE'),
+    messages: (id: string, query = '') =>
+      request<History>('/conversations/' + id + '/messages' + query),
+    send: (id: string, data: object) =>
+      request<Message>(id ? '/conversations/' + id + '/messages' : '/conversations', 'POST', data),
+    read: (id: string, last_read_id: number) =>
+      request<void>('/conversations/' + id + '/read', 'PUT', { last_read_id })
+  }
+}

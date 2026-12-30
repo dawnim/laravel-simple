@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="{{htmlLang}}">
+  <head>
+    <meta charset="utf-8">
+    {{with shared "downloads"}}<meta name="bbs-download" data-ios="{{.IOS}}" data-android="{{.Android}}">{{end}}
+    {{with index config.Broadcasting.Connections config.Broadcasting.Connection}}
+    <meta name="reverb" content="{{.Key}}" data-url="{{reverbURL}}">
+    {{end}}
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#0b8975">
+    <style media="(display-mode: standalone)">#forum .app-download { display: none }</style>
+    <script>
+      const mode = localStorage.getItem('bbs.theme')
+      document.documentElement.dataset.palette = localStorage.getItem('bbs.palette') || 'island'
+      document.documentElement.dataset.theme = mode && mode !== 'auto' ? mode :
+        matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+    </script>
+    {{if not .}}<link rel="stylesheet" href="/pwa/start.css">{{end}}
+    <link rel="manifest" href="/pwa/manifest.json">
+    <link rel="apple-touch-icon" href="/pwa/apple-touch-icon.png">
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+    <link rel="icon" type="image/svg+xml" sizes="any" href="/pwa/island.svg">
+    {{head}}
+    {{vite "resources/js/main.ts" "resources/js/style.css"}}
+  </head>
+  <body>
+    <div id="forum">
+      {{with .}}
+      <header class="top">
+        <div class="shell row">
+          <a class="brand row" href="/" aria-label="{{__ "青屿社区"}}">
+            <img src="/pwa/island.svg" width="34" height="34" alt="">{{__ "青屿"}}
+          </a>
+          {{with .Topic}}<a href="/?board_id={{.BoardID}}">{{$.Title}}</a>{{end}}
+          {{if not .Download}}<a class="push app-download" href="/download">App</a>{{end}}
+        </div>
+      </header>
+      <main class="shell source{{if .Topics}} columns{{end}}">
+        <div class="stack{{if not .Topics}} reading{{end}}">
+          {{if .Download}}
+          <article class="panel story stack app-download">
+            <h1>{{.Title}}</h1>
+            <p>{{__ "记录生活里的小事，和有趣的人聊聊。"}}</p>
+            <div class="row">
+              {{with shared "downloads"}}
+              {{with .IOS}}<a class="primary" href="{{.}}">iOS</a>{{end}}
+              {{with .Android}}<a class="primary" href="{{.}}">Android</a>{{end}}
+              {{end}}
+              <a class="subtle" href="/">{{__ "返回广场"}}</a>
+            </div>
+          </article>
+          {{else}}
+          {{with .Announcement}}
+          <article class="panel story detail">
+            <div class="story-body">
+              <h1>{{.Title}}</h1>
+              <div class="markdown-body">{{$.Body}}</div>
+            </div>
+          </article>
+          {{else}}
+          {{with .Topic}}
+          <article class="panel story detail" itemscope itemtype="https://schema.org/DiscussionForumPosting">
+            <meta itemprop="datePublished" content="{{$.PublishedAt}}">
+            <meta itemprop="headline" content="{{.PageTitle}}">
+            {{with .ImageIDs.V}}<meta itemprop="image" content="/api/bbs/topics/{{$.Topic.ID}}/attachments/{{index . 0}}">{{end}}
+            {{template "forum.byline" .}}
+            <div class="story-body">
+              {{if .Title}}
+              <h1>{{.Title}}</h1>
+              <div class="markdown-body" itemprop="text">{{$.Body}}</div>
+              {{else}}
+              <h1>{{__ ":name的动态" "name" .Author.Name}}</h1>
+              {{if .Text}}<p class="plain" itemprop="text">{{.Text}}</p>{{end}}
+              {{end}}
+            </div>
+            {{if not .Title}}{{template "forum.gallery" (dict "resource" "topics" "id" .ID "images" .ImageIDs.V "alt" (__ "动态图片"))}}{{end}}
+            <footer class="row actions">
+              <span class="push views">{{__ "阅读量"}} {{.ViewCount}}</span>
+            </footer>
+          </article>
+          <section class="panel" id="replies">
+            <h2 class="row tabs">{{__ "回复 · :n" "n" .ReplyCount}}</h2>
+            {{range $i,$r := $.Replies.Items}}
+            <article class="reply" id="r-{{.ID}}">
+              {{if .DeletedAt}}{{__ "此回复已删除"}}{{else}}
+              <a href="/u/{{.UserID}}">{{.Author.Name}}</a>
+              <div class="markdown-body">{{index $.ReplyBodies $i}}</div>
+              {{template "forum.gallery" (dict "resource" "replies" "id" .ID "images" .Gallery "alt" (__ "回复图片"))}}
+              {{end}}
+            </article>
+            {{end}}
+          </section>
+          {{else}}
+          <div class="panel row invite" aria-hidden="true">
+            <span class="avatar"></span><span class="prompt"></span>
+          </div>
+          <section class="panel thread-list">
+            <h1 class="row tabs">{{.Title}}</h1>
+            <nav class="row strips" aria-label="{{__ "版块"}}">
+              <a href="/">{{__ "全部"}}</a>
+              {{range .Boards}}<a href="/?board_id={{.ID}}">{{if eq .Name "综合讨论"}}{{__ .Name}}{{else}}{{.Name}}{{end}}</a>{{end}}
+            </nav>
+            {{range .Topics.Items}}
+            <article class="story{{if .ImageIDs.V}} illustrated{{end}}">
+              {{template "forum.byline" .}}
+              <a class="story-body" href="/t/{{.ID}}">
+                {{if .Title}}<h2>{{.Title}}</h2>{{end}}
+                {{if .Text}}<div class="excerpt"><p class="plain">{{.Text}}</p></div>{{else if not .Title}}
+                <div class="photo-summary"><p>{{if eq (len .ImageIDs.V) 1}}{{__ "分享了 1 张照片"}}{{else}}{{__ "分享了 :n 张照片" "n" (len .ImageIDs.V)}}{{end}}</p></div>
+                {{end}}
+              </a>
+              {{template "forum.gallery" (dict "resource" "topics" "id" .ID "images" .ImageIDs.V "alt" (__ "主题图片"))}}
+              <footer class="row actions">
+                <i></i><i></i><i></i>
+                <span class="push views">{{__ "阅读量"}} {{.ViewCount}}</span>
+              </footer>
+            </article>
+            {{else}}<p class="empty">{{__ "暂无主题"}}</p>{{end}}
+          </section>
+          {{end}}
+          <nav class="row pager" aria-label="{{__ "分页"}}">
+            {{with .Pages.PreviousPageURL}}<a rel="prev" href="{{.}}">{{__ "上一页"}}</a>{{end}}
+            {{with .Pages.NextPageURL}}<a rel="next" href="{{.}}">{{__ "下一页"}}</a>{{end}}
+          </nav>
+          {{end}}
+          {{end}}
+        </div>
+        {{if .Topics}}
+        <aside class="stack">
+          <nav class="panel boards" aria-label="{{__ "版块"}}">
+            <a class="row" href="/">{{__ "全部主题"}}</a>
+            {{range .Boards}}<a class="row" href="/?board_id={{.ID}}">{{if eq .Name "综合讨论"}}{{__ .Name}}{{else}}{{.Name}}{{end}}</a>{{end}}
+          </nav>
+        </aside>
+        {{end}}
+      </main>
+      <script>
+        if (matchMedia('(max-width: 720px), (pointer: coarse) and (max-height: 520px)').matches) {
+          for (const grid of document.querySelectorAll('.source .image-gallery')) grid.classList.replace('compact', 'square')
+        }
+      </script>
+      {{else}}
+      <div class="forum-start" role="status" aria-label="{{__ "正在加载…"}}">
+        <img src="/pwa/island.svg" width="64" height="64" alt="">
+        <a href="">{{__ "重新加载"}}</a>
+      </div>
+      {{end}}
+    </div>
+    {{if and . (not .Download)}}<script type="application/json" id="forum-data">{{.}}</script>{{end}}
+  </body>
+</html>
+
+{{define "forum.byline"}}
+<header class="row byline">
+  <span {{if .PageTitle}}itemprop="author" {{end}}itemscope itemtype="https://schema.org/Person">
+    <a class="row author" href="/u/{{.UserID}}" itemprop="url"><span class="avatar"></span><span class="author-name" itemprop="name">{{.Author.Name}}</span></a>
+  </span>
+  <a class="badge" href="/?board_id={{.BoardID}}">{{if eq .BoardName "综合讨论"}}{{__ .BoardName}}{{else}}{{.BoardName}}{{end}}</a>
+  {{with .Region}}
+  <span class="region">
+    <svg width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true">
+      <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
+    </svg>{{.}}
+  </span>
+  {{end}}
+</header>
+{{end}}
+
+{{define "forum.gallery"}}
+{{with .images}}
+{{$images := .}}{{if gt (len .) 9}}{{$images = slice . 0 9}}{{end}}
+<form class="image-gallery compact tiles-{{len $images}}">
+  {{range $index, $id := $images}}
+  {{$path := printf "/api/bbs/%s/%d/attachments/%d" $.resource $.id $id}}
+  <button formaction="{{$path}}">
+    <img src="{{$path}}?thumb=1" alt="{{$.alt}}" loading="lazy" decoding="async">
+    {{if and (eq $index 8) (gt (len $.images) 9)}}<span>+{{len (slice $.images 9)}}</span>{{end}}
+  </button>
+  {{end}}
+</form>
+{{end}}
+{{end}}

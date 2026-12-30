@@ -1,0 +1,30 @@
+[Unit]
+Description=TealIsle Community, Admin and Reverb
+Wants=network-online.target
+After=network-online.target mysqld.service redis.service
+
+[Service]
+Type=simple
+User=tealisle
+Group=tealisle
+WorkingDirectory=/www/wwwroot/tealisle-simple
+CacheDirectory=tealisle
+CacheDirectoryMode=0700
+RuntimeDirectory=tealisle
+EnvironmentFile=-/run/tealisle/version.env
+ExecStartPre=-:/bin/sh -ec 'version=$(git --git-dir=.git describe --tags --always --match "v[0-9]*"); echo "APP_VERSION=$version" > "$RUNTIME_DIRECTORY/version.env"'
+Environment=HOME=/var/cache/tealisle CGO_ENABLED=0 "GOFLAGS=-mod=readonly -buildvcs=false -trimpath"
+ExecStart=/usr/local/bin/go run . admin:start
+# Let admin:start drain workers and release its locks before go run exits.
+ExecStop=-/usr/bin/pkill -TERM -P ${MAINPID}
+ExecStop=-/usr/bin/pidwait -P ${MAINPID}
+Restart=on-failure
+RestartSec=5s
+KillMode=control-group
+TimeoutStopSec=3700s
+UMask=0077
+PrivateTmp=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,21 @@
+[Unit]
+Description=Laravel Simple
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=laravel
+Group=laravel
+WorkingDirectory=/srv/laravel/current
+ExecStart=/srv/laravel/current/app admin:start
+Restart=on-failure
+RestartSec=5s
+KillMode=mixed
+TimeoutStopSec=3700s
+UMask=0077
+PrivateTmp=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

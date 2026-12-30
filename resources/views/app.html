@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    {{with index config.Broadcasting.Connections config.Broadcasting.Connection}}
+    <meta name="reverb" content="{{.Key}}" data-url="{{reverbURL}}">
+    {{end}}
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <link rel="icon" type="image/svg+xml">
+    <title>青屿Admin</title>
+    <style>
+      html { background: #fafbfc }
+      html.dark { background: #070707 }
+      #app:not(:empty) + #admin-launch { display: none }
+      #admin-launch {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 24px;
+        color: var(--admin-logo-color, #0b8975);
+        animation: launch-in .2s .25s backwards;
+      }
+      #admin-launch::after {
+        content: "";
+        width: 92px;
+        height: 3px;
+        border-radius: 3px;
+        background: linear-gradient(currentColor 0 0) 0 0 / 36% 100% no-repeat color-mix(in srgb, currentColor 16%, transparent);
+        animation: tide 1s ease-in-out infinite alternate;
+      }
+      #admin-launch button {
+        position: absolute;
+        top: calc(50% + 73px);
+        color: inherit;
+        background: none;
+        border: 0;
+        cursor: pointer;
+        animation: launch-in .2s 12s backwards;
+      }
+      @keyframes tide { to { background-position: 100% 0 } }
+      @keyframes launch-in { from { opacity: 0; visibility: hidden } }
+      @media (prefers-reduced-motion: reduce) {
+        #admin-launch, #admin-launch button { animation-duration: 0s }
+        #admin-launch::after { animation: none }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="admin-launch" role="status" aria-label="青屿Admin">
+      <svg width="64" height="64" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+        <rect width="36" height="36" rx="12" fill="currentColor"/>
+        <circle cx="24.5" cy="10" r="3.1" fill="#fcde9b"/>
+        <path d="M4 23 13 9c1-1.5 2.7-1.5 3.6 0L22 18Q24 16 26 18L32 24Q25 20 20 23T4 23" fill="white"/>
+        <path d="M7 27Q15 30 21 27T30 26" stroke="white" stroke-opacity=".65" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>
+      <button type="button" onclick="location.reload()">重新加载</button>
+    </div>
+    <script>
+      {
+        const { systemThemeMode: mode = 'auto', systemThemeColor } = JSON.parse(localStorage.getItem('admin:setting') || '{}')
+        const root = document.documentElement
+        root.classList.toggle('dark', mode === 'dark' || (mode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches))
+        if (systemThemeColor) root.style.setProperty('--admin-logo-color', systemThemeColor)
+        if (JSON.parse(localStorage.getItem('admin:user'))?.language === 'en') {
+          document.querySelector('#admin-launch button').textContent = 'Reload'
+        }
+      }
+    </script>
+    {{vite "admin/src/main.ts"}}
+  </body>
+</html>

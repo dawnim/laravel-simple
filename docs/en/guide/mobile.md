@@ -1,0 +1,331 @@
+---
+pageClass: mobile-guide
+---
+
+# Mobile apps and PWA
+
+The mobile website, progressive web app (PWA) and Capacitor apps share Vue pages in `resources/js/pages/`. The WeChat Mini Program uses Taro pages in `mini/src/pages/`. All clients share accounts and data. See [client entry points](./frontend.md#clients) to locate the code for each platform.
+
+<img src="../../images/forum-mobile.webp" alt="Mobile website with bottom navigation, long-form topic and photo grid" width="2732" height="1806">
+
+- **[Mobile website](#web)**　Deploy the Go service and website assets. Readers can open a shared link without installing anything.
+- **[PWA](#web)**　Serve the site over HTTPS so readers can add it to their home screen. The PWA updates with the website.
+- **[iOS and Android apps](#run-app)**　Build a package for each platform to use native features such as the camera and system share sheet. Changes to bundled pages or plugins require a new app build.
+- **[WeChat Mini Program](#wechat)**　Use Taro 4 and Vue 3 to build the pages in `mini/`. The Mini Program shares the community API, data types, and [color palettes](./forum.md#appearance) with the website and apps.
+
+[Download page](#download) · [Command reference](#build) · [Run on a simulator](#simulator) · [Build an APK](#debug-apk) · [Export an IPA](#ipa)
+
+## Website and PWA {#web}
+
+1. Run `npm run build` in the project root. [Deploy](./operations.md) the Go service and `public/`. Route `/t/{id}` and `/announcements/{id}` to Go so the [initial HTML](./frontend.md#first-paint) includes the public content.
+2. Open the HTTPS home page on your phone. In Safari on iPhone, choose **Share → Add to Home Screen**. On Android, choose **Install app** or **Add to Home screen** from the browser menu.
+3. Launch the site from the home screen and check its icon, name, and opening page. After the first online visit, disconnect and reload a forum page. You should see the offline notice. Reconnect and reload to resume reading.
+
+`public/pwa/manifest.json` defines the name, icons, and start URL. The production website registers `/sw.js` through `resources/js/main.ts`. The service worker caches only the offline page and an icon. It keeps posts, messages, credentials, and API responses out of that cache. Reading previous posts and sending new messages both require a connection.
+
+### Configure the app download page {#download}
+
+Choose **App** in the forum header to open `/download`. On a computer, scan the QR code to open the page on your phone. Native apps and standalone PWAs hide this link.
+
+Set these URLs in the server’s `.env` and restart the Go service.
+
+- `APP_URL` sets the forum’s public HTTPS address. The QR code opens `/download` at that address.
+- `BBS_IOS_URL` links to the App Store listing.
+- `BBS_ANDROID_URL` links to an app store listing or a signed release APK.
+
+Both platform links accept HTTPS URLs or site paths starting with `/`. Leave a platform’s URL blank to show instructions for adding the website to the home screen.
+
+To distribute Android builds from the forum, put the [signed release APK](#debug-apk) in `public/downloads/tealisle.apk` and set `BBS_ANDROID_URL=/downloads/tealisle.apk`. Git ignores APKs in this directory, so upload each new build separately. Keep debug builds, signing keys and password files out of `public/`.
+
+## Run the app {#run-app}
+
+Choose the [community template](./quickstart.md#cli) (`--template=bbs`) or clone the full repository. The admin-only template omits `mobile/` and `mini/`. For the mobile website or PWA alone, follow the [website build instructions](#web).
+
+The native projects are already in `mobile/ios/` and `mobile/android/`. Set up the [Capacitor development environment](../capacitor/getting-started-environment-setup.md) for your target platform.
+
+| Target | Project requirements |
+| --- | --- |
+| Both | Node.js 24+. Check with `node -v` |
+| iOS | macOS, Xcode 27+ with command line tools, and an iOS 16+ simulator |
+| Android | JDK 21, Android SDK 37, Platform Tools, and an API 26+ emulator. Install Android Studio for the IDE workflow |
+
+1. [Install the community](./quickstart.md) and leave the development servers running. For an existing installation, run `npm run dev` or `pnpm dev` in the project root. Publish a topic in the browser for testing.
+2. Open a second terminal in the project root, where `go.mod` lives. The mobile project has its own npm lockfile. Use the commands below even if the root project uses pnpm.
+3. Copy the example file only on first setup. Skip the second line if `mobile/.env.local` already exists.
+
+```sh
+npm --prefix mobile ci
+cp mobile/.env.example mobile/.env.local
+```
+
+The installer sets up Vue, Vite and the shared editor at the project root. To restore missing root dependencies, run `npm ci` for npm or `pnpm install --frozen-lockfile` for pnpm.
+
+### Connect to a local server {#local}
+
+The example points to `https://tealisle.com`. **Edit `mobile/.env.local` before testing locally.** Copy the public key from `REVERB_APP_KEY` in the server’s `.env`.
+
+```dotenv
+VITE_SITE_URL=http://127.0.0.1:8000
+VITE_REVERB_URL=http://127.0.0.1:8080
+VITE_REVERB_APP_KEY=replace-with-local-public-key
+VITE_PUSH_ENABLED=false
+```
+
+Use `http://` or `https://` for `VITE_REVERB_URL`. The client selects WS or WSS from the scheme. If you change the server ports, update both the URLs and the forwarding commands.
+
+- **iOS simulator** — Connect directly to your Mac. Run `npm run ios`.
+- **Android emulator** — Use a Debug build. Start the emulator, check that the device is online, forward both ports, then run `npm run android`.
+- **Physical device** — Use a test site reachable over HTTPS. On a phone, `127.0.0.1` points to the phone itself. The mobile build allows HTTP only for `localhost` and `127.0.0.1`.
+
+```sh
+adb devices
+adb reverse tcp:8000 tcp:8000
+adb reverse tcp:8080 tcp:8080
+adb reverse --list
+```
+
+With multiple devices attached, add `-s DEVICE_ID` after `adb`. To remove these mappings, run `adb reverse --remove tcp:8000` and `adb reverse --remove tcp:8080`.
+
+Reverb allows `localhost,127.0.0.1` locally by default. If you restrict full origins, allow `capacitor://localhost` for iOS and `http://localhost` for Android when testing over HTTP.
+
+## Mobile command reference {#build}
+
+Run these commands in the **project root**. The IDE and packaging commands build and sync the web assets automatically. Packaging runs locally and requires no development server.
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the website, admin panel, Go server, workers, scheduler and WebSocket gateway. Open `http://127.0.0.1:8000/` |
+| `npm run build` | Build the website and admin panel into `public/build/`. The PWA ships with the website |
+| `npm run wechat:dev` | Compile the [Mini Program](#wechat) into `mini/dist/` and watch for changes |
+| `npm run wechat:check` | Type-check the Mini Program without writing build files |
+| `npm run wechat:build` | Build the Mini Program once for preview or upload |
+| `npm run mobile:dev` | Start a separate Vite preview of the app in a browser. Open the URL in the terminal. A running API is required |
+| `npm run mobile:build` | Build `mobile/dist/`, then run `cap sync` to update web assets and plugins in both native projects |
+| `npm run ios` | Sync and open Xcode. Select the App scheme and a simulator, then press ⌘R |
+| `npm run android` | Sync and open Android Studio. Wait for Gradle sync, choose a device and click Run |
+| `npm run build:apk` | Build an [installable APK](#debug-apk). Uses debug signing by default or creates a signed Release APK when you configure a keystore |
+| `npm run build:ipa` | Archive and [export an IPA](#ipa) on macOS. The default export targets registered development devices |
+| `npm run build:android` | Build an [AAB for Google Play](#distribution) using the same release key as the APK |
+| `npm run build:ios` | Create an [Xcode archive](#distribution) and choose a distribution method later |
+
+The website usually occupies Vite port 5173. Use the following commands in the root to check mobile types and preview the app on a fixed port. Test the layout and API calls in the browser, then verify camera access, sharing and notifications on a native device.
+
+```sh
+npx vue-tsc --noEmit -p mobile/tsconfig.json
+npm run mobile:dev -- --host 127.0.0.1 --port 5174 --strictPort
+```
+
+### Run a simulator or emulator from the terminal {#simulator}
+
+Run `npm run mobile:build` in the root, then change to `mobile/`. Choose a platform and use a Target ID from [`cap run --list`](../capacitor/cli-commands-run.md). The examples use `--no-sync` to skip the sync you just completed.
+
+```sh
+# iOS
+npx cap run ios --list
+npx cap run ios --target "SIMULATOR_ID" --no-sync
+```
+
+```sh
+# Android
+npx cap run android --list
+npx cap run android --target emulator-5554 --no-sync
+```
+
+Open the topic you published in the browser to confirm the app uses the same site. Send a direct message from another account to test [realtime delivery](./realtime.md). The client polls for updates when the public key is missing, so a delayed message alone does not confirm a WebSocket connection.
+
+### Run scripts inside mobile/ {#mobile-scripts}
+
+The `mobile/` directory has its own `package.json`. Here, `npm run dev` starts only the mobile preview. Running `npm run build` is equivalent to `npm run mobile:build` in the root. The other scripts use the assets from the last sync.
+
+| Run in `mobile/` | Effect |
+| --- | --- |
+| `npm run ios` / `npm run android` | [Open the native project](../capacitor/cli-commands-open.md) after a native-only change |
+| `npm run build:apk` / `npm run build:ipa` | Package the last synced assets for Android or iOS |
+| `npm run build:ios` / `npm run build:android` | Archive iOS or build an Android AAB without rebuilding or syncing web assets |
+| `npx cap ls` | List installed plugins by platform |
+| `npx cap copy android` | [Copy](../capacitor/cli-commands-copy.md) the existing `dist/` and configuration to Android |
+| `npx cap sync android` | [Sync](../capacitor/cli-commands-sync.md) existing assets and update native dependencies. Use `ios` for iOS only or omit the platform to sync both |
+
+After changing Vue pages, styles or `mobile/.env.local`, run `npm run mobile:build` in the root and launch the app from the IDE again. Running `cap sync` alone leaves the compiled Vue bundle unchanged.
+
+## Connect to production {#production}
+
+The website and app can use one domain for the API and WebSocket gateway. Set these values in `mobile/.env.local`, replacing the example domain and public key, then rebuild.
+
+```dotenv
+VITE_SITE_URL=https://tealisle.com
+VITE_REVERB_URL=https://tealisle.com
+VITE_REVERB_APP_KEY=replace-with-production-public-key
+VITE_PUSH_ENABLED=false
+```
+
+- `VITE_SITE_URL` provides the scheme, host, and port for API calls, attachments, and shared links. Omitting `VITE_REVERB_URL` makes the realtime connection use the same origin. For a separate gateway, set it to an address such as `https://ws.example.com`.
+- The bundle includes these values. Keep application secrets, `REVERB_APP_SECRET`, gateway tokens, and signing credentials out of the client.
+- The API and WebSocket gateway check origins independently. If the proxy or middleware restricts cross-origin access to `/api/*`, allow `capacitor://localhost` for iOS and `https://localhost` for Android. Allow `OPTIONS` preflight requests and the `Authorization` and `Content-Type` headers.
+
+Configure the gateway in the **server’s** `.env` and restart it. When using `mobile:dev`, include the actual development server origin as well.
+
+```dotenv
+REVERB_APP_ALLOWED_ORIGINS=tealisle.com,capacitor://localhost,https://localhost
+```
+
+## Native features {#native}
+
+`mobile/main.ts` connects device features to the shared pages through `resources/js/platform.ts`. Install new [plugins](../capacitor/basics-using-plugins.md) in `mobile/`, run `npm run mobile:build` from the root, and compile the native project again.
+
+| Feature | What to expect |
+| --- | --- |
+| Sign-in | Website, PWA and Mini Program tokens last 24 hours. The app sends `ios` or `android` as `platform` at sign-in or registration and stores tokens securely per site. An authenticated request in the last seven days of a 30-day session renews it for 30 days |
+| Photos | The app converts [Camera](../capacitor/apis-camera.md) results to `File` objects for the [forum upload flow](./media.md#upload). Members can choose photos from the device or reuse images from their forum library |
+| Sharing and saving | [Share](../capacitor/apis-share.md) shares public website URLs. For files, the app writes to the [Filesystem](../capacitor/apis-filesystem.md) cache before opening the share sheet |
+| Navigation | [App](../capacitor/apis-app.md) handles app links and the Android back button. Back first dismisses a dialog or input panel, then exits the full-screen editor. Otherwise it goes back one page or returns home if there is no history. At the root it minimizes the app |
+| Keyboard | Type a multiline [chat message](./forum.md#chat) and check that the emoji panel leaves the text visible and the keyboard sends the message once. After changing [keyboard behavior](../capacitor/apis-keyboard.md), check landscape mode and the bottom safe area |
+
+### Change the app ID and domain {#app-links}
+
+The default ID is `com.tealisle.bbs`. When changing `appId` in `mobile/capacitor.config.ts`, update the iOS Bundle Identifier and the Android `applicationId`, `namespace`, native package paths, and identifiers in `res/values/strings.xml`.
+
+Set `VITE_SITE_URL` to your site. To open a topic link in the installed app, associate the site and native projects.
+
+- **iOS** — Enable Associated Domains for the App ID in the developer portal. Set `applinks:your-domain` in `mobile/ios/App/App/App.entitlements`. Use the actual App ID prefix and Bundle ID in the site association file. See [Apple associated domains](https://developer.apple.com/documentation/xcode/supporting-associated-domains).
+- **Android** — Update `android:host` in `mobile/android/app/src/main/AndroidManifest.xml`. The website association file needs the package name and SHA-256 fingerprint of the release signing certificate. With Play App Signing, use the app signing certificate. The upload certificate may differ. See [Android website associations](https://developer.android.com/training/app-links/configure-assetlinks).
+
+Create both files using the [deep link examples](../capacitor/guides-deep-links.md). Replace the hostname below and confirm both URLs return HTTP 200 and JSON without redirecting. Rebuild and install, then [test shared links](./sharing.md) with and without the app.
+
+```sh
+curl -i https://tealisle.com/.well-known/apple-app-site-association
+curl -i https://tealisle.com/.well-known/assetlinks.json
+```
+
+### Enable push notifications {#push}
+
+WebSocket delivers updates while the app is active. Background notifications also require device permission, platform credentials, and a push gateway.
+
+1. In Xcode, add Push Notifications under App → Signing & Capabilities. Configure signing and APNs. For Android, register the same package name in Firebase and put `google-services.json` in `mobile/android/app/`. See [Push Notifications](../capacitor/apis-push-notifications.md).
+2. Configure APNs and FCM in [GoRush](https://github.com/appleboy/gorush). Enforce HTTPS and Bearer authentication at the gateway or proxy. Set `GORUSH_URL=https://push.example.com/api/push` and `GORUSH_TOKEN` in the server’s `.env`. Restart the server and [queue workers](./queue.md). Leaving either value empty disables delivery.
+3. Set `VITE_PUSH_ENABLED=true` in the mobile configuration. Rebuild and install the app. After sign-in and notification permission, the client binds the platform and device token to the current session via `POST /api/devices`. Signing out revokes that session.
+4. Put the app in the background and send a direct message from another account. Tap the generic alert to open the conversation. The payload carries a destination path. The signed-in client retrieves the message text.
+
+The [push job](https://github.com/dawnim/laravel-simple/blob/main/jobs/send_push.go) checks visibility and unread status again before delivery. Reading the message on another device first can suppress the alert. Ordinary public chat messages do not trigger a push to every member.
+
+## Build and troubleshoot {#release}
+
+```mermaid
+flowchart TD
+    A[Shared Vue pages] -->|npm run build| B["public/build/"]
+    A -->|npm run mobile:build| C[Capacitor syncs native projects]
+    I[Taro 4 pages] -->|npm run wechat:build| K["mini/dist/"]
+    B -->|Deploy with Go| E[Website and PWA]
+    C -->|Sign and package| G[iOS and Android]
+    K -->|Upload in WeChat DevTools| J[WeChat Mini Program]
+    E & G & J --> H[Forum API and WebSocket]
+```
+
+### Build and install an Android APK {#debug-apk}
+
+Run the command below in the project root. Android signs the APK with a debug key by default, so you can test it right away.
+
+```sh
+npm run build:apk
+```
+
+Connect a test device, enable USB debugging and install the default build from the project root.
+
+```sh
+adb install -r mobile/android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+**Sign a release build**. Prepare a [release keystore](https://developer.android.com/studio/publish/app-signing) and keep it outside the repository. Copy `mobile/android/keystore.properties.example` to `keystore.properties` in the same directory. Set the following values.
+
+```properties
+storeFile=/path/to/upload.jks
+storePassword=your-keystore-password
+keyAlias=upload
+```
+
+Set `keyPassword` only if the key has a separate password. Run `npm run build:apk` again to produce `mobile/android/app/build/outputs/apk/release/app-release.apk`. Invalid credentials fail the build. Git ignores the local configuration. Keep keys and passwords out of version control.
+
+Android prevents installing over an app with a different signature. Uninstalling the old build clears its local data. On Windows you can also run `npm run mobile:build`, then run `.\gradlew.bat :app:assembleApk` in `mobile/android/`.
+
+### Export an iOS IPA {#ipa}
+
+Run `npm run ios` on a Mac to open Xcode. Under **Signing & Capabilities** for the App target, choose your team and check the Bundle Identifier and Associated Domains. The local keychain must contain the signing certificate and private key. The provisioning profile must cover the app and [registered test devices](https://developer.apple.com/documentation/xcode/distributing-your-app-to-registered-devices). Then run the following command in the project root.
+
+```sh
+npm run build:ipa
+```
+
+The command archives the app and exports the IPA to `mobile/build/ipa/`. It uses the Xcode team and the `debugging` export method by default. The script generates `ExportOptions.plist` automatically. To override the team or distribution method, set the relevant values in `mobile/.env.local`.
+
+```dotenv
+IOS_TEAM_ID=ABCDE12345
+IOS_EXPORT_METHOD=debugging
+```
+
+Replace the example with your Apple team ID. Use `debugging` for development devices, `release-testing` for distribution to registered testers, or `app-store-connect` to prepare an App Store Connect submission. All three methods export locally. Use `npm run ios` for the simulator.
+
+### Store distribution and archives {#distribution}
+
+Restore the [production endpoints](#production) and verify the app ID. Set Version and Build in Xcode. Update `versionName` and `versionCode` in `mobile/android/app/build.gradle`.
+
+| Command | Output and distribution |
+| --- | --- |
+| `npm run build:ios` | Creates `mobile/build/TealIsle.xcarchive`. Open the archive in Xcode and choose a distribution method to export an IPA or upload to the [App Store](../capacitor/ios-deploying-to-app-store.md) |
+| `npm run build:android` | Writes `mobile/android/app/build/outputs/bundle/release/app-release.aab`. Gradle uses your [release key](#debug-apk) when configured. Otherwise the bundle is unsigned. [Google Play](../capacitor/android-deploying-to-google-play.md) requires a signed bundle |
+
+### Troubleshooting {#troubleshooting}
+
+| Symptom | First checks |
+| --- | --- |
+| Xcode reports a missing team or profile | Check the team, bundle ID, capabilities and certificate. `IOS_TEAM_ID` overrides the team selected in Xcode |
+| The shell cannot find `adb` | Install Android SDK Platform Tools and add the SDK’s `platform-tools/` directory to `PATH` |
+| Gradle reports `languageVersion=21` | The camera plugin requires JDK 21. Point `JAVA_HOME` and Android Studio’s Gradle JDK to JDK 21. Run `./gradlew -q javaToolchains` in `mobile/android/` to verify discovery |
+| The app opens but the feed fails to load | Open the site on the device. Check HTTPS, API cross-origin settings, and the WebView origin |
+| The website changed but the app still shows old pages | Check that `mobile/dist/` was rebuilt and synced and that the new build is installed |
+| Messages arrive late | Check the Reverb public key, allowed origins, and WebSocket proxy. The client refreshes unread counts on reconnection |
+| Chat works but push does not | Check notification permission, device binding, unread status, the queue, GoRush logs, and provider responses |
+| Swift packages or Gradle dependencies are missing | Install dependencies in `mobile/` and sync. See the [iOS](../capacitor/ios-troubleshooting.md) or [Android](../capacitor/android-troubleshooting.md) troubleshooting guide |
+
+## WeChat Mini Program {#wechat}
+
+Use the `bbs` template or the full repository. The [Mini Program](https://github.com/dawnim/laravel-simple/tree/main/mini) uses Taro 4 and Vue 3. It has its own pages and navigation. It shares the [community API](https://github.com/dawnim/laravel-simple/blob/main/resources/js/api/community.ts), topic actions, message merging, and [color palettes](./forum.md#appearance) with the website. The existing forum username or email and password work here too.
+
+### Run locally
+
+1. Follow [Quick start](./quickstart.md) to install the community. Keep `npm run dev` running in one terminal.
+2. In another terminal at the repository root, install the dependencies from `mini/package-lock.json`. Skip the copy if `mini/.env.local` exists.
+
+   ```sh
+   npm --prefix mini ci
+   cp mini/.env.example mini/.env.local
+   ```
+
+3. The example points to the public site. Edit `mini/.env.local` before starting a local session. Replace the key with `REVERB_APP_KEY` from the server's `.env`.
+
+   ```dotenv
+   TARO_APP_SITE_URL=http://127.0.0.1:8000
+   TARO_APP_REVERB_URL=ws://127.0.0.1:8080
+   TARO_APP_REVERB_APP_KEY=your-local-public-key
+   ```
+
+4. Run `npm run wechat:dev`. Import **`mini/`** into WeChat DevTools. [project.config.json](https://github.com/dawnim/laravel-simple/blob/main/mini/project.config.json) points DevTools to `dist/`. The default `touristappid` is for local development. If DevTools blocks loopback requests, turn off domain checks for this local session.
+5. Open a topic published on the website. Sign in, post a reply with a photo, and check it on the website. Send a direct message from a second account and verify [channel authorization](./realtime.md#channels) and the unread count. [Share a topic card](./sharing.md) and confirm the recipient opens the same topic.
+
+The [build configuration](https://github.com/dawnim/laravel-simple/blob/main/mini/config/index.js) reads these values at compile time. Restart the watcher after changes. Without overrides the site defaults to `http://127.0.0.1:8000` for development and `https://tealisle.com` for production. HTTP is accepted only for `127.0.0.1` and `localhost`.
+
+The socket uses the site host and port by default. If Reverb uses another port, set `TARO_APP_REVERB_URL` to the gateway address without the `/app/` path. Without a public key the client syncs every 12 seconds in the foreground. The Mini Program stops syncing and closes the socket in the background, then reconnects on return. Keep `REVERB_APP_SECRET` on the server.
+
+If a board shows a hash symbol instead of its icon, [add the icon name](./structure.md#board-icon) to `mini/.env.local` and rebuild.
+
+### Preview on a phone and publish
+
+Use your Mini Program AppID in `mini/project.config.json`. On a phone, loopback points to the phone itself. Follow the [main site example](./operations.md#site) to configure `mini/.env.local` with a reachable HTTPS site, its WSS gateway and the matching public key. Register the HTTPS hosts for `request`, `uploadFile`, and `downloadFile` and the WSS host for `socket` in the Mini Program console. Turn domain checks back on.
+
+Stop the watcher before building. Both commands that compile the Mini Program write to `mini/dist/`.
+
+```sh
+npm run wechat:check
+npm run wechat:build
+```
+
+Use DevTools to preview the build on a phone and upload it for review. Publishing a website build leaves the Mini Program unchanged. Keep public links such as `/t/42` routed to Go for [server-rendered HTML](./forum.md#seo).

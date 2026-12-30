@@ -1,0 +1,4 @@
+{
+  "extends": "../admin/tsconfig.json",
+  "include": ["*.ts", "../resources/js/**/*.ts", "../resources/js/**/*.vue"]
+}

@@ -1,0 +1,28 @@
+x-runtime: &runtime
+  image: ${COMPOSE_PROJECT_NAME}-app:local
+  pull_policy: never
+  volumes:
+    - storage:/app/storage
+
+services:
+  init:
+    <<: *runtime
+    command: ["admin:install", "--skip-frontend", "--no-interaction"]
+  app:
+    <<: *runtime
+    build: .
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:8080:8080"
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD", "/app/server", "admin:status", "--json"]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+
+volumes:
+  storage:

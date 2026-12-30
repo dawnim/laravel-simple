@@ -1,0 +1,51 @@
+import { START_LOCATION } from 'vue-router'
+import { router, start } from './router'
+
+// 只在网站注册，安装包无需携带下载页和预览图。
+if (matchMedia('(display-mode: standalone)').matches) {
+  router.addRoute({ path: '/download', redirect: '/' })
+} else {
+  router.addRoute({
+    path: '/download',
+    name: 'App',
+    component: () => import('./pages/Download.vue')
+  })
+}
+
+router.afterEach((to, from, failure) => {
+  if (failure) return
+  // 直接访问时保留服务端的元信息，独立 PWA 从下载页跳转首页时例外。
+  if (from === START_LOCATION) {
+    if (!to.redirectedFrom) return
+  } else if (to.fullPath.split('#')[0] === from.fullPath.split('#')[0]) return
+  document.head
+    .querySelectorAll(
+      'meta[property^="og:"], meta[name^="twitter:"], meta[property^="article:"], meta[name="description"], meta[name="robots"], link[rel="prev"], link[rel="next"], link[rel="canonical"]'
+    )
+    .forEach((tag) => tag.remove())
+  const feed = to.path === '/' || !!to.params.user
+  const privatePage =
+    !to.matched.length ||
+    (to.name && to.name !== 'App') ||
+    (to.params.user && ['replies', 'saved'].includes(String(to.query.tab)))
+  if (privatePage || (feed && to.query.keyword)) {
+    const robots = privatePage ? 'noindex, nofollow' : 'noindex, follow'
+    document.head.append(
+      Object.assign(document.createElement('meta'), { name: 'robots', content: robots })
+    )
+  }
+  if (privatePage) return
+  const url = new URL(to.path, location.origin)
+  if (feed && to.query.board_id) url.searchParams.set('board_id', String(to.query.board_id))
+  if ((feed || to.path.startsWith('/t/')) && Number(to.query.page) > 1)
+    url.searchParams.set('page', String(to.query.page))
+  document.head.append(
+    Object.assign(document.createElement('link'), { rel: 'canonical', href: url.href })
+  )
+})
+
+start()
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(console.warn)
+}

@@ -1,0 +1,5 @@
+package routes
+
+import adminroutes "github.com/dawnim/laravel-go-server/routes"
+
+var Resources = []adminroutes.Resource{}

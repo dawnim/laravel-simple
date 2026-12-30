@@ -1,0 +1,15 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vitepress dev . --host 127.0.0.1",
+    "build": "vitepress build . --outDir ../public/docs",
+    "build:pages": "vitepress build .",
+    "build:all": "npm run build && npm run build:pages"
+  },
+  "devDependencies": {
+    "github-slugger": "2.0.0",
+    "mermaid": "11.17.2",
+    "vitepress": "1.6.4"
+  }
+}

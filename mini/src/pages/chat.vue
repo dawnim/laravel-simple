@@ -1,0 +1,397 @@
+<script setup lang="ts">
+  import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
+  import Taro, { useDidHide, useDidShow, useLoad } from '@tarojs/taro'
+  import { createSubmission } from '../../../resources/js/api/submission'
+  import { emojiOnly, mergeMessages } from '../../../resources/js/api/messages'
+  import type { Attachment, Message } from '../../../resources/js/types'
+  import {
+    auth,
+    bbs,
+    colors,
+    download,
+    notice,
+    refreshUnread,
+    t,
+    theme,
+    time,
+    usePage,
+    viewer
+  } from '../forum'
+  import { inLobby, revision } from '../realtime'
+  import Avatar from '../components/Avatar.vue'
+  import EditorInput from '../components/EditorInput.vue'
+  import Glyph from '../components/Icon.vue'
+
+  usePage('聊天')
+  const code = ref('')
+  const lobby = computed(() => code.value === 'lobby')
+  const peer = ref(0)
+  const blocked = ref(false)
+  const rows = ref<Message[]>([])
+  const before = ref(false)
+  const after = ref(false)
+  const anchor = ref('')
+  const text = ref('')
+  const emojiSend = computed(() => emojiOnly(text.value))
+  const pictures = ref<Record<number, string>>({})
+  const reply = ref<Message>()
+  const quote = ref(false)
+  const input = ref<InstanceType<typeof EditorInput>>()
+  const sending = ref(false)
+  const requestId = createSubmission()
+  let active = false,
+    loading = false
+  const atEnd = ref(true)
+  const queued = new Map<number, 'open' | 'sync'>()
+  let cursor = 0,
+    target = 0
+
+  useLoad((params) => {
+    code.value = params.id || ''
+    peer.value = Number(params.to)
+    target = Number(params.message) || 0
+  })
+  useDidShow(async () => {
+    if (!auth()) return
+    inLobby.value = lobby.value
+    const current = Taro.getCurrentInstance().page
+    const chats = await bbs.conversations()
+    const chat = chats.find((item) =>
+      code.value ? item.id === code.value : item.peer?.id === peer.value
+    )
+    if (chat) {
+      code.value = chat.id
+      cursor = chat.last_read_id
+      blocked.value = chat.blocked
+      target ||= chat.first_unread_id
+    }
+    const user = chat?.peer || (peer.value && (await bbs.user(peer.value)))
+    if (current !== Taro.getCurrentInstance().page) return
+    active = true
+    Taro.setNavigationBarTitle({ title: user ? user.name : t('聊天大厅') })
+    if (code.value) await history('open', target)
+    target = 0
+  })
+  function leave() {
+    active = inLobby.value = false
+    queued.clear()
+  }
+  useDidHide(leave)
+  onUnmounted(leave)
+  watch(revision, () => {
+    if (active && code.value && !after.value) return history('sync')
+  })
+
+  async function read() {
+    const last = rows.value[rows.value.length - 1]
+    if (!active || !atEnd.value || after.value || lobby.value || !last || last.id <= cursor) return
+    await bbs.read(code.value, last.id)
+    cursor = Math.max(cursor, last.id)
+    await refreshUnread()
+  }
+
+  async function resize() {
+    if (!atEnd.value) return
+    anchor.value = ''
+    await nextTick()
+    anchor.value = 'end'
+  }
+
+  async function history(mode: 'open' | 'older' | 'newer' | 'sync', around = 0): Promise<void> {
+    if (loading) {
+      if (mode === 'open' || (mode === 'sync' && !queued.has(around))) queued.set(around, mode)
+      return
+    }
+    loading = true
+    try {
+      const first = rows.value[0]?.id
+      const last = rows.value[rows.value.length - 1]?.id
+      const query = around
+        ? '?around_id=' + around
+        : mode === 'older'
+          ? '?before_id=' + first
+          : mode === 'newer'
+            ? '?after_id=' + last
+            : ''
+      let page = await bbs.messages(code.value, query)
+      // 暂时断线超过一页，从已显示的最后一条接着加载。
+      if (mode === 'sync' && !around && last && page.items[0]?.id > last && page.has_more_before)
+        page = await bbs.messages(code.value, '?after_id=' + last)
+      if (!active) return
+      rows.value = mergeMessages(mode === 'open' ? [] : rows.value, page.items)
+      if (mode === 'older' || mode === 'open' || !first) before.value = page.has_more_before
+      // 撤回只更新目标消息附近的内容，不能改变整段会话的分页边界。
+      if (mode === 'open' || (mode !== 'older' && !around)) after.value = page.has_more_after
+      if (
+        reply.value &&
+        page.items.some(
+          (item) => item.id === reply.value?.id && (item.hidden_at || item.recalled_at)
+        )
+      )
+        reply.value = undefined
+      for (const msg of page.items) {
+        for (const file of msg.attachments || []) {
+          if (file.mime.startsWith('image/') && !pictures.value[file.id]) {
+            download('/messages/' + msg.id + '/attachments/' + file.id)
+              .then((path) => {
+                pictures.value[file.id] = path
+              })
+              .catch(() => notice('图片加载失败'))
+          }
+        }
+      }
+      anchor.value = ''
+      await nextTick()
+      if (mode === 'older') anchor.value = 'msg' + first
+      else if (around && mode === 'open') {
+        atEnd.value = false
+        anchor.value = 'msg' + around
+        // 短会话全部可见时不会触发 scrolltolower。
+        if (!lobby.value && !after.value)
+          Taro.nextTick(() => {
+            const query = Taro.createSelectorQuery()
+            query.select('.stream').boundingClientRect()
+            query.select('#end').boundingClientRect()
+            query.exec(([box, end]) => {
+              if (end && end.bottom <= box.bottom) {
+                atEnd.value = true
+                read()
+              }
+            })
+          })
+      } else if (mode === 'open' || atEnd.value) {
+        anchor.value = 'end'
+        atEnd.value = true
+        await read()
+      }
+    } finally {
+      loading = false
+      const next = queued.entries().next().value
+      if (next && active) {
+        queued.delete(next[0])
+        await history(next[1], next[0])
+      }
+    }
+  }
+
+  async function openFile(msg: Message, file: Attachment) {
+    const filePath =
+      pictures.value[file.id] || (await download('/messages/' + msg.id + '/attachments/' + file.id))
+    if (file.mime.startsWith('image/')) return Taro.previewImage({ urls: [filePath] })
+    return Taro.openDocument({ filePath, showMenu: true })
+  }
+  async function send(files: Attachment[] = []) {
+    const content = files.length ? '' : text.value.trim()
+    if (sending.value || (!content && !files.length)) return
+    sending.value = true
+    try {
+      const target = files.length && text.value.trim() ? undefined : reply.value
+      const data = {
+        content,
+        attachment_ids: files.map((file) => file.id),
+        reply_to_id: target?.id,
+        is_quote: !!target && quote.value,
+        user_id: code.value ? undefined : peer.value
+      }
+      const item = await bbs.send(code.value, { ...data, request_id: requestId(data) })
+      requestId.reset()
+      if (content && text.value.trim() === content) text.value = ''
+      if (reply.value?.id === data.reply_to_id) reply.value = undefined
+      code.value = item.conversation_id
+      atEnd.value = true
+      await history(after.value ? 'open' : 'sync')
+    } finally {
+      sending.value = false
+    }
+  }
+  async function menu(msg: Message) {
+    const items = ['回复', '引用', '复制']
+    if (msg.sender.id === viewer.value?.id && Date.now() / 1000 - msg.created_at <= 120)
+      items.push('撤回')
+    const { tapIndex } = await Taro.showActionSheet({ itemList: items.map((label) => t(label)) })
+    if (tapIndex === 3) {
+      await bbs.recall(msg.id)
+      await history('sync', msg.id)
+    } else if (tapIndex === 2) await Taro.setClipboardData({ data: msg.content })
+    else {
+      reply.value = msg
+      quote.value = tapIndex === 1
+    }
+  }
+  async function block() {
+    const { confirm } = await Taro.showModal({
+      title: t(blocked.value ? '解除屏蔽' : '屏蔽用户'),
+      content: t('确定继续吗？')
+    })
+    if (!confirm) return
+    await bbs.block(code.value, !blocked.value)
+    blocked.value = !blocked.value
+  }
+</script>
+
+<template>
+  <view class="screen room" :class="theme" :style="colors">
+    <scroll-view
+      :scroll-y="true"
+      class="grow stream"
+      :scroll-into-view="anchor"
+      @scrolltoupper="atEnd = false"
+      @scrolltolower="((atEnd = true), read())"
+      @touchmove="atEnd = false"
+      @tap="input?.close()"
+    >
+      <view class="pad">
+        <view v-if="before" class="more" @tap="history('older')">{{ t('加载更早消息') }}</view>
+        <view v-if="!rows.length" class="empty">{{ t('发送第一条消息吧') }}</view>
+        <view
+          v-for="msg in rows"
+          :key="msg.id"
+          :id="'msg' + msg.id"
+          class="row message"
+          :class="{ mine: msg.sender.id === viewer?.id }"
+        >
+          <text v-if="msg.recalled_at || msg.hidden_at" class="muted small">{{
+            t(msg.recalled_at ? '消息已撤回' : '消息已隐藏')
+          }}</text>
+          <template v-else>
+            <Avatar
+              :user="msg.sender"
+              @tap="Taro.navigateTo({ url: '/pages/profile?user=' + msg.sender.id })"
+            />
+            <view class="message-body" @longpress="menu(msg)">
+              <view class="small muted">{{ msg.sender.name }} · {{ time(msg.created_at) }}</view>
+              <view
+                v-if="msg.quote"
+                class="small muted ellipsis"
+                @tap="history('open', msg.quote.id)"
+                >{{ msg.quote.name }}
+                {{
+                  msg.quote.content || (msg.quote.name ? t('[附件]') : t('原消息已不可见'))
+                }}</view
+              >
+              <view v-if="msg.content" class="bubble paragraph">{{ msg.content }}</view>
+              <view v-for="file in msg.attachments" :key="file.id" @tap="openFile(msg, file)">
+                <image
+                  v-if="file.mime.startsWith('image/')"
+                  :src="pictures[file.id]"
+                  class="chat-img"
+                  mode="aspectFill"
+                />
+                <view v-else class="bubble small">{{ file.name }}</view>
+              </view>
+            </view>
+          </template>
+        </view>
+        <view v-if="after" class="more" @tap="history('newer')">{{ t('加载更多消息') }}</view>
+        <view id="end" style="height: 1px" />
+      </view>
+    </scroll-view>
+    <view class="compose">
+      <view v-if="reply" class="row small muted"
+        ><text class="grow ellipsis"
+          >{{ t(quote ? '引用' : '回复') }} {{ reply.sender.name }} {{ reply.content }}</text
+        ><button @tap="reply = undefined">×</button></view
+      >
+      <EditorInput
+        ref="input"
+        v-model="text"
+        :chat="true"
+        :maxlength="lobby ? 1000 : 2000"
+        :emoji-send="emojiSend"
+        :placeholder="t('输入消息…')"
+        :available="9"
+        :sending="sending"
+        @select="send"
+        @confirm="send()"
+        @resize="resize"
+      >
+        <button v-if="!lobby && code" class="push muted small" @tap="block">
+          {{ t(blocked ? '解除屏蔽' : '屏蔽用户') }}
+        </button>
+        <template #send>
+          <button
+            v-if="emojiSend"
+            class="primary round"
+            :aria-label="t('发送')"
+            :disabled="sending"
+            @tap="send()"
+          >
+            <Glyph name="send" :color="theme === 'dark' ? '#102322' : 'white'" :size="18" />
+          </button>
+        </template>
+      </EditorInput>
+    </view>
+  </view>
+</template>
+<style>
+  .room {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    padding-bottom: 0;
+  }
+  .room .stream {
+    height: 0;
+  }
+  .message {
+    align-items: flex-start;
+    padding: 10px 0;
+  }
+  .mine {
+    flex-direction: row-reverse;
+  }
+  .mine .message-body {
+    text-align: right;
+  }
+  .message-body {
+    max-width: 75%;
+    min-width: 0;
+  }
+  .bubble,
+  .chat-img {
+    background: var(--surface);
+    border-radius: 3px 14px 14px 14px;
+    padding: 8px 13px;
+    margin-top: 5px;
+    display: inline-block;
+    text-align: left;
+  }
+  .mine .bubble {
+    background: var(--brand);
+    color: white;
+    border-radius: 14px 3px 14px 14px;
+  }
+  .dark .mine .bubble {
+    color: #102322;
+  }
+  .chat-img {
+    width: 176px;
+    height: 158px;
+    padding: 0;
+    border-radius: 10px;
+  }
+  .compose {
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    flex-shrink: 0;
+    padding: 0 14px;
+  }
+  .chat-entry .entry-text button {
+    position: absolute;
+    right: 4px;
+    bottom: 2px;
+  }
+  .chat-entry textarea.emoji-only {
+    padding-right: 48px;
+  }
+  .compose textarea {
+    display: block;
+    padding: 9px 12px;
+    min-height: 40px;
+    height: 40px;
+    max-height: 116px;
+    line-height: 22px;
+    border-radius: 13px;
+    width: 100%;
+  }
+</style>

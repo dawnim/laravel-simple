@@ -1,0 +1,43 @@
+{
+  "name": "laravel-simple",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently --kill-others -n server,vite -c blue,green \"node --run dev:server\" \"node --run dev:vite\"",
+    "dev:server": "GOTOOLCHAIN=$(go env GOVERSION) go run github.com/air-verse/air@v1.67.4",
+    "dev:vite": "vite --config admin/vite.config.ts",
+    "build": "vite build --config admin/vite.config.ts",
+    "types:check": "vue-tsc --noEmit -p admin/tsconfig.json",
+    "docs:sync": "node scripts/sync-docs.mjs",
+    "check": "node --run types:check",
+    "wechat:dev": "cd mini && node --run dev",
+    "wechat:build": "cd mini && node --run build",
+    "wechat:check": "cd mini && node --run check",
+    "mobile:dev": "cd mobile && node --run dev --",
+    "mobile:build": "cd mobile && node --run build",
+    "ios": "node --run mobile:build && cd mobile && node --run ios",
+    "android": "node --run mobile:build && cd mobile && node --run android",
+    "build:apk": "node --run mobile:build && cd mobile && node --run build:apk",
+    "build:ipa": "node --run mobile:build && cd mobile && node --run build:ipa",
+    "build:ios": "node --run mobile:build && cd mobile && node --run build:ios",
+    "build:android": "node --run mobile:build && cd mobile && node --run build:android"
+  },
+  "dependencies": {
+    "@dawnim/laravel-admin": "https://github.com/dawnim/laravel-admin/releases/download/v1.0.0/dawnim-laravel-admin-1.0.0.tgz",
+    "element-plus": "2.14.4",
+    "laravel-echo": "^2.6.3",
+    "lucide-vue-next": "^1.0.0",
+    "pusher-js": "^8.4.0",
+    "vue": "3.5.41",
+    "vue-router": "^4.6.4"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@vitejs/plugin-vue": "6.0.8",
+    "concurrently": "^9.2.1",
+    "laravel-vite-plugin": "^2.0.0",
+    "typescript": "~5.9.3",
+    "vite": "7.3.6",
+    "vue-tsc": "3.1.1"
+  }
+}

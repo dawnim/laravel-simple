@@ -1,0 +1,306 @@
+<script setup lang="ts">
+  import { ref, watch } from 'vue'
+  import { Camera, Eye, Upload, Check, Images, X } from 'lucide-vue-next'
+  import { imageAccept } from '@dawnim/laravel-admin/media'
+  import { api, upload, bbs } from '../api/request'
+  import { viewer } from '../session'
+  import { notice, layout, openImages, time } from '../forum'
+  import { billReasons, type Bills } from '../types'
+  import { device, mediaURL, site } from '../platform'
+  import { t } from '../i18n'
+  import { useAttachments, type FileChip } from '../composables/attachments'
+  import Avatar from '../components/Avatar.vue'
+  import PalettePicker from '../components/PalettePicker.vue'
+  import AttachmentLibrary from '../components/AttachmentLibrary.vue'
+  import Pager from '../components/Pager.vue'
+  const bills = ref<Bills>()
+  const page = ref(1)
+  watch(
+    [page, () => viewer.value?.balance],
+    async () => {
+      if (viewer.value) bills.value = await bbs.bills(page.value)
+    },
+    { immediate: true }
+  )
+  const profile = ref({ ...viewer.value! })
+  const avatar = ref(viewer.value?.avatar || '')
+  const chosenLayout = ref(layout.value)
+  const avatarId = ref(0)
+  const sources = ref<HTMLDialogElement>()
+  const library = ref<InstanceType<typeof AttachmentLibrary>>()
+  const attachments = useAttachments()
+  const picker = ref<HTMLInputElement>()
+  const busy = ref(false)
+  watch(
+    () => profile.value.avatar,
+    (url, _, cleanup) => {
+      if (url?.startsWith('blob:')) cleanup(() => URL.revokeObjectURL(url))
+    }
+  )
+  async function change(source: File | string | FileChip) {
+    busy.value = true
+    try {
+      if (typeof source === 'string') source = await bbs.importImage(source, site)
+      const file = source instanceof File ? (await upload([source]))[0] : source
+      const preview =
+        source instanceof File
+          ? URL.createObjectURL(source)
+          : await api<string>(`/api/attachments/${file.id}/download`)
+      if (!picker.value) return URL.revokeObjectURL(preview)
+      avatarId.value = file.id
+      avatar.value = file.name
+      profile.value.avatar = preview
+    } finally {
+      busy.value = false
+    }
+  }
+  async function pickAvatar() {
+    if (!device.app) return picker.value?.click()
+    const [photo] = await device.app.photos(1)
+    if (photo) await change(photo)
+  }
+  function select(event: Event) {
+    const input = event.target as HTMLInputElement
+    const file = input.files?.[0]
+    input.value = ''
+    if (file) return change(file)
+  }
+  function resetAvatar() {
+    avatarId.value = 0
+    avatar.value = profile.value.avatar = viewer.value!.avatar
+  }
+  async function save() {
+    if (avatar.value && !avatarId.value && avatar.value !== viewer.value?.avatar)
+      await change(avatar.value)
+    busy.value = true
+    try {
+      const u = await bbs.updateProfile(profile.value.name, avatar.value, avatarId.value)
+      viewer.value = u
+      layout.value = chosenLayout.value
+      resetAvatar()
+      localStorage.setItem('bbs.layout.' + u.id, layout.value)
+      notice(t('资料已更新'))
+    } finally {
+      busy.value = false
+    }
+  }
+</script>
+<template>
+  <section class="panel stack settings" v-if="viewer">
+    <h2>{{ t('个人设置') }}</h2>
+    <div class="avatar-input row">
+      <button
+        class="edit-avatar"
+        :disabled="busy"
+        :aria-label="t('修改头像')"
+        @click="sources?.showModal()"
+      >
+        <Avatar :user="profile" />
+        <Camera />
+      </button>
+      <input
+        type="text"
+        :placeholder="t('头像地址 https://')"
+        v-model.trim="avatar"
+        :disabled="busy"
+        @paste.prevent="
+          change(
+            $event.clipboardData!.files[0] || $event.clipboardData!.getData('text/plain').trim()
+          )
+        "
+        @input="
+          () => {
+            avatarId = 0
+            profile.avatar = avatar ? viewer?.avatar || '' : ''
+          }
+        "
+      />
+      <input type="file" :accept="imageAccept" hidden ref="picker" @change="select" />
+    </div>
+    <dialog
+      class="panel avatar-sources"
+      ref="sources"
+      :aria-label="t('修改头像')"
+      @click.self="sources?.close()"
+    >
+      <form method="dialog">
+        <div class="row">
+          <h3>{{ t('修改头像') }}</h3>
+          <button class="push round" :aria-label="t('关闭')"><X /></button>
+        </div>
+        <button class="row" @click="pickAvatar"><Upload />{{ t('上传图片') }}</button>
+        <button class="row" @click="library?.open()"><Images />{{ t('个人图库') }}</button>
+        <button v-if="profile.avatar" class="row" @click="openImages([mediaURL(profile.avatar)])">
+          <Eye />{{ t('预览头像') }}
+        </button>
+      </form>
+    </dialog>
+    <AttachmentLibrary
+      ref="library"
+      :attachments="attachments"
+      @upload="pickAvatar"
+      @select="change"
+      @removed="$event === avatarId && resetAvatar()"
+    />
+    <label>
+      {{ t('昵称') }}
+      <input v-model="profile.name" maxlength="40" :disabled="busy" />
+    </label>
+    <dl class="identity">
+      <div>
+        <dt>{{ t('用户名') }}</dt>
+        <dd>@{{ viewer.username }}</dd>
+      </div>
+      <div v-if="viewer.unique_id">
+        <dt>{{ t('用户编号') }}</dt>
+        <dd>{{ viewer.unique_id }}</dd>
+      </div>
+    </dl>
+    <PalettePicker />
+    <div class="filters row">
+      <span>{{ t('图片排版') }}</span>
+      <button
+        v-for="(name, key) in { auto: '自动', compact: '紧凑', square: '方形' }"
+        :key="key"
+        :class="{ active: chosenLayout === key }"
+        :aria-pressed="chosenLayout === key"
+        :disabled="busy"
+        @click="chosenLayout = key"
+      >
+        {{ t(name) }}
+      </button>
+    </div>
+    <div class="row save">
+      <small>{{ t('自动模式在电脑上使用紧凑排版，在手机上使用方形排版。') }}</small>
+      <button class="primary" :disabled="busy" @click="save">
+        <Check />
+        {{ t('保存设置') }}
+      </button>
+    </div>
+    <section class="points" v-if="bills">
+      <h3 class="row">
+        {{ t('积分明细')
+        }}<strong class="push accent">{{ t('可用积分') }} {{ bills.balance }}</strong>
+      </h3>
+      <div class="row bill" v-for="bill in bills.items" :key="bill.id">
+        <div>
+          {{ t(billReasons[bill.kind]) }}<small>{{ time(bill.created_at) }}</small>
+        </div>
+        <div class="push" :class="bill.value > 0 ? 'accent' : 'danger'">
+          {{ bill.value > 0 ? '+' : '' }}{{ bill.value }}
+          <small>{{ t('余额') }} {{ bill.after }}</small>
+        </div>
+      </div>
+      <p class="empty" v-if="!bills.items.length">{{ t('暂无积分记录') }}</p>
+      <Pager v-bind="bills" @go="page = $event" />
+    </section>
+  </section>
+</template>
+<style scoped>
+  .identity {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 14px 16px;
+    border-radius: 10px;
+    background: var(--bg);
+  }
+  dt {
+    color: var(--muted);
+    font-size: 13px;
+  }
+  dd {
+    margin: 2px 0 0;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+  .settings :deep(.palette > span),
+  .filters > span {
+    min-width: 4.5em;
+    margin-right: 0;
+  }
+  .save {
+    justify-content: space-between;
+  }
+  .edit-avatar {
+    position: relative;
+    flex: none;
+    border-radius: 50%;
+  }
+  .edit-avatar :deep(.avatar) {
+    width: 64px;
+    height: 64px;
+    font-size: 23px;
+  }
+  .edit-avatar svg {
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    width: 26px;
+    height: 26px;
+    padding: 4px;
+    border: 2px solid var(--panel);
+    color: white;
+    background: var(--fill);
+    border-radius: 50%;
+  }
+  .avatar-input {
+    gap: 18px;
+  }
+  .avatar-input input {
+    min-width: 0;
+    flex: 1;
+  }
+  .avatar-sources {
+    padding: 0;
+    width: min(380px, 94vw);
+  }
+  .avatar-sources form {
+    padding: 15px 22px max(12px, env(safe-area-inset-bottom));
+  }
+  .avatar-sources form > button {
+    width: 100%;
+    padding: 16px 0;
+    gap: 14px;
+  }
+  .avatar-sources form > button + button {
+    border-top: 1px solid var(--line);
+  }
+  .avatar-sources form > button svg {
+    color: var(--accent);
+  }
+  .avatar-sources form > button:hover {
+    color: var(--accent);
+  }
+  @media (max-width: 540px) {
+    .save {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .avatar-sources {
+      margin: auto 0 0;
+      width: 100%;
+      max-width: none;
+      border-radius: 20px 20px 0 0;
+    }
+  }
+  .points,
+  .bill {
+    border-top: 1px solid var(--line);
+    padding-top: 16px;
+  }
+  .bill {
+    margin-top: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  .bill .push {
+    text-align: right;
+  }
+  .bill small {
+    display: block;
+    margin-top: 2px;
+    color: var(--muted);
+  }
+</style>

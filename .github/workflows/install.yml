@@ -1,0 +1,102 @@
+name: Install
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        pm: [npm, pnpm]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - uses: pnpm/action-setup@v4
+        if: matrix.pm == 'pnpm'
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: ${{ matrix.pm }}
+      - run: go test ./scripts/templates
+        if: matrix.pm == 'npm'
+      - name: Package and install both templates
+        run: |
+          for template in admin bbs; do
+            go run ./scripts/templates "$template" > "$template.zip"
+            unzip -q "$template.zip" -d "$RUNNER_TEMP/$template"
+            (
+              cd "$RUNNER_TEMP/$template"
+              if [ "${{ matrix.pm }}" = npm ]; then rm pnpm-lock.yaml; else rm package-lock.json; fi
+              go mod tidy
+              go run . admin:rename "example.com/$template"
+              ADMIN_PASSWORD=$(openssl rand -hex 16) go run . admin:install --pm=${{ matrix.pm }} --no-dev --no-interaction
+              go run . admin:install --skip-frontend --no-interaction
+              ${{ matrix.pm }} run types:check
+              ${{ matrix.pm }} run build
+            )
+          done
+      - name: Verify configuration and export API artifacts
+        if: matrix.pm == 'npm'
+        working-directory: ${{ runner.temp }}/bbs
+        run: |
+          node --test tests/community.test.mjs
+          go run . admin:check
+          go run . admin:openapi --output=openapi.json
+          go run . admin:snapshot --output=baseline.json
+          go run . admin:types --output=api.d.ts
+      - uses: actions/upload-artifact@v4
+        if: matrix.pm == 'npm'
+        with:
+          name: admin-api
+          path: |
+            ${{ runner.temp }}/bbs/openapi.json
+            ${{ runner.temp }}/bbs/baseline.json
+            ${{ runner.temp }}/bbs/api.d.ts
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: matrix.pm == 'npm'
+        with:
+          name: templates
+          path: |
+            admin.zip
+            bbs.zip
+          if-no-files-found: error
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: docker compose up --build --wait --wait-timeout 90
+      - name: Verify HTTP and WebSocket services
+        run: |
+          curl -fsS http://127.0.0.1:8000/up
+          curl -fsS http://127.0.0.1:8080/up
+          curl -fsS http://127.0.0.1:8000/ | grep -q 'name="reverb"'
+          curl -fsS http://127.0.0.1:8000/admin/ | grep -q '/build/'
+      - if: always()
+        run: docker compose down -v
+
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [install, docker]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        with:
+          name: templates
+      - run: gh release create "$GITHUB_REF_NAME" admin.zip bbs.zip --verify-tag --title "$GITHUB_REF_NAME" --notes-from-tag
+        env:
+          GH_TOKEN: ${{ github.token }}

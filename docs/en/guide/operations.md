@@ -1,0 +1,194 @@
+# Deployment and maintenance
+
+One domain can serve the forum, admin panel, API and WebSocket connections. The mobile site and PWA ship with the website. The iOS app, Android app and WeChat Mini Program have separate releases and share the same API, files and gateway.
+
+## Plan domains and ports
+
+The example uses two sites on one host. If you only need the application, the first site is enough.
+
+| Public address | Service | Local address or directory |
+| --- | --- | --- |
+| `https://tealisle.com/` | Forum, PWA, `/admin/`, `/api/` and attachments | `127.0.0.1:8000` |
+| `wss://tealisle.com/app/{key}` | Live connections from browsers, apps and WeChat | `127.0.0.1:8080` |
+| `https://go.tealisle.com/` | Optional documentation site | `docs/.vitepress/dist/` |
+
+```mermaid
+flowchart TD
+    A[Browser and PWA] --> B[Main site · HTTPS]
+    C[iOS and Android] --> B
+    I[WeChat Mini Program] --> B
+    B -->|Pages, API and files| D[Go app · 8000]
+    B -->|/app/| E[WebSocket gateway · 8080]
+    D --> F[Broadcast queue]
+    F -->|Internal /apps/| E
+    G[Documentation site] --> H[VitePress static files]
+```
+
+To build the docs for a separate domain, run `npm ci` and `npm --prefix docs ci` at the root of a [full Simple checkout](./quickstart.md#github), then run `DOCS_BASE=/ npm --prefix docs run build:pages`. To serve them under `/docs/` on the main site, see [Publishing the docs](./docs.md). Vite uses port `5173` only during development.
+
+## Build and install
+
+These steps run the Go binary directly. For containers, see [Docker port mapping](#docker).
+
+Build for the target operating system and architecture. If you edited a table creation migration, update the [schema snapshots](./data.md) first.
+
+```sh
+npm ci
+npm run types:check
+npm run build
+go build -o app .
+```
+
+For pnpm projects, replace the first three lines with `pnpm install --frozen-lockfile`, `pnpm run types:check` and `pnpm run build`.
+
+Copy `app`, `public/` and `.env.example` to the application directory on the server. Exclude `public/hot`. The installer needs write access to the application directory and `storage/`. For a new deployment with no `.env` yet, choose one command.
+
+```sh
+# SQLite
+./app admin:install --skip-frontend
+
+# MariaDB. Enter the connection URL for an empty database when prompted.
+./app admin:install --skip-frontend --database=mariadb
+```
+
+The installer generates `.env`, the application key and Reverb credentials, then runs migrations and seeds the database. Save the initial admin password. When upgrading, retain `.env` and `storage/`, including the `APP_KEY` used to map user IDs.
+
+To display where posts were published, run these commands as the service user on each HTTP node. Nodes that share the same storage directory only need one download.
+
+```sh
+./app admin:geoip update
+./app admin:geoip status
+./app admin:geoip lookup 223.5.5.5
+```
+
+Check that every database reports `ready: true` and the lookup returns a location. Startup does not download missing databases. Set `GEOIP_AUTO_UPDATE=true` to refresh them daily at 03:30. Existing posts keep their original location.
+
+## Configure the main site {#site}
+
+Edit the server's `.env` before starting the application. This example assumes Nginx runs on the same host as the Go binary and receives HTTPS requests directly.
+
+```dotenv
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://tealisle.com
+SERVER_HOST=127.0.0.1
+SERVER_PORT=8000
+TRUSTED_PROXIES=127.0.0.1
+
+BROADCAST_CONNECTION=reverb
+REVERB_SERVER_HOST=127.0.0.1
+REVERB_SERVER_PORT=8080
+REVERB_HOST=127.0.0.1
+REVERB_PORT=8080
+REVERB_SCHEME=http
+REVERB_PUBLIC_URL=https://tealisle.com
+REVERB_APP_ALLOWED_ORIGINS=tealisle.com,capacitor://localhost,https://localhost
+```
+
+- `SERVER_PORT` and `REVERB_SERVER_PORT` set the HTTP and WebSocket listening ports. On a single host, use the same port for `REVERB_PORT` and `REVERB_SERVER_PORT` so workers can publish to the gateway.
+- `APP_URL` and `REVERB_PUBLIC_URL` are public addresses. Use `https://` for the gateway URL. Clients connect over WSS. If only the internal ports change, update the proxy and restart the services.
+- Keep the generated Reverb credentials. Clients need only the public `REVERB_APP_KEY` and public addresses. Keep `REVERB_APP_SECRET` on the server.
+
+| Client | Site address | Gateway |
+| --- | --- | --- |
+| [Capacitor](./mobile.md#production) | `VITE_SITE_URL=https://tealisle.com` | `VITE_REVERB_URL=https://tealisle.com` |
+| [WeChat Mini Program](./mobile.md#wechat) | `TARO_APP_SITE_URL=https://tealisle.com` | `TARO_APP_REVERB_URL=wss://tealisle.com` |
+
+Both clients read these settings at build time. Register the HTTPS and WSS domains in the WeChat console as well. After a domain change, rebuild and publish each affected client.
+
+### Nginx reverse proxy
+
+Place these rules inside the main site's HTTPS `server` block. Keep the original request path. Only `/app/` needs a [WebSocket upgrade](https://nginx.org/en/docs/http/websocket.html). Block public access to `/apps/`, which the backend uses to publish events.
+
+```nginx
+location ^~ /apps/ {
+    return 404;
+}
+
+location ^~ /app/ {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_read_timeout 120s;
+}
+
+location / {
+    proxy_pass http://127.0.0.1:8000;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    client_max_body_size 40m;
+}
+```
+
+Let Go render routes such as `/t/{id}`. A catch-all rewrite to `index.html` would bypass server rendering. If a load balancer or CDN precedes Nginx, configure trusted proxies and client IP forwarding for that chain. Allow room for both file content and form fields in the proxy upload limit.
+
+## Start and verify
+
+```sh
+./app admin:schema check --strict
+./app admin:start
+```
+
+`admin:start` runs in the foreground and manages HTTP, WebSocket, queue and scheduler processes. It automatically starts the command listener when you enable the [Telegram bot](./telegram.md#listen). For production, adapt the [systemd unit](https://github.com/dawnim/laravel-simple/blob/main/deploy/laravel-app.service) to your service account and working directory. Let systemd start the command once. From a separate terminal in the same directory and environment, run these checks.
+
+```sh
+./app admin:status --wait=30s --json
+curl -fsS http://127.0.0.1:8000/up
+curl -fsS http://127.0.0.1:8080/up
+curl -fsS https://tealisle.com/up
+```
+
+1. Check that `ready` is `true` and both local health checks succeed. The public `/up` endpoint checks only the HTTP application.
+2. Verify sign-in at `/admin/`. In a signed-out browser, open a public topic and check the [initial HTML](./frontend.md#first-paint) for the post body. Open the same URL on a phone and check attachments.
+3. Exchange direct messages between two accounts on the website and each target client. Keep the app or Mini Program in the foreground and verify that unread counts update immediately. See [channel authorization](./realtime.md#channels) to troubleshoot subscriptions.
+
+For subsequent releases, run `./app migrate --force --seeder=admin:defaults` on one node, then `./app admin:schema check --strict`. Review any remaining [schema differences](./data.md) before restarting the nodes. Set `APP_VERSION` to identify the release in the process report.
+
+## Run from source on one host {#source}
+
+This setup uses `deploy.sh` and `deploy/tealisle.service` from the full repository. For CLI projects, see the binary deployment steps above.
+
+Keep the source code, `.env` and `storage/` together. Set the web root to `public/` only. After the initial installation, edit `WorkingDirectory` and the absolute path to Go in `ExecStart` in the [systemd example](https://github.com/dawnim/laravel-simple/blob/main/deploy/tealisle.service). The service account needs read access to the source and `.env`, and write access to `storage/`.
+
+Install the unit as `/etc/systemd/system/tealisle.service`, then run `systemctl daemon-reload` and `systemctl enable --now tealisle`. The service runs `go run . admin:start` with its cache under `/var/cache/tealisle`.
+
+For subsequent releases, run `sudo ./deploy.sh` from the project root. The script fetches `origin/main` and Git tags, then checks Go compilation in a temporary directory. It builds the frontend with npm only if the asset manifest is missing or the frontend source, dependencies or translations changed. It then fast-forwards the local branch, updates static assets, restarts the service and checks the processes.
+
+To build off the server, run `npm ci && npm run build` at the same commit locally or in CI. Upload the contents of `public/build/` to a separate directory, then run `sudo PREBUILT_DIR=/var/tmp/tealisle-build ./deploy.sh` to use those assets and skip npm on the server.
+
+At startup, the service sets `APP_VERSION` from the checked-out Git commit. No `.env` changes are needed. A tagged release shows its tag, such as `v1.2.0`. Three commits later, the version looks like `v1.2.0-3-gabc1234`. With no matching release tag, the service uses the short commit ID.
+
+The deployment script lets Go and npm manage build resources without extra CPU, memory or disk I/O limits. Run migrations separately. Build the documentation locally or in CI and upload only the static files.
+
+## Docker port mapping {#docker}
+
+In the [Compose example](https://github.com/dawnim/laravel-simple/blob/main/compose.yaml), `init` installs the application and `app` starts the services. The container listens on `0.0.0.0`. The host publishes both ports on loopback. To avoid a port conflict on the host, edit `services.app.ports`.
+
+```yaml
+ports:
+  - "127.0.0.1:18000:8000"
+  - "127.0.0.1:18080:8080"
+```
+
+With this mapping, Nginx on the host uses `18000` and `18080`. Inside the container the services still use `8000` and `8080`. Recreate the service, then check it with `docker compose exec app /app/server admin:status --json`.
+
+The image links `/app/.env` to the `.env` file on the `storage` volume. You can pass public URLs and allowed origins through `services.app.environment`. Keep the volume across image updates to retain keys, SQLite data and local attachments.
+
+## Run on multiple hosts {#multiple-hosts}
+
+Give each `admin:start` instance a unique `ADMIN_NODE_ID`. Nodes share the database, Redis, cache prefix, application key, Reverb credentials and attachment storage. To scale a service independently, split the combined command into the roles below. Avoid running a second, full copy alongside them.
+
+| Command | Placement |
+| --- | --- |
+| `./app admin:start --only=http` | Add instances behind a load balancer as request volume grows. |
+| `./app admin:start --only=ws` | Add gateways for more connections and enable [Redis distribution](./realtime.md#scaling). |
+| `./app admin:start --only=parallel` | Run one manager for [automatic queue scaling](./queue.md#scaling). |
+| `./app admin:start --only=serial,schedule` | Run the scheduler and serial queues on one host. The `serial` role also manages the Telegram listener when the bot is enabled. |
+| `./app admin:start --only=telegram` | Optionally run a standby listener on another host to receive commands and callbacks. |
+
+Nodes running only `http`, `ws`, `parallel` or `schedule` do not receive Telegram updates. Listener nodes use the same primary database, cache and cache prefix. A shared lock lets only one node poll at a time. Keep one `serial` instance running to deliver replies and alerts even if you have a standby listener.
+
+If the reverse proxy runs on a different host, bind the services to reachable private addresses. Set `REVERB_HOST` on the publishing processes to an internal gateway or load balancer.

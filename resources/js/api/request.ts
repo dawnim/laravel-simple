@@ -1,0 +1,46 @@
+import { uploadFiles } from '@dawnim/laravel-admin/media'
+import { locale, t } from '../i18n'
+import { site } from '../platform'
+import { token, login, setSession } from '../session'
+import { community } from './community'
+
+export async function api<T>(path: string, method = 'GET', data?: unknown): Promise<T> {
+  const url = path.startsWith('/api/') ? path : '/api/bbs' + path
+  const headers = new Headers({ Accept: 'application/json', 'Accept-Language': locale.value })
+  const session = token.value
+  if (session) headers.set('Authorization', 'Bearer ' + session)
+  const form = data instanceof FormData
+  if (data && !form) headers.set('Content-Type', 'application/json')
+  const response = await fetch(site + url, {
+    method,
+    headers,
+    body: form ? data : JSON.stringify(data),
+    signal: form ? undefined : AbortSignal.timeout(15000)
+  })
+  if (!response.ok) {
+    if (response.status === 401 && session && token.value === session) {
+      await setSession('')
+      login.value = true
+    }
+    if (response.status === 404) throw new DOMException(t('内容不存在或已被移除'), 'NotFoundError')
+    const error = await response.json().catch(() => ({}))
+    throw new Error(error.message || t('请求失败，请稍后重试'))
+  }
+  if (response.status === 204) return undefined as T
+  const file =
+    path.split('?', 1)[0].endsWith('/download') ||
+    (path.startsWith('/messages/') && path.includes('/attachments/'))
+  const result = file ? await response.blob() : await response.json()
+  if (session && session !== token.value) throw new Error(t('请重新登录'))
+  if (file) return URL.createObjectURL(result) as T
+  return url.startsWith('/api/attachments') ? result.data : result
+}
+
+export function upload(files: File[]) {
+  const session = token.value
+  return uploadFiles((path, config) => {
+    if (session !== token.value) throw new Error(t('请重新登录'))
+    return api('/api' + path, 'POST', config.data)
+  }, files)
+}
+export const bbs = community(api)

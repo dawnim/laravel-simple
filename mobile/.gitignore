@@ -1,0 +1,14 @@
+/dist/
+/build/
+.env*
+!.env.example
+*.keystore
+*.jks
+*.p12
+*.p8
+*.mobileprovision
+*.ipa
+*.xcarchive/
+keystore.properties
+google-services.json
+GoogleService-Info.plist

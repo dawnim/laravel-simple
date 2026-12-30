@@ -1,0 +1,66 @@
+name: Laravel updates
+on:
+  schedule:
+    - cron: '21 1 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Compare pinned framework and reference sources
+        id: versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          current=$(awk '$1 == "go.laravel.com" { print $2 }' go.mod)
+          latest=$(curl -fsSL --retry 2 https://proxy.golang.org/go.laravel.com/@latest | jq -er .Version)
+          rust=$(gh api 'repos/laravel/rust-framework/tags?per_page=1' --jq '.[0].name')
+          php=$(gh api repos/laravel/docs/commits/13.x --jq .sha)
+          printf 'Laravel Go %s → %s\n' "$current" "$latest" >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p review
+          {
+            grep -Fq "/tree/$php)" docs/en/laravel-php/index.md || echo "- PHP 13.x: $php"
+            grep -Fq "/tree/$rust/docs" docs/en/laravel-rust/index.md || echo "- Rust: $rust"
+          } | tee review/translations.txt >> "$GITHUB_STEP_SUMMARY"
+          if [ "$(printf '%s\n' "$current" "$latest" | sort -V | tail -1)" != "$current" ]; then
+            echo "latest=$latest" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-go@v6
+        if: steps.versions.outputs.latest
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v6
+        if: steps.versions.outputs.latest
+        with:
+          node-version: 24
+      - name: Upgrade Laravel Go and sync documentation
+        if: steps.versions.outputs.latest
+        env:
+          LATEST: ${{ steps.versions.outputs.latest }}
+        run: |
+          set -euo pipefail
+          go get "go.laravel.com@$LATEST"
+          go mod tidy
+          git clone -q --depth=1 --branch "$LATEST" https://github.com/laravel/go.git "$RUNNER_TEMP/skeleton"
+          cp -R "$RUNNER_TEMP/skeleton/.agents/skills/." .agents/skills/
+          cp "$(go list -m -f '{{.Dir}}' go.laravel.com)/docs/upgrade.md" review/upgrade.md
+          echo "Review official replacements for custom code, including queues and WebSocket gateways." >> "$GITHUB_STEP_SUMMARY"
+          node scripts/sync-docs.mjs | tee review/changed.txt
+          node scripts/sync-docs.mjs --check
+      - name: Export upgrade and translation changes
+        if: always() && steps.versions.outputs.latest
+        run: |
+          git add -N .agents/skills docs/en/laravel-go
+          git diff --binary -- go.mod go.sum .agents/skills docs > review/update.patch
+          git diff --name-only -- docs/en/laravel-go | tee -a review/translations.txt >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.versions.outputs.latest
+        with:
+          name: framework-review
+          path: review/
+      - run: go test ./... && go vet ./...
+        if: steps.versions.outputs.latest

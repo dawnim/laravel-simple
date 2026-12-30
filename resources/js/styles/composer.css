@@ -1,0 +1,255 @@
+.write input.title-input {
+  border: 0;
+  box-shadow: none;
+  padding: 8px 0;
+  font-size: 21px;
+  font-weight: 600;
+}
+.composer {
+  position: relative;
+  min-width: 0;
+}
+.composer.compact {
+  border-radius: 12px;
+  border: 1px solid var(--line);
+}
+.composer.compact:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--wash);
+}
+.composer.compact .compose-editor-shell {
+  border: 0;
+  min-height: 120px;
+}
+.composer.compact textarea {
+  background: transparent;
+}
+.composer.full .editor {
+  height: clamp(320px, 52dvh, 720px);
+}
+.composer.full:not(.touch) .compose-editor {
+  order: 1;
+}
+.composer.full:not(.touch) .editor-toolbar {
+  border-top: 0;
+  border-bottom: 1px solid var(--line);
+}
+.composer:not(.chat) .compose-tools {
+  border-top: 1px solid var(--line);
+}
+.composer.touch .editor-toolbar :is([data-editor-command='emoji'], [data-editor-command='image']) {
+  order: -1;
+}
+.composer.full .compose-editor-shell.fullscreen {
+  z-index: 100;
+}
+.composer.full .editor-length {
+  display: none;
+}
+.composer.full .editor-icon {
+  margin-left: auto;
+}
+.composer .preview {
+  min-height: 120px;
+  padding: 14px;
+}
+.compose-tools,
+.composer footer {
+  padding: 9px;
+  gap: 4px;
+}
+.composer.full footer {
+  padding: 15px 0 0;
+}
+.compose-tools > span {
+  margin-right: 9px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.compose-tools .danger {
+  color: var(--danger);
+}
+.composer .added {
+  padding: 10px 15px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.added > div {
+  position: relative;
+}
+.added img {
+  display: block;
+  border-radius: 7px;
+  object-fit: cover;
+  height: 64px;
+  width: 64px;
+  cursor: zoom-in;
+}
+.added span {
+  display: flex;
+  gap: 6px;
+  font-size: 13px;
+  align-items: center;
+  background: var(--bg);
+  padding: 10px;
+  max-width: 135px;
+  overflow: hidden;
+}
+.added .round {
+  position: absolute;
+  width: 19px;
+  height: 19px;
+  right: -6px;
+  top: -6px;
+  background: #0a222caa;
+  color: white;
+}
+.added .round .lucide {
+  width: 13px;
+}
+.editor-mention {
+  justify-content: start;
+}
+.compose-tools .round.active,
+.editor-tool.active,
+.editor-emoji-tab.active {
+  color: var(--accent);
+  background: var(--wash);
+}
+@media (max-width: 720px), (pointer: coarse) and (max-height: 520px) {
+  .compose-tools,
+  .composer footer {
+    gap: 1px;
+    padding: 6px;
+  }
+  .compose-tools .round {
+    width: 30px;
+    height: 33px;
+  }
+  .compose-tools > span {
+    font-size: 11px;
+    margin-right: 4px;
+  }
+  .compose-tools .primary,
+  .composer footer .primary {
+    min-height: 32px;
+    font-size: 13px;
+    padding: 6px 11px;
+  }
+  .composer :is(.compose-tools, footer) .primary svg {
+    display: none;
+  }
+  .composer .added {
+    max-height: 126px;
+    overflow: auto;
+    padding: 8px;
+  }
+  .added img {
+    width: 50px;
+    height: 50px;
+  }
+}
+@media (max-width: 380px) {
+  .write > .row h2 {
+    font-size: 17px;
+  }
+  .write .subtle {
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+}
+
+/* 手机的表情与系统键盘共用底部区域，聊天输入框始终位于两者之上。 */
+.composer.touch {
+  --keyboard: min(calc(var(--screen) * 0.38), 320px);
+  --dock: var(--overlay, env(safe-area-inset-bottom));
+  --lift: 0px;
+}
+.composer.touch:has(.keyboard:not([hidden]), .keyboard.returning) {
+  --lift: max(0px, 100dvh - var(--screen) + var(--keyboard));
+  --dock: var(--lift);
+}
+.composer.touch.chat {
+  margin-bottom: var(--lift);
+}
+.composer.touch.chat:has(.keyboard:not([hidden]), .keyboard.returning) {
+  padding-bottom: 5px;
+}
+.composer.touch:not(.chat) .compose-tools .round {
+  flex: 1;
+  max-width: 52px;
+  height: 40px;
+  border-radius: 12px;
+}
+.composer.touch .compose-tools .lucide {
+  width: 20px;
+  height: 20px;
+}
+.composer.touch.full:has(textarea:focus, .keyboard:not([hidden])) .editor {
+  height: clamp(180px, calc((var(--screen) - var(--keyboard)) / 2), 720px);
+}
+.composer.touch .editor-toolbar > .editor-tool {
+  min-width: 36px;
+  height: 36px;
+}
+.composer.touch:not(.chat):has(textarea:focus, .keyboard:not([hidden])) {
+  margin-bottom: calc(48px + var(--dock));
+}
+.composer.touch:not(.chat):has(textarea:focus, .keyboard:not([hidden]))
+  :is(.compose-tools, .editor-toolbar) {
+  position: fixed;
+  z-index: 32;
+  inset: auto 0 var(--dock);
+  height: 48px;
+  padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+  background: var(--panel);
+}
+.composer.touch .compose-editor-shell.fullscreen:has(textarea:focus, .keyboard:not([hidden])) {
+  padding-bottom: calc(48px + var(--dock));
+}
+.composer.touch .keyboard {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  inset: auto 0 calc(var(--dock) - var(--keyboard));
+  z-index: 110;
+  width: 100%;
+  height: var(--keyboard);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 6px max(10px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom))
+    max(10px, env(safe-area-inset-left));
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+.editor-emoji-popover.keyboard .editor-emoji-head {
+  display: none;
+}
+.editor-emoji-popover.keyboard .editor-emoji-scroll {
+  flex: 1;
+}
+.editor-emoji-popover.keyboard .editor-emoji-anchor {
+  background: var(--bg);
+}
+.editor-emoji-popover.keyboard .editor-emoji-grid {
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+}
+.editor-emoji-popover.keyboard .editor-emoji-item {
+  font-size: min(31px, 8vw);
+}
+.composer.touch :is(.compose-tools button, [data-editor-command])[aria-expanded='true'] {
+  color: var(--accent);
+}
+.composer.touch :is(.compose-tools button, [data-editor-command])[aria-expanded='true'] > * {
+  display: none;
+}
+.composer.touch :is(.compose-tools button, [data-editor-command])[aria-expanded='true']::after {
+  content: '';
+  width: 21px;
+  height: 21px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Crect x='2' y='4' width='20' height='16' rx='3'/%3E%3Cpath d='M6 8h.1M10 8h.1M14 8h.1M18 8h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 16h8'/%3E%3C/svg%3E")
+    center/contain no-repeat;
+}

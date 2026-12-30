@@ -1,0 +1,287 @@
+<script setup lang="ts">
+  import { ref, watch, computed, reactive } from 'vue'
+  import { useRouter, useRoute } from 'vue-router'
+  import {
+    CheckCheck,
+    Megaphone,
+    ChevronLeft,
+    MessagesSquare,
+    Bell,
+    UsersRound,
+    MessageCircleMore
+  } from 'lucide-vue-next'
+  import { api, bbs } from '../../api/request'
+  import { mobile, refreshUnread, time, unread } from '../../forum'
+  import { requireLogin, viewer } from '../../session'
+  import {
+    type Profile,
+    type Announcement,
+    type Page,
+    type Conversation,
+    type Message
+  } from '../../types'
+  import { t } from '../../i18n'
+  import { conversationVersion, noticeVersion, online, resync } from '../../live'
+  import Avatar from '../../components/Avatar.vue'
+  import ContentSkeleton from '../../components/ContentSkeleton.vue'
+  import Chat from './Chat.vue'
+  import Pager from '../../components/Pager.vue'
+  interface Notice {
+    id: number
+    actor: Profile
+    reasons: string[]
+    source_type: string
+    source_id: number
+    topic_id: number
+    excerpt: string
+    read_at?: number
+    created_at: number
+  }
+  const route = useRoute(),
+    router = useRouter()
+  const notifications = ref<Page<Notice> & { through_id: number }>()
+  const conversations = ref<Conversation[]>()
+  const pending = ref<Profile>()
+  const reason = ref('')
+  const page = ref(1)
+  const chat = computed(() => String(route.params.chat || ''))
+  const notices = computed(() => !chat.value)
+  const bulletins = computed(() => chat.value === 'announcements')
+  const announcements = ref<Page<Announcement>>()
+  const bulletinPage = ref(1)
+  const loading = reactive({ conversations: false, announcements: false, notices: false })
+  async function loadAnnouncements() {
+    if (!bulletins.value) return
+    loading.announcements = !announcements.value
+    try {
+      announcements.value = await bbs.announcements(bulletinPage.value)
+    } finally {
+      loading.announcements = false
+    }
+  }
+  watch([bulletins, bulletinPage, resync], loadAnnouncements, { immediate: true })
+  const selected = computed<Conversation | undefined>(() => {
+    if (route.query.to)
+      return (
+        conversations.value?.find((c) => c.peer?.id === Number(route.query.to)) ||
+        (pending.value?.id === Number(route.query.to)
+          ? {
+              id: '',
+              peer: pending.value,
+              unread_count: 0,
+              last_read_id: 0,
+              first_unread_id: 0,
+              blocked: false
+            }
+          : undefined)
+      )
+    if (chat.value === 'chat' && !mobile.value) return conversations.value?.[0]
+    return conversations.value?.find((c) => c.id === chat.value)
+  })
+  async function loadConversations() {
+    if (!viewer.value) return
+    loading.conversations = !conversations.value
+    try {
+      conversations.value = await bbs.conversations()
+      if (route.query.to && !selected.value) pending.value = await bbs.user(String(route.query.to))
+    } finally {
+      loading.conversations = false
+    }
+  }
+  async function loadNotices() {
+    if (!viewer.value || !notices.value) return
+    loading.notices = !notifications.value
+    try {
+      notifications.value = await api(
+        '/notifications?reason=' + reason.value + '&page=' + page.value
+      )
+    } finally {
+      loading.notices = false
+    }
+  }
+  watch([viewer, resync, conversationVersion, () => route.query.to], loadConversations, {
+    immediate: true
+  })
+  watch([viewer, resync, noticeVersion, notices, reason, page], loadNotices, { immediate: true })
+  function excerpt(m?: Message) {
+    if (!m) return t('来聊聊吧')
+    if (m.recalled_at || m.hidden_at) return t('消息已不可见')
+    return m.content || (m.attachments?.[0]?.mime.startsWith('image/') ? t('[图片]') : t('[文件]'))
+  }
+  async function readAll() {
+    await api('/notifications/read', 'PUT', { through_id: notifications.value!.through_id })
+    await Promise.all([loadNotices(), refreshUnread()])
+  }
+  function open(item: Notice) {
+    const message = item.source_type === 'message'
+    const hash = item.source_type === 'topic' ? '' : (message ? '#m-' : '#r-') + item.source_id
+    router.push({
+      path: message ? '/messages/lobby' : '/t/' + item.topic_id,
+      hash,
+      query: { notice: item.id }
+    })
+  }
+</script>
+<template>
+  <div class="panel empty" v-if="!viewer && !bulletins">
+    <MessagesSquare />
+    <b>{{ t('登录后查看你的消息') }}</b>
+    <button @click="requireLogin" class="primary">{{ t('登录') }}</button>
+  </div>
+  <section v-else class="panel inbox" :class="{ selected: notices || bulletins || selected }">
+    <div class="channels">
+      <header class="row">
+        <h3>{{ t('消息') }}</h3>
+        <small class="push connection" :class="{ online }">{{
+          online ? t('实时在线') : t('正在重连')
+        }}</small>
+      </header>
+      <div class="dialogs">
+        <RouterLink to="/messages" class="row peer" :class="{ active: notices }">
+          <i class="peer-icon activity"><Bell /></i>
+          <div>
+            <b>{{ t('互动通知') }}</b>
+            <small>{{ t('回复、引用和 @我') }}</small>
+          </div>
+          <sup v-if="unread.notifications">{{ unread.notifications }}</sup>
+        </RouterLink>
+        <RouterLink to="/messages/announcements" class="row peer" :class="{ active: bulletins }">
+          <i class="peer-icon announcements"><Megaphone /></i>
+          <div>
+            <b>{{ t('社区公告') }}</b>
+            <small>{{ t('社区动态和重要通知') }}</small>
+          </div>
+        </RouterLink>
+        <RouterLink
+          v-for="c in conversations"
+          :key="c.id"
+          class="row peer"
+          :to="'/messages/' + c.id"
+          :class="{ active: selected?.id === c.id }"
+        >
+          <Avatar v-if="c.peer" :user="c.peer" />
+          <i v-else class="peer-icon"><UsersRound /></i>
+          <div>
+            <b>{{ c.peer?.name || t('全站聊天室') }}</b>
+            <small>{{ excerpt(c.last_message) }}</small>
+          </div>
+          <sup v-if="c.unread_count">{{ c.unread_count }}</sup>
+        </RouterLink>
+        <ContentSkeleton v-if="loading.conversations" :count="3" compact />
+        <div v-else-if="viewer && !conversations" class="empty">
+          <button @click="loadConversations">{{ t('重新加载') }}</button>
+        </div>
+        <p v-else-if="!conversations?.length" class="empty">{{ t('从用户主页开始私聊') }}</p>
+      </div>
+    </div>
+    <section v-if="bulletins" class="conversation notices">
+      <header class="row">
+        <RouterLink v-if="mobile" class="round" to="/messages/chat" :aria-label="t('返回消息列表')">
+          <ChevronLeft />
+        </RouterLink>
+        <h3>{{ t('社区公告') }}</h3>
+      </header>
+      <div class="notice-list" :key="bulletinPage">
+        <ContentSkeleton v-if="loading.announcements" :count="4" compact />
+        <div v-else-if="!announcements" class="empty">
+          <button @click="loadAnnouncements">{{ t('重新加载') }}</button>
+        </div>
+        <RouterLink
+          v-for="a in announcements?.items"
+          :key="a.id"
+          class="row notice"
+          :to="'/announcements/' + a.id"
+        >
+          <Megaphone class="accent" />
+          <strong>{{ a.title }}</strong>
+          <time>{{ time(a.starts_at || a.created_at) }}</time>
+        </RouterLink>
+        <Pager v-if="announcements" v-bind="announcements" @go="bulletinPage = $event" />
+        <div v-if="announcements && !announcements.items.length" class="empty">
+          <Megaphone />{{ t('暂无公告') }}
+        </div>
+      </div>
+    </section>
+    <section v-else-if="notices" class="conversation notices">
+      <header class="row">
+        <RouterLink v-if="mobile" class="round" to="/messages/chat" :aria-label="t('返回消息列表')">
+          <ChevronLeft />
+        </RouterLink>
+        <h3>{{ t('互动通知') }}</h3>
+        <button
+          class="push row"
+          :disabled="!unread.notifications || !notifications?.through_id"
+          @click="readAll"
+        >
+          <CheckCheck />
+          {{ t('全部已读') }}
+        </button>
+      </header>
+      <div class="row filters">
+        <button
+          v-for="(label, key) in {
+            '': t('全部'),
+            mention: t('@我'),
+            reply: t('回复'),
+            quote: t('引用')
+          }"
+          :key="key"
+          :class="{ active: reason === key }"
+          @click="
+            () => {
+              reason = key
+              page = 1
+            }
+          "
+        >
+          {{ label }}
+        </button>
+      </div>
+      <div class="notice-list" :key="reason + page">
+        <ContentSkeleton v-if="loading.notices" :count="4" compact />
+        <div v-else-if="!notifications" class="empty">
+          <button @click="loadNotices">{{ t('重新加载') }}</button>
+        </div>
+        <button class="row notice" v-for="n in notifications?.items" :key="n.id" @click="open(n)">
+          <Avatar :user="n.actor" />
+          <div>
+            <b>{{ n.actor.name }}</b>
+            {{
+              n.reasons.includes('quote')
+                ? t('引用了你的内容')
+                : n.reasons.includes('reply')
+                  ? t('回复了你')
+                  : ''
+            }}{{
+              n.reasons.includes('mention')
+                ? n.reasons.length > 1
+                  ? t('并提到了你')
+                  : t('提到了你')
+                : ''
+            }}
+            <small>{{ n.excerpt || t('[图片]') }}</small>
+          </div>
+          <time>{{ time(n.created_at) }}</time>
+          <i v-if="!n.read_at" />
+        </button>
+        <Pager v-if="notifications" v-bind="notifications" @go="page = $event" />
+        <div v-if="notifications && !notifications.items.length" class="empty">
+          <Bell />
+          {{ t('暂无互动消息') }}
+        </div>
+      </div>
+    </section>
+    <Chat
+      v-else-if="selected"
+      :key="selected.id || selected.peer?.id"
+      :conversation="selected"
+      @refresh="loadConversations"
+      @preview="selected.last_message = $event"
+    />
+    <ContentSkeleton v-else-if="!mobile && loading.conversations" :count="4" compact />
+    <div class="empty" v-else>
+      <MessageCircleMore />
+      {{ t('选择一条会话开始聊天') }}
+    </div>
+  </section>
+</template>

@@ -1,0 +1,126 @@
+import type { Attachment } from '@dawnim/laravel-admin/media'
+export type { Attachment }
+
+export interface Profile {
+  id: number
+  unique_id?: string
+  name: string
+  username: string
+  avatar: string
+  moderator?: number
+  balance?: number
+  email?: string
+  muted_until?: number | null
+}
+export interface Announcement {
+  id: number
+  title: string
+  content: string
+  starts_at?: number
+  created_at: number
+}
+export interface Board {
+  id: number
+  name: string
+  description: string
+  icon: string
+}
+export interface Page<T> {
+  items: T[]
+  total: number
+  per_page: number
+  page: number
+}
+export const billReasons = {
+  topic: '发布长帖',
+  moment: '发布动态',
+  reply: '回复主题',
+  adjust: '管理员调整'
+}
+export interface Bill {
+  id: number
+  kind: keyof typeof billReasons
+  value: number
+  after: number
+  created_at: number
+}
+export type Bills = Page<Bill> & { balance: number }
+export interface Quote {
+  id: number
+  name: string
+  content: string
+}
+export interface Topic {
+  id: number
+  board_id: number
+  board_name: string
+  board_icon: string
+  region?: string
+  title?: string
+  page_title?: string
+  text: string
+  content?: string
+  author: Profile
+  image_ids: number[]
+  mentions: Record<string, Profile>
+  created_at: number
+  pinned_at?: number
+  locked_at?: number
+  view_count: number
+  reply_count: number
+  like_count: number
+  favorite_count: number
+  liked: boolean
+  favorited: boolean
+}
+export interface Reply {
+  id: number
+  inline_ids?: number[]
+  topic_id: number
+  topic_title: string
+  content: string
+  image_ids: number[]
+  author: Profile
+  created_at: number
+  deleted_at?: number
+  quote?: Quote
+  reply_to_id?: number
+  is_quote: boolean
+  mentions: Record<string, Profile>
+}
+export interface Message {
+  id: number
+  conversation_id: string
+  sender: Profile
+  request_id: string
+  content: string
+  attachments: Attachment[]
+  reply_to_id?: number
+  is_quote: boolean
+  quote?: Quote
+  created_at: number
+  hidden_at?: number
+  recalled_at?: number
+}
+export interface Conversation {
+  id: string
+  peer?: Profile
+  last_message?: Message
+  unread_count: number
+  last_read_id: number
+  first_unread_id: number
+  blocked: boolean
+}
+export type Layout = 'auto' | 'compact' | 'square'
+
+export interface History {
+  items: Message[]
+  has_more_before: boolean
+  has_more_after: boolean
+  mentions?: Record<string, Profile>
+}
+export interface Unread {
+  notifications: number
+  messages: number
+  lobby_enabled: boolean
+}

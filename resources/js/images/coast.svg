@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 440" preserveAspectRatio="none" fill="none">
+  <defs>
+    <linearGradient id="isle-water" x2="0" y2="1">
+      <stop stop-color="#a8e5df"/>
+      <stop offset="1" stop-color="#41b2a6"/>
+    </linearGradient>
+    <radialGradient id="isle-sun">
+      <stop stop-color="#ffdc8c" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#ffefa7" stop-opacity="0"/>
+    </radialGradient>
+    <path id="isle-pine" d="M0 0 -6 17 -3 16 -10 31 -6 30 -13 46 -8 44 -16 63 -2 60 -2 68 2 68 2 60 15 63 8 43 13 46 6 29 10 31 3 16 6 17Z"/>
+    <g id="isle-grove">
+      <use href="#isle-pine" transform="translate(-33 39) scale(.65)"/>
+      <use href="#isle-pine" transform="translate(-20 24) scale(.9)"/>
+      <use href="#isle-pine" transform="translate(0 0) scale(1.3)"/>
+      <use href="#isle-pine" transform="translate(19 17) scale(1)"/>
+      <use href="#isle-pine" transform="translate(35 41) scale(.7)"/>
+    </g>
+    <path id="isle-gull" d="M0 0Q13-1 19 8Q23-5 41-8Q23-2 20 13Q10 2 0 0Z"/>
+  </defs>
+  <circle cx="702" cy="195" r="185" fill="url(#isle-sun)"/>
+  <circle cx="702" cy="195" r="52" fill="#ffdb92"/>
+  <path fill="#b4dad1" d="M0 165 82 155 119 169 190 155 250 196 292 203 360 231 389 221 414 225 514 185 552 202 589 210 639 229 733 224 837 169 936 194 986 176 1140 227 1358 162 1410 181 1491 127 1600 105V266H0Z"/>
+  <path fill="#87c8c1" d="m0 32 57 22 51 48 57 14 51 46 55 13 114 54 203 12 65-5 89 3 148-38 145-30 260 48 122-49 82-10 57-54 49-13 45-43 50-22v243H0Z"/>
+  <path fill="#62afa9" d="M0 112 49 137 128 172 199 180 262 211 294 213 346 236 414 247 445 261H0ZM1600 77 1517 132 1450 147 1391 190 1345 191 1280 218 1065 246 925 250 889 260H1600Z"/>
+  <path fill="url(#isle-water)" d="M0 255H1600V440H0Z"/>
+  <path stroke="#ebfff7" stroke-width="3" opacity=".6" d="M245 255h625m-400 12h132m-330 16h126m-242 68h200m-77 13h113m-18-57h128m-55 17h30m367-51h224m199 5h195m-255 78h169m-366-25h134m-74 76h200m-800 18h200M84 311h170"/>
+  <path stroke="#ffefbd" stroke-width="4" stroke-linecap="round" d="M633 258h149m-128 7h72m7 0h10m-57 9h92m-147 9h92m-60 10h57m7 0h28m-66 9h45m-89 8h62m-28 12h46m-74 12h56m-13 14h19m-65 26h32"/>
+  <g fill="#438e89">
+    <path d="M0 150 30 168 74 174 131 211 178 218 208 237 238 245 254 259 317 271H0ZM1600 126 1552 138 1499 195 1422 215 1384 242 1311 259 1290 268H1600Z"/>
+    <use href="#isle-grove" transform="translate(1537 139) scale(.57)"/>
+    <use href="#isle-grove" transform="translate(1498 160) scale(.51)"/>
+    <use href="#isle-grove" transform="translate(1466 180) scale(.36)"/>
+  </g>
+  <g transform="translate(555 234)">
+    <path fill="#fffef5" d="M-3 0Q-8 37-42 69H-3ZM2 19V69H30Z"/>
+    <path fill="#d6efdf" d="M-3 0Q-8 37-42 69L-18 65Z"/>
+    <path fill="#176965" d="M-48 74H38L25 83H-36Z"/>
+    <path stroke="#fffde7" stroke-width="3" d="M-54 85h97m-74 7h39m-27 7h13"/>
+  </g>
+  <path fill="#297f78" d="M1600 180 1533 202 1497 224 1470 229 1427 267 1394 271 1373 280H1600ZM0 174 103 231 145 240 161 253 212 271 228 285 280 295H0Z"/>
+  <g transform="translate(146 191)">
+    <path d="M-8 8H8L13 73H-13Z" fill="#fffde4"/>
+    <path d="M0 8H8L13 73H0Z" fill="#c4ddd2"/>
+    <path fill="#df8051" d="M-9 20H9L10 35H-10Z"/>
+    <path d="M-13 7h26v5h-26zM-12-5 0-14 12-5Z" fill="#154e50"/>
+    <path d="M-7-5H7V7H-7Z" stroke="#185459" stroke-width="2" fill="#ffdc7d"/>
+    <path d="M0-13v-5M0 44v5m0 12v7" stroke="#154e50" stroke-width="3"/>
+  </g>
+  <g fill="#156860">
+    <use href="#isle-grove" transform="translate(44 147) scale(1.1)"/>
+    <use href="#isle-grove" transform="translate(91 196) scale(.76)"/>
+    <path d="M0 186 50 228 97 238 125 260 161 250 190 271 197 290 237 303 244 321H0Z"/>
+    <use href="#isle-grove" transform="translate(1569 178) scale(1.4)"/>
+    <use href="#isle-grove" transform="translate(1500 236) scale(.88)"/>
+    <path d="M1600 236 1549 261 1519 281 1472 293 1440 314 1362 335 1334 352H1600Z"/>
+  </g>
+  <g fill="#084a49">
+    <path d="M0 252 54 296 98 310 120 333 173 347 192 364 285 388 326 416 404 440H0ZM1600 292 1549 313 1522 346 1454 350 1416 378 1307 405 1279 440H1600Z"/>
+    <use href="#isle-grove" transform="translate(26 203) scale(1.55)"/>
+    <use href="#isle-grove" transform="translate(104 275) scale(.98)"/>
+    <use href="#isle-grove" transform="translate(1500 250) scale(1.4)"/>
+    <use href="#isle-grove" transform="translate(1589 154) scale(2.25)"/>
+    <use href="#isle-grove" transform="translate(1445 310) scale(.9)"/>
+  </g>
+  <g fill="#286c6a" transform="translate(76 -10)">
+    <use href="#isle-gull" transform="translate(618 102) rotate(4) scale(.74)"/>
+    <use href="#isle-gull" transform="translate(659 78) rotate(18) scale(.54)"/>
+    <use href="#isle-gull" transform="translate(667 114) rotate(13) scale(.36)"/>
+  </g>
+</svg>

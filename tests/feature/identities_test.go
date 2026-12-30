@@ -1,0 +1,80 @@
+package feature_test
+
+import (
+	"fmt"
+	"testing"
+	"time"
+
+	"go.laravel.com/db"
+	"go.laravel.com/hash"
+	"go.laravel.com/laraveltest"
+
+	"app/database/factories"
+	"app/models"
+	"app/tests"
+)
+
+func TestIdentityIsolation(t *testing.T) {
+	c := tests.New(t, laraveltest.Env(map[string]string{"ADMIN_PASSWORD": "testing-admin"}))
+	c.Seed("admin:defaults")
+	password, err := hash.Make(c.Context(), "testing-user")
+	if err != nil {
+		t.Fatal(err)
+	}
+	user := c.Create(factories.User, func(u *models.User) { u.Password = password })
+	api := c.PostJSON("/api/login", map[string]string{"email": user.Email, "password": "testing-user"}).AssertOK().JSON[map[string]any]()
+	adminLogin := c.PostJSON("/admin/login", map[string]string{"username": "admin", "password": "testing-admin"}).AssertOK().JSON[struct {
+		Data map[string]string `json:"data"`
+	}]()
+	client := c.WithToken(api["token"].(string))
+	client.GetJSON("/api/profile").AssertOK().AssertJSONPath("email", user.Email).AssertJSONMissingPath("password")
+	client.GetJSON("/admin/me").AssertStatus(401)
+	c.WithToken(adminLogin.Data["token"]).GetJSON("/api/profile").AssertStatus(401)
+	client.PostJSON("/api/logout", nil).AssertStatus(204)
+	client.GetJSON("/api/profile").AssertStatus(401)
+}
+
+func TestForumLoginByUsernameOrEmail(t *testing.T) {
+	c := tests.New(t)
+	_, id := forumUser(c, "linye")
+	for _, account := range []string{" LinYe ", "LINYE@Example.com"} {
+		body := map[string]string{"email": account, "password": "pass1234"}
+		session := c.PostJSON("/api/login", body).AssertOK().JSON[struct {
+			Token string `json:"token"`
+		}]()
+		c.WithToken(session.Token).GetJSON("/api/profile").AssertOK().AssertJSONPath("id", id)
+		body["password"] = "incorrect"
+		c.PostJSON("/api/login", body).AssertStatus(401)
+	}
+	c.PostJSON("/api/login", map[string]string{"email": " ", "password": "pass1234"}).AssertStatus(422)
+}
+
+func TestInactiveForumSession(t *testing.T) {
+	c := tests.New(t)
+	client, uid := forumUser(c, "alice")
+	ctx := c.Context()
+	sid, err := db.Table("user_tokens").WhereEq("user_id", uid).Value[int64](ctx, "id")
+	if err != nil {
+		t.Fatal(err)
+	}
+	channel, member := fmt.Sprintf("user.%d", uid), (models.User{ID: uid, SessionID: sid}).MemberID()
+	if !models.ValidSession(ctx, channel, member) {
+		t.Fatal("有效会话应可加入本人频道")
+	}
+	q := db.Table("users").WhereEq("id", uid)
+	if _, err = q.Update(ctx, db.Values{"status": 2}); err != nil {
+		t.Fatal(err)
+	}
+	client.GetJSON("/api/profile").AssertStatus(401)
+	if models.ValidSession(ctx, channel, member) {
+		t.Fatal("账号停用后会话应失效")
+	}
+	if _, err = q.Update(ctx, db.Values{"status": 1}); err != nil {
+		t.Fatal(err)
+	}
+	c.Travel(25 * time.Hour)
+	client.GetJSON("/api/profile").AssertStatus(401)
+	if models.ValidSession(c.Context(), channel, member) {
+		t.Fatal("过期会话不能加入频道")
+	}
+}

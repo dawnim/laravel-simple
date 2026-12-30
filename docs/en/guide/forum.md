@@ -1,0 +1,179 @@
+# TealIsle Community
+
+TealIsle Community is the forum included in Simple. Visitors can browse public topics. Members can publish, reply, save topics, and exchange direct messages. Sign in with your username or email address and your password. Forum accounts are separate from administrator accounts at `/admin/`.
+
+A fresh installation includes the **General discussion** board. Publish an article on the website and open the same link on a phone to check the layout, image previews, and reply notifications. The [mobile website, PWA, and native apps](./mobile.md) share the same Vue pages. The [WeChat Mini Program](./mobile.md#wechat) uses its own pages and connects to the same forum.
+
+See [where to change each client](./frontend.md#changes) for the files behind publishing, chat and profile settings.
+
+<img src="../../images/forum-desktop.webp" alt="TealIsle Community home page" width="2496" height="1442">
+
+## Choose a color palette {#appearance}
+
+Select **Island teal** (default), **Bay blue**, **Iris**, **Rose**, or **Amber**. The choice takes effect immediately and stays on the current device.
+
+- **Website, PWA and apps** — Sign in and open the avatar menu or **Settings → Accent color**. The theme button in the header cycles through system, light and dark modes.
+- **WeChat** — Open **Me** and tap the settings icon to choose a display mode and accent color.
+
+All clients read [palettes.ts](https://github.com/dawnim/laravel-simple/blob/main/resources/js/palettes.ts). To add a color, give it a stable `name`, a translated `label`, and a value for both `light` and `dark`.
+
+## Browse and publish topics {#publish}
+
+The feed opens on **Active**. Choose a board and a sort order. The website and apps keep this order when you switch boards in the feed. Pinned topics that match the current filters appear first.
+
+| Order | How topics are ranked |
+| --- | --- |
+| Active | Most recent reply first, using the publication date for topics without replies |
+| Latest | Most recently published first |
+| Popular | Topics published in the last seven days, ranked by reply count and then by likes |
+
+Choose **Publish** and select a board. Drafts stay on the current device. Both formats appear in the same feed.
+
+For short posts and replies, the toolbar sits below the text box. The submit button sits on the far right of the toolbar on the web, in the PWA and in the apps. In WeChat, look in the top right of the editor.
+
+On desktop, the emoji and [photo](./media.md#library) pickers open beside their buttons without moving the text box. On phones, either picker takes the place of the keyboard. Insert several emoji, then tap the keyboard icon to resume typing at the cursor.
+
+- **Posts** accept up to 512 characters and nine photos. A single image or a text-only update is enough. For short posts and replies, preview or remove selected images before tapping the submit button.
+- **Articles** combine text and inline images. Select **Write article**, enter a title of 1–200 characters, and write the body in Markdown. Paste an image or choose one from [My photos](./media.md). The feed extracts an excerpt and thumbnails. The article displays each image where you placed it.
+
+When a topic is created, the server looks up the region associated with the request IP and displays the region name when available.
+
+Opening an article or post counts as one view. Browsing the feed, previewing edits, paging through replies and signing in on the same page do not add views. The count also appears in **Community → Topics** in the admin panel.
+
+You can [announce new articles in a Telegram group](./telegram.md#articles). Each announcement includes the board, title and a link to the article.
+
+```mermaid
+flowchart TD
+    A["Choose a board"] --> B["Post · text or images"]
+    A --> C["Article · title and Markdown"]
+    B --> D["POST /api/bbs/topics"]
+    C --> D
+    D --> E{"Same author and request_id?"}
+    E -->|Retry| F["Return existing topic"]
+    E -->|New| G["Save topic, link files and award points"]
+    G --> H["Return new topic"]
+```
+
+### Publish from another client
+
+Send an authenticated `POST /api/bbs/topics` request with a member token. Both formats require a `board_id` and a `request_id`. The examples show two separate requests for the same board. Substitute your own board and attachment IDs.
+
+```json
+{
+  "board_id": 1,
+  "request_id": "trip-photo-001",
+  "text": "Low tide left small pools between the rocks.",
+  "image_ids": [88, 89]
+}
+```
+
+```json
+{
+  "board_id": 1,
+  "request_id": "trip-article-001",
+  "title": "Notes from the intertidal zone",
+  "content": "## After low tide\n\n![Tide pool](attachment:88)\n\nThe same pool at different times of day."
+}
+```
+
+For an article, supply only `title` and `content` as content fields. Sending `text` or a nonempty `image_ids` array with an article will fail validation. Generate a new request ID for each submission. Reuse it for retries so the server can recognize the original submission and avoid awarding points twice.
+
+The [topic handler](https://github.com/dawnim/laravel-simple/blob/main/handlers/topics/write.go) stores both formats in `bbs_topics`. Only articles have a separate body in `bbs_posts`. Edit an existing topic with `PATCH /api/bbs/topics/{id}`.
+
+`GET /api/bbs/topics/{id}` counts the visit and returns the updated `view_count`. Add `?preview=1` when editing. If the page already includes the server-rendered article, call `POST /api/bbs/topics/{id}/views` once instead to record the view and get the count, like and bookmark state.
+
+## Replies, quotes, and mentions {#notifications}
+
+Type `@` in a topic or reply and choose a member from the suggestions. Each submission can mention up to ten people. When one reply both quotes and mentions the same person, they receive a single notification.
+
+To verify delivery, use two accounts.
+
+1. As the author, publish an article that mentions another member.
+2. As the other member, open **Messages → Notifications → Mentions**. Follow the link, quote the article, and mention the author in your reply.
+3. As the author, open the notification. It should take you to the reply identified by the `#r-{id}` fragment.
+
+```mermaid
+sequenceDiagram
+    participant A as Author
+    participant S as Forum
+    participant B as Recipient
+    A->>S: Publish a mention
+    S->>S: Save content and notification in one transaction
+    S-->>A: Confirm publication
+    alt Recipient online
+        S-->>B: Signal inbox update over WebSocket
+    else Recipient offline
+        B->>S: Sign in again or reconnect
+    end
+    B->>S: Fetch unread count and open notification
+    S-->>B: Return content visible to the recipient
+```
+
+The [notification handler](https://github.com/dawnim/laravel-simple/blob/main/actions/notifications.go) groups reasons by recipient. The [realtime client](https://github.com/dawnim/laravel-simple/blob/main/resources/js/live.ts) refreshes unread counts and messages after reconnecting. Native apps can also receive [push notifications](./mobile.md#push).
+
+## Public chat and direct messages {#chat}
+
+Open **Messages → Public chat** to join a discussion. To send a direct message, visit a member’s profile and choose **Message**. The inbox also contains **Notifications** and [Announcements](./announcements.md).
+
+| Conversation | Text limit | Attachments and actions |
+| --- | --- | --- |
+| Public chat | 1,000 characters per message | Up to nine attachments, replies, quotes, and mentions. Each account can send one message per second |
+| Direct message | 2,000 characters per message | Up to nine attachments, replies, quotes, and an option to block the other member |
+
+The chat toolbar stays above the input. On phones, switch between emoji, photos and files, then tap the keyboard icon to resume typing at the cursor. You can recall your own messages within two minutes.
+
+- **Photos and files** — Tap the image icon or paperclip to [browse recent photos or files](./media.md#library). **Selecting an item sends it immediately.** Your draft stays in the input.
+- **Desktop** — Press Enter to send and Shift + Enter to insert a line break. When choosing an input method candidate or an @mention, Enter confirms that selection first.
+- **Mobile, PWA, apps and WeChat** — Use the keyboard’s send key. For emoji-only messages, a send icon appears in the lower-right corner of the input. Line breaks in the Mini Program depend on WeChat and the keyboard.
+
+### Catching up after a disconnect {#history}
+
+A [WebSocket event](./realtime.md#channels) carries a message ID. The client fetches the content with the reader’s credentials. To catch up from a known message, request `GET /api/bbs/conversations/{code}/messages?after_id=120`. Each page holds up to 30 messages.
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant S as Server
+    Note over C,S: 35 new messages while offline
+    C->>S: GET messages?after_id=120
+    S-->>C: 30 messages, more available
+    C->>S: GET messages?after_id=150
+    S-->>C: Last 5 messages
+    C->>C: Merge by ID
+    C->>S: PUT read after viewing
+```
+
+The example uses consecutive IDs for clarity. Always use the last ID returned by the API and check `has_more_after`. Use `before_id` for older messages and `around_id` for a quoted message. The [shared merge function](https://github.com/dawnim/laravel-simple/blob/main/resources/js/api/messages.ts) replaces an existing row when its recall status changes. Retrying the same send reuses `request_id`. Editing the draft creates a new request.
+
+## Moderation and points {#moderation}
+
+Administrators use the **Community** section of the admin panel, subject to their [role permissions](./server.md). Forum moderators use their own member accounts on the public site.
+
+| Admin page | Effect in the forum |
+| --- | --- |
+| Topics | Pinning changes the order. Moving changes the board. A locked topic remains readable but accepts no new replies, and ordinary authors cannot edit it |
+| Replies | Hidden replies disappear from public view |
+| Community users | Edit profiles, mute members, adjust points, view the ledger, or grant moderator access. Muted accounts cannot publish, reply, or send messages |
+| Public chat | Disabling public chat leaves direct messages available |
+
+Moderators can edit or delete other members’ topics and replies and ban accounts. When editing someone else’s content, a moderator may keep or remove existing images. They cannot open the author’s library or add new images. Moderator status grants no admin panel access.
+
+Publishing an article earns five points, a post earns two, and a reply earns one. Edits earn no additional points. Members can review **Settings → Points history**. The server locks the member record, updates the balance, and writes to `bills` in the same transaction. Each entry satisfies `before + value = after`. A debit cannot leave a negative balance.
+
+## Check the initial HTML and SEO {#seo}
+
+[Opening a topic](./frontend.md#first-paint) compares the requests on a direct visit and a client-side navigation.
+
+Open a public article directly at `/t/{id}` and choose **View Page Source**. Find a sentence from the article inside `<article>`, then check the title and the `rel="canonical"` link. The Elements panel shows the page after scripts have run and cannot establish what the server sent.
+
+The [Go handler](https://github.com/dawnim/laravel-simple/blob/main/handlers/forum/forum.go) reads the topic and replies. The [web template](https://github.com/dawnim/laravel-simple/blob/main/resources/views/forum.html) renders the HTML before Vue takes over. Search results use `noindex, follow`. Messages, settings, and the composer use `noindex, nofollow`. See [shared links and app navigation](./sharing.md) to check how the same URL opens in a browser and an installed app.
+
+On a public topic, check for `DiscussionForumPosting` in the HTML and the publication date in `article:published_time`. If the topic has a photo, the first image supplies its link preview. Turn JavaScript off and reload to check that the feed, photos, and public replies are still readable. The [WeChat sharing path](./sharing.md) leaves the public URL unchanged.
+
+## Add an interface language {#languages}
+
+The language menu changes interface labels. Names, drafts, posts, and messages keep their original text. On the website, Go reads the `bbs_locale` cookie for the initial response. The app saves the choice locally under `bbs.locale`.
+
+For Japanese, create `lang/ja_JP.json` using `en_US.json` as a model. Use the Chinese interface strings as keys and preserve placeholders such as `{name}` and `:n`. The frontend discovers the file as `ja-JP`. Recompile Go, rebuild the website, and sync the app. Check the language after switching, reloading, and restarting. The Markdown editor currently has Chinese and English toolbar labels and uses English for other languages.
+
+The Mini Program reads `lang/en_US.json` directly. To support another language there, add its dictionary to `mini/src/forum.ts` and a language option to `mini/src/pages/settings.vue`. Rebuild with `npm run wechat:build`.
