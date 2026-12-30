@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"fmt"
+	"image/png"
 	"strings"
 	"testing"
 
@@ -27,13 +28,34 @@ func TestForumDownload(t *testing.T) {
 	c.Get("/download?ref=qr&board_id=3&page=2").AssertOK().AssertSeeHTML(links).
 		AssertTitle("App · 青屿社区").AssertLink("canonical", "http://example.com/download").
 		AssertMeta("description", "记录生活里的小事，和有趣的人聊聊。").AssertMetaMissing("robots").
+		AssertSeeHTML("<h1>把青屿装进口袋</h1>").AssertSeeHTML(`src="/download/qr"`).AssertSeeHTML(`class="phones"`).
 		AssertSeeHTML(`href="https://apps.apple.com/app/id1234"`).AssertSeeHTML(`href="/releases/forum.apk"`).
 		AssertDontSeeHTML(`id="forum-data"`)
 
-	qr := c.Get("/download/qr.png?url=https://other.example").AssertOK().AssertHeader("Content-Type", "image/png")
-	want, err := qrcode.Encode("https://forum.example.com/download", qrcode.Medium, 320)
-	if err != nil || qr.Body != string(want) {
-		t.Fatalf("QR code does not match the configured download page (%v)", err)
+	qr := c.Get("/download/qr?url=https://other.example").AssertOK().AssertHeader("Content-Type", "image/png")
+	img, err := png.Decode(strings.NewReader(qr.Body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	code, err := qrcode.New("https://forum.example.com/download", qrcode.Highest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bits := code.Bitmap()
+	size, mid := img.Bounds().Dx()/len(bits), len(bits)/2
+	branded := false
+	for y, row := range bits {
+		for x, black := range row {
+			r, g, b, _ := img.At(x*size+size/2, y*size+size/2).RGBA()
+			if x >= mid-3 && x <= mid+3 && y >= mid-3 && y <= mid+3 {
+				branded = branded || r != g || g != b
+			} else if (r == 0) != black {
+				t.Fatalf("unexpected QR module at (%d, %d)", x, y)
+			}
+		}
+	}
+	if !branded {
+		t.Fatal("missing island icon")
 	}
 }
 

@@ -1,5 +1,6 @@
 import { START_LOCATION } from 'vue-router'
 import { router, start } from './router'
+import './styles/download.css'
 
 // 只在网站注册，安装包无需携带下载页和预览图。
 if (matchMedia('(display-mode: standalone)').matches) {

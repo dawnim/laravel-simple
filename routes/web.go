@@ -12,7 +12,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 	site := route.Middleware(web.MiddlewareFunc(forum.Localize))
 	site.Get("/", forum.Index)
 	site.Get("/download", forum.Download)
-	route.Get("/download/qr.png", forum.DownloadQR)
+	route.Get("/download/qr", forum.DownloadQR)
 	site.Get("/u/{user}", forum.Index)
 	site.Get("/t/{id}", forum.Show)
 	site.Get("/announcements/{id}", forum.ShowAnnouncement)

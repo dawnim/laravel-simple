@@ -1,7 +1,10 @@
 package forum
 
 import (
+	"image"
+	"image/png"
 	"io"
+	"os"
 	"strings"
 
 	"github.com/skip2/go-qrcode"
@@ -9,6 +12,7 @@ import (
 	"go.laravel.com/head"
 	"go.laravel.com/lang"
 	"go.laravel.com/web"
+	"golang.org/x/image/draw"
 )
 
 func Download(r *web.Request) *web.Response {
@@ -21,12 +25,30 @@ func Download(r *web.Request) *web.Response {
 }
 
 func DownloadQR(r *web.Request) *web.Response {
-	link := strings.TrimRight(config.From(r).App.URL, "/") + "/download"
-	code, err := qrcode.New(link, qrcode.Medium)
+	app := config.From(r).App
+	code, err := qrcode.New(strings.TrimRight(app.URL, "/")+"/download", qrcode.Highest)
 	if err != nil {
 		return web.Fail(err)
 	}
 	return web.Stream(func(w io.Writer) error {
-		return code.Write(320, w)
-	}).WithHeader("Content-Type", "image/png")
+		const module = 12
+		file, err := os.Open(app.PublicPath("pwa", "icon-192.png"))
+		if err != nil {
+			return code.Write(-module, w)
+		}
+		defer file.Close()
+		icon, err := png.Decode(file)
+		if err != nil {
+			return code.Write(-module, w)
+		}
+
+		// 中心只占 7×7 个码点，图标四周留半格白边。
+		qr := code.Image(-module)
+		img := image.NewRGBA(qr.Bounds())
+		draw.Draw(img, img.Bounds(), qr, image.Point{}, draw.Src)
+		box := img.Bounds().Inset((img.Bounds().Dx() - 7*module) / 2)
+		draw.Draw(img, box, image.White, image.Point{}, draw.Src)
+		draw.BiLinear.Scale(img, box.Inset(module/2), icon, icon.Bounds(), draw.Over, nil)
+		return png.Encode(w, img)
+	}).WithHeader("Content-Type", "image/png").WithHeader("Cache-Control", "private, max-age=3600")
 }

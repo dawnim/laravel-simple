@@ -33,24 +33,20 @@
             <img src="/pwa/island.svg" width="34" height="34" alt="">{{__ "青屿"}}
           </a>
           {{with .Topic}}<a href="/?board_id={{.BoardID}}">{{$.Title}}</a>{{end}}
-          {{if not .Download}}<a class="push app-download" href="/download">App</a>{{end}}
+          {{if .Download}}
+          <div class="row download-bar">
+            <i></i><i></i><i></i><span class="search"></span>
+            <a class="push back-feed" href="/">{{__ "返回广场"}}</a>
+            <span class="round"></span><span class="round"></span><span class="round"></span>
+          </div>
+          {{else}}<a class="push app-download" href="/download">App</a>{{end}}
         </div>
       </header>
+      {{if .Download}}
+      {{template "forum.download" .}}
+      {{else}}
       <main class="shell source{{if .Topics}} columns{{end}}">
         <div class="stack{{if not .Topics}} reading{{end}}">
-          {{if .Download}}
-          <article class="panel story stack app-download">
-            <h1>{{.Title}}</h1>
-            <p>{{__ "记录生活里的小事，和有趣的人聊聊。"}}</p>
-            <div class="row">
-              {{with shared "downloads"}}
-              {{with .IOS}}<a class="primary" href="{{.}}">iOS</a>{{end}}
-              {{with .Android}}<a class="primary" href="{{.}}">Android</a>{{end}}
-              {{end}}
-              <a class="subtle" href="/">{{__ "返回广场"}}</a>
-            </div>
-          </article>
-          {{else}}
           {{with .Announcement}}
           <article class="panel story detail">
             <div class="story-body">
@@ -124,7 +120,6 @@
             {{with .Pages.NextPageURL}}<a rel="next" href="{{.}}">{{__ "下一页"}}</a>{{end}}
           </nav>
           {{end}}
-          {{end}}
         </div>
         {{if .Topics}}
         <aside class="stack">
@@ -140,6 +135,7 @@
           for (const grid of document.querySelectorAll('.source .image-gallery')) grid.classList.replace('compact', 'square')
         }
       </script>
+      {{end}}
       {{else}}
       <div class="forum-start" role="status" aria-label="{{__ "正在加载…"}}">
         <img src="/pwa/island.svg" width="64" height="64" alt="">
@@ -150,6 +146,44 @@
     {{if and . (not .Download)}}<script type="application/json" id="forum-data">{{.}}</script>{{end}}
   </body>
 </html>
+
+{{define "forum.download"}}
+<main class="download app-download">
+  <img class="coast" src="{{viteAsset "resources/js/images/coast.svg"}}" alt="">
+  <div class="shell hero">
+    <div class="intro-copy">
+      <div class="wordmark">
+        <img src="/pwa/island.svg" width="60" height="60" alt="">
+        <div>{{__ "青屿社区"}}<span>TEALISLE</span></div>
+      </div>
+      <h1>{{__ "把青屿装进口袋"}}</h1>
+      <p>{{__ "记录生活里的小事，和有趣的人聊聊。"}}</p>
+      <div class="choices">
+        <div class="qr">
+          <img src="/download/qr" width="116" height="116" loading="lazy" alt="">
+          <span>{{__ "手机扫码打开"}}</span>
+        </div>
+        {{$links := shared "downloads"}}
+        {{range list (dict "name" "iPhone" "url" (and $links $links.IOS)) (dict "name" "Android" "url" (and $links $links.Android))}}
+        <a class="platform" {{with .url}}href="{{.}}"{{end}}>
+          <i></i><span>{{.name}}<small>{{if .url}}{{__ "前往下载"}}{{else}}{{__ "安装指南"}}{{end}}</small></span>
+        </a>
+        {{end}}
+      </div>
+    </div>
+    <div class="phones" aria-hidden="true">
+      {{range list "app-story" "app-feed"}}
+      <div class="phone">
+        <div class="screen">
+          <div class="status">9:41</div>
+          <img src="{{viteAsset (printf "resources/js/images/%s.webp" .)}}" width="780" height="1632" alt="">
+        </div>
+      </div>
+      {{end}}
+    </div>
+  </div>
+</main>
+{{end}}
 
 {{define "forum.byline"}}
 <header class="row byline">
