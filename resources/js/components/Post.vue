@@ -36,6 +36,7 @@
   import Body from './Body.vue'
   import Avatar from './Avatar.vue'
   import BoardIcon from './BoardIcon.vue'
+  import PageBar from './PageBar.vue'
   const props = defineProps<{ topic: Topic; detail?: boolean; syncing?: boolean }>()
   defineEmits<{ reply: [quote: boolean] }>()
   const router = useRouter()
@@ -76,14 +77,27 @@
   }
 </script>
 <template>
-  <article class="story" :class="{ detail, illustrated: photos.length && !detail }">
+  <PageBar v-if="mobile && detail" :fallback="'/?board_id=' + topic.board_id">
+    <RouterLink :to="{ path: '/', query: { board_id: topic.board_id } }">
+      {{ boardName(topic.board_name) }}
+    </RouterLink>
+    <template #menu>
+      <button @click="copy"> <Share2 />{{ t(device.app ? '分享' : '复制链接') }} </button>
+      <div id="topic-tools" />
+    </template>
+  </PageBar>
+  <article class="story" :class="{ detail, panel: detail, illustrated: photos.length && !detail }">
     <header class="row">
       <div class="row byline">
         <RouterLink :to="'/u/' + topic.author.id" class="row author">
           <Avatar :user="topic.author" />
           <span class="author-name">{{ topic.author.name }}</span>
         </RouterLink>
-        <RouterLink class="badge" :to="{ path: '/', query: { board_id: topic.board_id } }">
+        <RouterLink
+          v-if="!detail || !mobile"
+          class="badge"
+          :to="{ path: '/', query: { board_id: topic.board_id } }"
+        >
           <BoardIcon :icon="topic.board_icon" />
           <span>{{ boardName(topic.board_name) }}</span>
         </RouterLink>
@@ -92,29 +106,42 @@
         <Pin v-if="topic.pinned_at" class="accent" role="img" :aria-label="t('置顶')" />
         <Lock v-if="topic.locked_at" role="img" :aria-label="t('已锁定')" />
       </div>
-      <div v-if="detail && (moderator || topic.author.id === viewer?.id)" class="push post-tools">
-        <RouterLink
-          v-if="moderator || !topic.locked_at"
-          class="round"
-          :title="t('编辑')"
-          :aria-label="t('编辑')"
-          :to="'/compose?edit=' + topic.id"
-        >
-          <SquarePen />
-        </RouterLink>
-        <button class="round" :title="t('删除')" :aria-label="t('删除')" @click="remove">
-          <Trash2 class="danger" />
-        </button>
-        <button
-          v-if="moderator && !topic.author.moderator && topic.author.id !== viewer?.id"
-          class="round"
-          :title="t('封禁用户')"
-          :aria-label="t('封禁用户')"
-          @click="ban(topic.author)"
-        >
-          <Ban class="danger" />
-        </button>
-      </div>
+      <Teleport
+        v-if="detail && (moderator || topic.author.id === viewer?.id)"
+        :key="mobile ? 'menu' : 'inline'"
+        defer
+        to="#topic-tools"
+        :disabled="!mobile"
+      >
+        <div class="push post-tools">
+          <RouterLink
+            v-if="moderator || !topic.locked_at"
+            :class="{ round: !mobile }"
+            :title="t('编辑')"
+            :aria-label="t('编辑')"
+            :to="'/compose?edit=' + topic.id"
+          >
+            <SquarePen /><template v-if="mobile">{{ t('编辑') }}</template>
+          </RouterLink>
+          <button
+            :class="{ round: !mobile }"
+            :title="t('删除')"
+            :aria-label="t('删除')"
+            @click="remove"
+          >
+            <Trash2 class="danger" /><template v-if="mobile">{{ t('删除') }}</template>
+          </button>
+          <button
+            v-if="moderator && !topic.author.moderator && topic.author.id !== viewer?.id"
+            :class="{ round: !mobile }"
+            :title="t('封禁用户')"
+            :aria-label="t('封禁用户')"
+            @click="ban(topic.author)"
+          >
+            <Ban class="danger" /><template v-if="mobile">{{ t('封禁用户') }}</template>
+          </button>
+        </div>
+      </Teleport>
     </header>
     <div class="story-body">
       <RouterLink
@@ -172,7 +199,7 @@
         </button>
       </template>
       <template #views><Eye role="img" :aria-label="t('阅读量')" /></template>
-      <template #share>
+      <template v-if="!detail || !mobile" #share>
         <button
           :title="t(device.app ? '分享' : '复制链接')"
           :aria-label="t(device.app ? '分享' : '复制链接')"

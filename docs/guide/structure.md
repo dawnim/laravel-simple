@@ -24,7 +24,7 @@ flowchart TD
 | 修改后台页面与权限 | `admin/src/views/` 和 `routes/admin.go` |
 | 调整聊天工具栏 | 网站和 App 修改 `resources/js/components/Composer.vue`，微信小程序修改 `mini/src/components/EditorInput.vue` |
 | 调整各端共用的帖子操作栏 | `resources/js/components/TopicActions.vue` 和 `resources/js/api/community.ts` |
-| 添加主题色 | `resources/js/palettes.ts` 和[界面翻译](./forum.md#languages) |
+| 添加主题色 | `resources/js/palettes.json` 和[界面翻译](./forum.md#languages) |
 | 调整公开帖子在网页源代码中的内容 | `handlers/forum/` 和 `resources/views/forum.html` |
 | 调整拍照或系统分享功能 | `mobile/main.ts` 和相应的[原生工程](./mobile.md#native) |
 
@@ -75,7 +75,7 @@ laravel-simple/
 │   │   ├── live.ts          # 网站、PWA 与 App 的实时订阅
 │   │   ├── api/             # 社区接口、消息合并与提交请求号
 │   │   ├── types.ts         # 各端共用的数据类型
-│   │   ├── palettes.ts      # 各端共用的明暗主题色
+│   │   ├── palettes.json    # 各端共用的明暗主题色
 │   │   ├── pages/           # 网站、PWA 与 App 的页面
 │   │   ├── components/      # 帖子卡片、操作栏、编辑器
 │   │   ├── composables/     # 附件与 Markdown 处理

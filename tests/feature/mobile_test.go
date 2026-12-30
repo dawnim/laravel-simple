@@ -29,10 +29,12 @@ func TestMobileSessions(t *testing.T) {
 	c := tests.New(t).FreezeSecond()
 	push := httpclienttest.New(c)
 	web, aliceID := forumUser(c, "alice")
+	web.GetJSON(webPushAPI).AssertOK().AssertJSONPath("public_key", "")
+	web.PutJSON(webPushAPI, nil).AssertStatus(503)
 	body := map[string]string{"name": "Bob", "username": "bobby", "email": "bobby@example.com", "password": "pass1234", "platform": "bad"}
 	c.PostJSON("/api/register", body).AssertStatus(422)
 	body["platform"] = "ios"
-	bob := c.WithToken(c.PostJSON("/api/register", body).AssertOK().AssertJSONPath("expires_at", c.Now().Add(30*24*time.Hour).Unix()).JSON[struct {
+	bob := c.WithToken(c.PostJSON("/api/register", body).AssertOK().AssertJSONPath("expires_at", c.Now().Add(90*24*time.Hour).Unix()).JSON[struct {
 		Token string `json:"token"`
 	}]().Token)
 	body["platform"] = "bad"
@@ -44,7 +46,9 @@ func TestMobileSessions(t *testing.T) {
 	bob.PostJSON("/api/devices", device).AssertStatus(204)
 	ios := mobileLogin(c, "alice", "ios")
 	android := mobileLogin(c, "alice", "android")
+	pwa := mobileLogin(c, "alice", "pwa")
 	android.PostJSON("/api/devices", device).AssertStatus(403)
+	pwa.PostJSON("/api/devices", device).AssertStatus(403)
 	ios.PostJSON("/api/devices", device).AssertStatus(204)
 	c.AssertDatabaseHas("user_tokens", db.Values{"user_id": aliceID, "push_token": "ios1"})
 	ios.PostJSON("/api/devices", map[string]string{"platform": "ios", "token": "ios2"}).AssertStatus(204)
@@ -55,12 +59,16 @@ func TestMobileSessions(t *testing.T) {
 	c.AssertDatabaseMissing("user_tokens", db.Values{"push_token": "ios2"})
 	ios.GetJSON("/api/profile").AssertStatus(401)
 	web.GetJSON("/api/profile").AssertOK()
-	c.Travel(24 * 24 * time.Hour)
+	c.Travel(24 * time.Hour)
 	web.GetJSON("/api/profile").AssertStatus(401)
+	pwa.GetJSON("/api/profile").AssertOK()
+	c.AssertDatabaseHas("user_tokens", db.Values{"platform": "pwa", "expires_at": c.Now().Add(90 * 24 * time.Hour).Unix()})
+	c.Travel(83 * 24 * time.Hour)
 	android.GetJSON("/api/profile").AssertOK()
-	c.AssertDatabaseHas("user_tokens", db.Values{"platform": "android", "expires_at": c.Now().Add(30 * 24 * time.Hour).Unix()})
+	c.AssertDatabaseHas("user_tokens", db.Values{"platform": "android", "expires_at": c.Now().Add(90 * 24 * time.Hour).Unix()})
 	c.Travel(7 * 24 * time.Hour)
 	bob.GetJSON("/api/profile").AssertStatus(401)
+	pwa.GetJSON("/api/profile").AssertStatus(401)
 	android.GetJSON("/api/profile").AssertOK()
 }
 
@@ -109,11 +117,26 @@ func TestMobilePush(t *testing.T) {
 		t.Fatal(err)
 	}
 	push.AssertSentCount(1)
+	noticeID := func(kind string, sourceID int64) int64 {
+		t.Helper()
+		id, err := db.Table("bbs_notifications").WhereEq("user_id", bobID).WhereEq("source_type", kind).WhereEq("source_id", sourceID).Value[int64](c.Context(), "id")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
 	lobby := alice.PostJSON(conversations+"/lobby/messages", map[string]string{"request_id": "lobby", "content": "@bobby @alice private"}).AssertOK().JSON[actions.ChatMessage]()
-	check(fmt.Sprintf("/messages/lobby#m-%d", lobby.ID))
+	check(fmt.Sprintf("/messages/lobby?notice=%d#m-%d", noticeID("message", lobby.ID), lobby.ID))
 	topic := alice.PostJSON(feed, map[string]any{"board_id": 1, "request_id": "first", "text": "private @bobby @alice"}).AssertOK().JSON[models.Topic]()
-	check(fmt.Sprintf("/t/%d", topic.ID))
+	check(fmt.Sprintf("/t/%d?notice=%d", topic.ID, noticeID("topic", topic.ID)))
 	reply := alice.PostJSON(fmt.Sprintf("%s/%d/replies", feed, topic.ID), map[string]string{"content": "private @bobby @bobby", "request_id": "first"}).AssertOK().JSON[*models.Reply]()
-	check(fmt.Sprintf("/t/%d#r-%d", topic.ID, reply.ID))
+	check(fmt.Sprintf("/t/%d?notice=%d#r-%d", topic.ID, noticeID("reply", reply.ID), reply.ID))
 	push.AssertSentCount(4)
+	bob.PatchJSON("/api/bbs/me", db.Values{"lobby_mute": 0, "lobby_mention_mute": 1}).AssertOK()
+	c.Travel(2 * time.Second)
+	plain := alice.PostJSON(conversations+"/lobby/messages", map[string]string{"request_id": "plain", "content": "hello"}).AssertOK().JSON[actions.ChatMessage]()
+	check(fmt.Sprintf("/messages/lobby#m-%d", plain.ID))
+	c.Travel(2 * time.Second)
+	alice.PostJSON(conversations+"/lobby/messages", map[string]string{"request_id": "quiet", "content": "hello @bobby"}).AssertOK()
+	push.AssertSentCount(5)
 }

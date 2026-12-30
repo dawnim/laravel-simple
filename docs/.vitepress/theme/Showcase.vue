@@ -3,6 +3,7 @@
   import { useData, withBase } from 'vitepress'
   import desktop from '../../images/forum-desktop.webp'
   import mobile from '../../images/forum-mobile.webp'
+  import chat from '../../images/forum-chat.webp'
   import layouts from '../../images/forum-layouts.webp'
   import dashboard from '../../images/admin-dashboard.webp'
   import topics from '../../images/admin-topics.webp'
@@ -23,7 +24,8 @@
       images: [
         { src: desktop, width: 2496, height: 1442, zh: '电脑端', en: 'Desktop' },
         { src: mobile, width: 2732, height: 1806, zh: '手机端', en: 'Mobile' },
-        { src: layouts, width: 2590, height: 1836, zh: '朋友圈动态展示', en: 'Photo feed' }
+        { src: chat, width: 2732, height: 1806, zh: '聊天广场', en: 'Chat plaza', short: { zh: '聊天', en: 'Chat' } },
+        { src: layouts, width: 2590, height: 1836, zh: '朋友圈动态展示', en: 'Photo feed', short: { zh: '动态', en: 'Feed' } }
       ]
     },
     {

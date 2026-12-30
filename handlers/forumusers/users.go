@@ -49,9 +49,11 @@ func Profile(ctx context.Context, id string) (models.Profile, error) {
 }
 
 type Input struct {
-	Name     *string                       `json:"name"`
-	Avatar   validation.Sometimes[*string] `json:"avatar"`
-	AvatarID int64                         `json:"avatar_id"`
+	LobbyMute        *int64                        `json:"lobby_mute"`
+	LobbyMentionMute *int64                        `json:"lobby_mention_mute"`
+	Name             *string                       `json:"name"`
+	Avatar           validation.Sometimes[*string] `json:"avatar"`
+	AvatarID         int64                         `json:"avatar_id"`
 }
 
 func Update(r *web.Request) *web.Response {
@@ -65,6 +67,15 @@ func Update(r *web.Request) *web.Response {
 		user, err = model.Query[models.User]().LockForUpdate().Find(ctx, models.CurrentUser(r).ID)
 		if err != nil {
 			return err
+		}
+		if f.LobbyMute != nil {
+			user.LobbyMute = *f.LobbyMute
+		}
+		if f.LobbyMentionMute != nil {
+			user.LobbyMentionMute = *f.LobbyMentionMute
+		}
+		if user.LobbyMute < 0 || user.LobbyMute > 1 || user.LobbyMentionMute < 0 || user.LobbyMentionMute > 1 {
+			return web.Errorf(422, "无效的提醒设置")
 		}
 		if f.Name != nil {
 			user.Name = strings.TrimSpace(*f.Name)

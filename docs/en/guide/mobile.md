@@ -6,14 +6,16 @@ pageClass: mobile-guide
 
 The mobile website, progressive web app (PWA) and Capacitor apps share Vue pages in `resources/js/pages/`. The WeChat Mini Program uses Taro pages in `mini/src/pages/`. All clients share accounts and data. See [client entry points](./frontend.md#clients) to locate the code for each platform.
 
-<img src="../../images/forum-mobile.webp" alt="Mobile website with bottom navigation, long-form topic and photo grid" width="2732" height="1806">
+<img src="../../images/forum-mobile.webp" alt="Community feed, illustrated article and replies to a short post" width="2732" height="1806">
+
+<img src="../../images/forum-chat.webp" alt="Chat Plaza, Chat Plaza settings and personal settings" width="2732" height="1806">
 
 - **[Mobile website](#web)**　Deploy the Go service and website assets. Readers can open a shared link without installing anything.
 - **[PWA](#web)**　Serve the site over HTTPS so readers can add it to their home screen. The PWA updates with the website.
 - **[iOS and Android apps](#run-app)**　Build a package for each platform to use native features such as the camera and system share sheet. Changes to bundled pages or plugins require a new app build.
 - **[WeChat Mini Program](#wechat)**　Use Taro 4 and Vue 3 to build the pages in `mini/`. The Mini Program shares the community API, data types, and [color palettes](./forum.md#appearance) with the website and apps.
 
-[Download page](#download) · [Command reference](#build) · [Run on a simulator](#simulator) · [Build an APK](#debug-apk) · [Export an IPA](#ipa)
+[Push notifications](#push) · [Download page](#download) · [Command reference](#build) · [Run on a simulator](#simulator) · [Build an APK](#debug-apk) · [Export an IPA](#ipa)
 
 ## Website and PWA {#web}
 
@@ -22,6 +24,18 @@ The mobile website, progressive web app (PWA) and Capacitor apps share Vue pages
 3. Launch the site from the home screen and check its icon, name, and opening page. After the first online visit, disconnect and reload a forum page. You should see the offline notice. Reconnect and reload to resume reading.
 
 `public/pwa/manifest.json` defines the name, icons, and start URL. The production website registers `/sw.js` through `resources/js/main.ts`. The service worker caches only the offline page and an icon. It keeps posts, messages, credentials, and API responses out of that cache. Reading previous posts and sending new messages both require a connection.
+
+### Session lifetime {#session}
+
+The [sign-in and registration endpoints](https://github.com/dawnim/laravel-simple/blob/main/handlers/apitokens/apitokens.go) issue tokens based on the client’s `platform`. To start a long-lived PWA session, open the installed site from its icon and sign in there. Installing the PWA leaves an existing browser token’s expiry unchanged.
+
+| Sign-in context | `platform` | Lifetime |
+| --- | --- | --- |
+| Regular browser tab or WeChat Mini Program | Omitted | 24 hours, then sign in again |
+| Standalone PWA launched from the Home Screen or desktop | `pwa` | 90 days, renewable with use |
+| iOS or Android app | `ios` or `android` | 90 days, renewable with use |
+
+Once 24 hours have passed since a long-lived token was issued or renewed, the next authenticated request extends its expiry to 90 days from that request. Signing out revokes the current session and its push binding.
 
 ### Configure the app download page {#download}
 
@@ -175,10 +189,10 @@ REVERB_APP_ALLOWED_ORIGINS=tealisle.com,capacitor://localhost,https://localhost
 
 | Feature | What to expect |
 | --- | --- |
-| Sign-in | Website, PWA and Mini Program tokens last 24 hours. The app sends `ios` or `android` as `platform` at sign-in or registration and stores tokens securely per site. An authenticated request in the last seven days of a 30-day session renews it for 30 days |
+| Sign-in | The app keeps a separate token for each site in secure device storage. Restart the app to verify it restores a [valid session](#session) |
 | Photos | The app converts [Camera](../capacitor/apis-camera.md) results to `File` objects for the [forum upload flow](./media.md#upload). Members can choose photos from the device or reuse images from their forum library |
 | Sharing and saving | [Share](../capacitor/apis-share.md) shares public website URLs. For files, the app writes to the [Filesystem](../capacitor/apis-filesystem.md) cache before opening the share sheet |
-| Navigation | [App](../capacitor/apis-app.md) handles app links and the Android back button. Back first dismisses a dialog or input panel, then exits the full-screen editor. Otherwise it goes back one page or returns home if there is no history. At the root it minimizes the app |
+| Navigation | [App](../capacitor/apis-app.md) handles app links and the Android back button. Back dismisses open dialogs, input panels, the full-screen editor or menus before following page navigation. On the home page with no history, it minimizes the app |
 | Keyboard | Type a multiline [chat message](./forum.md#chat) and check that the emoji panel leaves the text visible and the keyboard sends the message once. After changing [keyboard behavior](../capacitor/apis-keyboard.md), check landscape mode and the bottom safe area |
 
 ### Change the app ID and domain {#app-links}
@@ -197,16 +211,53 @@ curl -i https://tealisle.com/.well-known/apple-app-site-association
 curl -i https://tealisle.com/.well-known/assetlinks.json
 ```
 
-### Enable push notifications {#push}
+## Push notifications {#push}
 
-WebSocket delivers updates while the app is active. Background notifications also require device permission, platform credentials, and a push gateway.
+[WebSocket](./realtime.md) delivers live updates. Browsers and PWAs use Web Push. Native apps receive notifications through GoRush and either APNs or FCM. You can enable the two delivery paths independently. The WeChat Mini Program receives live updates in the foreground and refreshes unread counts when it resumes.
+
+### Enable Web Push for the website and PWA {#web-push}
+
+Serve the [production website](#web) over HTTPS and verify that the browser registered `/sw.js`. For the first deployment, generate a VAPID key pair in a trusted terminal with the [web-push CLI](https://github.com/web-push-libs/web-push#command-line).
+
+```sh
+npx web-push generate-vapid-keys --json
+```
+
+Copy the two values into the **server’s** `.env` and supply a contact email for the site operator. Reuse the same keys across deployments, application nodes and queue workers. Keep the private key on the server.
+
+```dotenv
+WEB_PUSH_PUBLIC_KEY=replace_with_publicKey
+WEB_PUSH_PRIVATE_KEY=replace_with_privateKey
+WEB_PUSH_SUBJECT=mailto:ops@example.com
+```
+
+1. Restart the Go service and [queue workers](./queue.md). The server checks that the keys match. If any setting is missing or the keys do not match, Settings shows “Notifications are not enabled on this site.”
+2. Sign in with a supported browser, open **Settings → Allow notifications**, and grant permission. On [iPhone and iPad](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/), use iOS or iPadOS 16.4 or later. Add the site to the Home Screen and launch it from the icon first.
+3. Put the page in the background. From a second account on another device, send a direct message. Select the notification and check that the right conversation opens. Turn off **Allow notifications** to unsubscribe this browser.
+
+For troubleshooting, inspect `GET /api/web-push` in the browser’s network panel. It returns the public key and the current session’s subscription endpoint. The client uses `PUT` to bind the subscription and `DELETE` to remove it. The [delivery job](https://github.com/dawnim/laravel-simple/blob/main/jobs/send_web_push.go) clears expired subscriptions when the push service returns `404` or `410`.
+
+### Enable push for iOS and Android apps {#native-push}
 
 1. In Xcode, add Push Notifications under App → Signing & Capabilities. Configure signing and APNs. For Android, register the same package name in Firebase and put `google-services.json` in `mobile/android/app/`. See [Push Notifications](../capacitor/apis-push-notifications.md).
-2. Configure APNs and FCM in [GoRush](https://github.com/appleboy/gorush). Enforce HTTPS and Bearer authentication at the gateway or proxy. Set `GORUSH_URL=https://push.example.com/api/push` and `GORUSH_TOKEN` in the server’s `.env`. Restart the server and [queue workers](./queue.md). Leaving either value empty disables delivery.
+2. Configure APNs and FCM in [GoRush](https://github.com/appleboy/gorush). Enforce HTTPS and Bearer authentication at the gateway or proxy. Set `GORUSH_URL=https://push.example.com/api/push` and `GORUSH_TOKEN` in the server’s `.env`. Restart the server and [queue workers](./queue.md). Leaving either value empty disables native push.
 3. Set `VITE_PUSH_ENABLED=true` in the mobile configuration. Rebuild and install the app. After sign-in and notification permission, the client binds the platform and device token to the current session via `POST /api/devices`. Signing out revokes that session.
-4. Put the app in the background and send a direct message from another account. Tap the generic alert to open the conversation. The payload carries a destination path. The signed-in client retrieves the message text.
+4. Put the app in the background and send a direct message from another account. Tap the notification and check that the right conversation opens.
 
-The [push job](https://github.com/dawnim/laravel-simple/blob/main/jobs/send_push.go) checks visibility and unread status again before delivery. Reading the message on another device first can suppress the alert. Ordinary public chat messages do not trigger a push to every member.
+### Which messages trigger alerts? {#delivery}
+
+The [push job](https://github.com/dawnim/laravel-simple/blob/main/jobs/send_push.go) checks active sessions, content visibility and [Chat Plaza preferences](./forum.md#lobby) at delivery time. It skips direct messages and interaction notifications already read on another device. Alerts show a generic message. The signed-in client fetches the content when the recipient opens the alert.
+
+```mermaid
+flowchart TD
+    A["New message or interaction"] --> B["Worker checks recipients and preferences"]
+    B --> C{"Eligible subscription or device?"}
+    C -->|None| D["Stop"]
+    C -->|Website or PWA| E["Web Push → Service worker"]
+    C -->|Native app| F["GoRush → APNs or FCM"]
+    E --> G["Open the conversation or topic from the alert"]
+    F --> G
+```
 
 ## Build and troubleshoot {#release}
 
@@ -283,7 +334,7 @@ Restore the [production endpoints](#production) and verify the app ID. Set Versi
 | The app opens but the feed fails to load | Open the site on the device. Check HTTPS, API cross-origin settings, and the WebView origin |
 | The website changed but the app still shows old pages | Check that `mobile/dist/` was rebuilt and synced and that the new build is installed |
 | Messages arrive late | Check the Reverb public key, allowed origins, and WebSocket proxy. The client refreshes unread counts on reconnection |
-| Chat works but push does not | Check notification permission, device binding, unread status, the queue, GoRush logs, and provider responses |
+| Chat works but push does not | Check permission, session expiry, unread status and the queue. Inspect the [Web Push subscription](#web-push) in a browser or [GoRush logs and provider responses](#native-push) for a native app |
 | Swift packages or Gradle dependencies are missing | Install dependencies in `mobile/` and sync. See the [iOS](../capacitor/ios-troubleshooting.md) or [Android](../capacitor/android-troubleshooting.md) troubleshooting guide |
 
 ## WeChat Mini Program {#wechat}

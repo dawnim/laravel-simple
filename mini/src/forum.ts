@@ -3,7 +3,7 @@ import { bytesToHex } from '@noble/hashes/utils.js'
 import { computed, reactive, ref, watch } from 'vue'
 import Taro, { useDidShow, useDidHide } from '@tarojs/taro'
 import english from '../../lang/en_US.json'
-import { palettes } from '../../resources/js/palettes'
+import palettes from '../../resources/js/palettes.json'
 import { community } from '../../resources/js/api/community'
 import type { Attachment, Profile } from '../../resources/js/types'
 
@@ -29,13 +29,14 @@ export function t(key: string, values?: Record<string, string | number>) {
     : label
 }
 
-export function usePage(title: string) {
+export function usePage(title: string | (() => string)) {
   let active = false
+  const label = computed(() => (typeof title === 'string' ? t(title) : title()))
   function update() {
     if (!active) return
     const dark = theme.value === 'dark'
     const backgroundColor = dark ? '#111a1b' : '#f4f7f7'
-    Taro.setNavigationBarTitle({ title: t(title) })
+    Taro.setNavigationBarTitle({ title: label.value })
     Taro.setNavigationBarColor({ frontColor: dark ? '#ffffff' : '#000000', backgroundColor })
     Taro.setBackgroundColor({ backgroundColor })
   }
@@ -46,7 +47,7 @@ export function usePage(title: string) {
   useDidHide(() => {
     active = false
   })
-  watch([theme, locale], update)
+  watch([theme, label], update)
 }
 
 export function time(sec: number) {

@@ -29,7 +29,7 @@ sequenceDiagram
 3. Open the other account's profile and send a direct message. Its unread count should change immediately. Open the conversation and verify the message. Repeat with the mobile app and [WeChat Mini Program](./mobile.md#wechat) in the foreground.
 4. Send another message from the website while the Mini Program is in the background. Return to the Mini Program and check that it reconnects, subscribes to the personal channel and refreshes the unread count.
 
-[Mobile push notifications](./mobile.md#push) use a separate delivery path for iOS and Android.
+Queue workers deliver [push notifications](./mobile.md#push) separately through Web Push for the website and PWA, or GoRush for native apps. WeChat receives live updates in the foreground.
 
 ## Gateway addresses {#gateway}
 
@@ -61,12 +61,14 @@ Community clients request signatures with `POST /api/broadcasting/auth`. The adm
 | --- | --- | --- |
 | `admin.{id}` | The matching administrator | Admin chat, notifications and export status |
 | `user.{id}` | The matching forum user | Direct messages, interactions and read receipts |
-| `bbs.community` | Signed-in forum users | Board, topic and lobby availability changes |
-| `bbs.lobby` | Signed-in users while the lobby is open | Public chat updates |
+| `bbs.community` | Signed-in forum users | Board, topic and Chat Plaza availability changes |
+| `bbs.lobby` | Signed-in users while Chat Plaza is open | Chat Plaza updates |
 
-The website, PWA and native apps subscribe through [Laravel Echo](https://github.com/dawnim/laravel-simple/blob/main/resources/js/live.ts). The Mini Program connects with [Taro.connectSocket](https://github.com/dawnim/laravel-simple/blob/main/mini/src/realtime.ts). In network traces, look for the personal channel with its `presence-` prefix, such as `presence-user.42`. Once subscribed, the client joins `private-bbs.community`. It joins `private-bbs.lobby` when the user enters an open lobby.
+The website, PWA and native apps subscribe through [Laravel Echo](https://github.com/dawnim/laravel-simple/blob/main/resources/js/live.ts). The Mini Program connects with [Taro.connectSocket](https://github.com/dawnim/laravel-simple/blob/main/mini/src/realtime.ts). In network traces, look for the personal channel with its `presence-` prefix, such as `presence-user.42`. Once subscribed, the client joins `private-bbs.community`. It joins `private-bbs.lobby` when the user enters Chat Plaza while it is open.
 
 The [channel routes](https://github.com/dawnim/laravel-simple/blob/main/routes/channels.go) check the account and sign the subscription. The [application bootstrap](https://github.com/dawnim/laravel-simple/blob/main/bootstrap/app.go) uses `a.UserSession` to validate forum sessions and `a.PrivateChannel` to restrict which private channels a personal connection can join. Update both authorization points when adding a private channel.
+
+[Chat Plaza’s online list](./forum.md#lobby) uses personal channels. `GET /api/bbs/lobby/online?page=1` looks up channels with the `presence-user.` prefix and returns a count and up to 30 profiles per page. A single gateway queries Reverb directly. With multiple gateways, Redis merges the sets of connected accounts. Multiple tabs count once, and admin accounts use separate channels.
 
 ### Change a board icon
 

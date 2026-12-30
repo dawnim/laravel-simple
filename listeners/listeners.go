@@ -23,10 +23,10 @@ var All = []laravel.Listener{
 	}),
 	laravel.Listen(func(ctx context.Context, e model.Created[models.Message]) error {
 		m := e.Model
-		if m.ConversationCode == "lobby" || !services.From(ctx).PushEnabled() {
+		if !services.From(ctx).PushEnabled() {
 			return nil
 		}
-		_, err := queue.Dispatch(ctx, jobs.SendPush{MessageID: m.ID})
+		_, err := queue.Dispatch(ctx, jobs.SendPush{MessageID: m.ID, Lobby: m.ConversationCode == "lobby"})
 		return err
 	}),
 }

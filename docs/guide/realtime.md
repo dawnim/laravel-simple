@@ -29,7 +29,7 @@ sequenceDiagram
 3. 从一个账号打开对方主页并发送私信。另一个账号的未读数应随即变化，打开会话核对内容。在 App 和[微信小程序](./mobile.md#wechat)前台重复测试。
 4. 将小程序切到后台，从网站再发一条私信。切回小程序，确认重新建立连接、订阅个人频道并更新未读数。
 
-离线设备的系统通知由 [App 推送](./mobile.md#push)单独处理，仅适用于 iOS 和 Android。
+[系统通知](./mobile.md#push)由队列独立投递。网站和 PWA 使用 Web Push，原生 App 使用 GoRush。微信小程序在前台接收实时消息。
 
 ## 网关地址与连接来源 {#gateway}
 
@@ -61,12 +61,14 @@ REVERB_APP_ALLOWED_ORIGINS=tealisle.com,capacitor://localhost,https://localhost
 | --- | --- | --- |
 | `admin.{id}` | 当前管理员本人 | 后台聊天、通知、导出状态 |
 | `user.{id}` | 当前论坛用户本人 | 私信、互动通知、已读状态 |
-| `bbs.community` | 已登录的论坛用户 | 版块、主题和聊天室开关变更 |
-| `bbs.lobby` | 已登录且聊天室开放 | 公共聊天变更 |
+| `bbs.community` | 已登录的论坛用户 | 版块、主题和聊天广场开关变更 |
+| `bbs.lobby` | 已登录且聊天广场开放 | 广场消息变更 |
 
-网站、PWA 和 App 用 [Laravel Echo](https://github.com/dawnim/laravel-simple/blob/main/resources/js/live.ts) 订阅。微信小程序用 [Taro.connectSocket](https://github.com/dawnim/laravel-simple/blob/main/mini/src/realtime.ts) 直接连接网关。查看网络请求时，个人频道名带 `presence-` 前缀，如 `presence-user.42`。订阅成功后再加入 `private-bbs.community`，进入已开放的聊天室时才加入 `private-bbs.lobby`。
+网站、PWA 和 App 用 [Laravel Echo](https://github.com/dawnim/laravel-simple/blob/main/resources/js/live.ts) 订阅。微信小程序用 [Taro.connectSocket](https://github.com/dawnim/laravel-simple/blob/main/mini/src/realtime.ts) 直接连接网关。查看网络请求时，个人频道名带 `presence-` 前缀，如 `presence-user.42`。订阅成功后再加入 `private-bbs.community`，进入已开放的聊天广场时才加入 `private-bbs.lobby`。
 
 [频道路由](https://github.com/dawnim/laravel-simple/blob/main/routes/channels.go)校验账号并返回订阅签名。[应用入口](https://github.com/dawnim/laravel-simple/blob/main/bootstrap/app.go)通过 `a.UserSession` 校验论坛会话，通过 `a.PrivateChannel` 限定个人连接可以加入的私有频道。新增私有频道时，同步更新这两处规则。
+
+[聊天广场的在线名单](./forum.md#lobby)来自个人频道。`GET /api/bbs/lobby/online?page=1` 按 `presence-user.` 前缀查询，返回总人数和每页最多 30 人的资料。单网关直接查询 Reverb，多网关从 Redis 合并各节点的在线账号。同一用户打开多个页面只计一次，后台账号使用独立频道。
 
 ### 版块图标更新示例
 

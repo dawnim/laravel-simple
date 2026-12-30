@@ -18,7 +18,7 @@ import (
 	"app/models"
 )
 
-const appLifetime = 30 * 24 * time.Hour
+const appLifetime = 90 * 24 * time.Hour
 
 type Login struct {
 	Account  string `json:"email"` // 已发布的客户端使用 email 传递登录账号。
@@ -30,7 +30,7 @@ func (f *Login) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Account, rule.Required, rule.Max(255)),
 		rule.Field(&f.Password, rule.Required),
-		rule.Field(&f.Platform, rule.In("ios", "android")))
+		rule.Field(&f.Platform, rule.In("ios", "android", "pwa")))
 }
 
 func Store(r *web.Request) *web.Response {
@@ -84,7 +84,8 @@ func User(r *web.Request) (*models.User, error) {
 	if err != nil {
 		return nil, err
 	}
-	if now := date.Now(r); session.Platform != "" && session.ExpiresAt <= now.Add(7*24*time.Hour).Unix() {
+	// 安装版按天续期，普通网页仍在登录后 24 小时过期。
+	if now := date.Now(r); session.Platform != "" && session.ExpiresAt <= now.Add(appLifetime-24*time.Hour).Unix() {
 		_, err = db.Table("user_tokens").WhereEq("id", session.TokenID).WhereEq("expires_at", session.ExpiresAt).
 			Update(r, db.Values{"expires_at": now.Add(appLifetime).Unix()})
 		if err != nil {
@@ -111,20 +112,27 @@ func BindDevice(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	if strings.HasPrefix(strings.ToLower(f.Token), "web:") {
+		return web.Abortf(422, "设备推送令牌无效")
+	}
+	return bind(r, f.Platform, f.Token, nil)
+}
+
+func bind(r *web.Request, platform, token string, subscription any) *web.Response {
 	id := models.CurrentUser(r).SessionID
-	err = db.Transaction(r, func(ctx context.Context) error {
+	err := db.Transaction(r, func(ctx context.Context) error {
 		current := db.Table("user_tokens").WhereEq("id", id)
-		platform, err := current.LockForUpdate().Value[string](ctx, "platform")
+		session, err := current.LockForUpdate().Value[string](ctx, "platform")
 		if err != nil {
 			return err
 		}
-		if platform != f.Platform {
+		if session != platform && !(session == "" && platform == "pwa") {
 			return web.Errorf(403, "设备平台与登录会话不一致")
 		}
-		if _, err := db.Table("user_tokens").WhereEq("push_token", f.Token).WhereNe("id", id).Update(ctx, db.Values{"push_token": nil}); err != nil {
+		if _, err := db.Table("user_tokens").WhereEq("push_token", token).WhereNe("id", id).Update(ctx, db.Values{"push_token": nil, "web_push": nil}); err != nil {
 			return err
 		}
-		_, err = current.Update(ctx, db.Values{"push_token": f.Token})
+		_, err = current.Update(ctx, db.Values{"push_token": token, "web_push": subscription})
 		return err
 	})
 	if err != nil {

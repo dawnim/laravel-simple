@@ -4885,7 +4885,8 @@
         "COMMENT ON COLUMN \"user_tokens\".\"sha256\" IS '令牌摘要'",
         "COMMENT ON COLUMN \"user_tokens\".\"expires_at\" IS '过期时间'",
         "COMMENT ON COLUMN \"user_tokens\".\"platform\" IS '移动平台'",
-        "COMMENT ON COLUMN \"user_tokens\".\"push_token\" IS '设备推送令牌'"
+        "COMMENT ON COLUMN \"user_tokens\".\"push_token\" IS '设备推送令牌或 Web Push 地址摘要'",
+        "COMMENT ON COLUMN \"user_tokens\".\"web_push\" IS 'Web Push 订阅'"
       ],
       "constraints": {
         "user_tokens_pkey": "CONSTRAINT \"user_tokens_pkey\" PRIMARY KEY (id)",
@@ -4939,7 +4940,15 @@
           "Nullable": true,
           "Default": null,
           "AutoIncrement": false,
-          "Comment": "设备推送令牌"
+          "Comment": "设备推送令牌或 Web Push 地址摘要"
+        },
+        {
+          "Name": "web_push",
+          "Type": "json",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "Web Push 订阅"
         }
       ],
       "indexes": [
@@ -4984,7 +4993,7 @@
           "Primary": false
         }
       ],
-      "create": "CREATE TABLE \"user_tokens\" (\"id\" bigserial NOT NULL, \"user_id\" bigint NOT NULL, \"sha256\" character varying(64) NOT NULL, \"expires_at\" bigint NOT NULL, \"platform\" character varying(7) NOT NULL DEFAULT ''::character varying, \"push_token\" character varying(512), CONSTRAINT \"user_tokens_pkey\" PRIMARY KEY (id), CONSTRAINT \"user_tokens_push_token_unique\" UNIQUE (push_token))",
+      "create": "CREATE TABLE \"user_tokens\" (\"id\" bigserial NOT NULL, \"user_id\" bigint NOT NULL, \"sha256\" character varying(64) NOT NULL, \"expires_at\" bigint NOT NULL, \"platform\" character varying(7) NOT NULL DEFAULT ''::character varying, \"push_token\" character varying(512), \"web_push\" json, CONSTRAINT \"user_tokens_pkey\" PRIMARY KEY (id), CONSTRAINT \"user_tokens_push_token_unique\" UNIQUE (push_token))",
       "index_sql": {
         "user_tokens_expires_at_index": "CREATE INDEX user_tokens_expires_at_index ON public.user_tokens USING btree (expires_at)",
         "user_tokens_sha256_index": "CREATE INDEX user_tokens_sha256_index ON public.user_tokens USING btree (sha256)",
@@ -5002,6 +5011,8 @@
         "COMMENT ON COLUMN \"users\".\"balance\" IS '可用积分'",
         "COMMENT ON COLUMN \"users\".\"moderator\" IS '社区管理员'",
         "COMMENT ON COLUMN \"users\".\"muted_until\" IS '禁言截止时间'",
+        "COMMENT ON COLUMN \"users\".\"lobby_mute\" IS '聊天广场普通消息免打扰'",
+        "COMMENT ON COLUMN \"users\".\"lobby_mention_mute\" IS '聊天广场提及、回复和引用免打扰'",
         "COMMENT ON COLUMN \"users\".\"name\" IS '姓名'",
         "COMMENT ON COLUMN \"users\".\"email\" IS '登录邮箱'",
         "COMMENT ON COLUMN \"users\".\"email_verified_at\" IS '邮箱验证时间'",
@@ -5087,6 +5098,22 @@
           "Comment": "禁言截止时间"
         },
         {
+          "Name": "lobby_mute",
+          "Type": "smallint",
+          "Nullable": false,
+          "Default": "'1'::smallint",
+          "AutoIncrement": false,
+          "Comment": "聊天广场普通消息免打扰"
+        },
+        {
+          "Name": "lobby_mention_mute",
+          "Type": "smallint",
+          "Nullable": false,
+          "Default": "'0'::smallint",
+          "AutoIncrement": false,
+          "Comment": "聊天广场提及、回复和引用免打扰"
+        },
+        {
           "Name": "name",
           "Type": "character varying(255)",
           "Nullable": false,
@@ -5169,7 +5196,7 @@
           "Primary": false
         }
       ],
-      "create": "CREATE TABLE \"users\" (\"id\" bigserial NOT NULL, \"unique_id\" character varying(32) NOT NULL DEFAULT ''::character varying, \"username\" character varying(30) NOT NULL DEFAULT ''::character varying, \"avatar\" character varying(1024) NOT NULL DEFAULT ''::character varying, \"avatar_id\" bigint NOT NULL DEFAULT '0'::bigint, \"status\" smallint NOT NULL DEFAULT '1'::smallint, \"balance\" bigint NOT NULL DEFAULT '0'::bigint, \"moderator\" smallint NOT NULL DEFAULT '0'::smallint, \"muted_until\" bigint, \"name\" character varying(255) NOT NULL, \"email\" character varying(255) NOT NULL, \"email_verified_at\" bigint, \"password\" character varying(255) NOT NULL, \"created_at\" bigint NOT NULL, \"updated_at\" bigint NOT NULL, CONSTRAINT \"users_pkey\" PRIMARY KEY (id))",
+      "create": "CREATE TABLE \"users\" (\"id\" bigserial NOT NULL, \"unique_id\" character varying(32) NOT NULL DEFAULT ''::character varying, \"username\" character varying(30) NOT NULL DEFAULT ''::character varying, \"avatar\" character varying(1024) NOT NULL DEFAULT ''::character varying, \"avatar_id\" bigint NOT NULL DEFAULT '0'::bigint, \"status\" smallint NOT NULL DEFAULT '1'::smallint, \"balance\" bigint NOT NULL DEFAULT '0'::bigint, \"moderator\" smallint NOT NULL DEFAULT '0'::smallint, \"muted_until\" bigint, \"lobby_mute\" smallint NOT NULL DEFAULT '1'::smallint, \"lobby_mention_mute\" smallint NOT NULL DEFAULT '0'::smallint, \"name\" character varying(255) NOT NULL, \"email\" character varying(255) NOT NULL, \"email_verified_at\" bigint, \"password\" character varying(255) NOT NULL, \"created_at\" bigint NOT NULL, \"updated_at\" bigint NOT NULL, CONSTRAINT \"users_pkey\" PRIMARY KEY (id))",
       "index_sql": {
         "users_email_index": "CREATE INDEX users_email_index ON public.users USING btree (email)",
         "users_unique_id_index": "CREATE INDEX users_unique_id_index ON public.users USING btree (unique_id)",
@@ -5177,5 +5204,5 @@
       }
     }
   },
-  "checksum": "515282cfb22132b5b0a98066125e5f4ad9752cb0457bb6b5c542583f20a08cdd"
+  "checksum": "5899afa3365be04721b6c0ae97ca20aa494ccfb41ed9f9d9ac0cde2795a8c0ba"
 }

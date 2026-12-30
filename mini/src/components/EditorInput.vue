@@ -1,5 +1,5 @@
 <script setup lang="ts">
-  import { computed, ref, watch } from 'vue'
+  import { computed, onBeforeUnmount, ref, watch } from 'vue'
   import Taro from '@tarojs/taro'
   import type { Attachment } from '../../../resources/js/types'
   import { t } from '../forum'
@@ -8,7 +8,7 @@
 
   const props = defineProps<{
     chat?: boolean
-    reply?: boolean
+    reply?: 'keyboard' | 'emoji'
     placeholder: string
     maxlength: number
     emojiSend?: boolean
@@ -28,8 +28,8 @@
     '🫠 🙈 🤝 🙏 👍 👏 👋 💪 ✌️ 👌 🤞 🫶 ❤️ 💛 💚 💙 ✨ 🎉 🌷 🌊 🏝️ 🌅 🌙 ☀️ ☕ 🍰 🎁 🎵 📷 💡 🔥 🚀'
   ).split(' ')
   type Panel = 'emoji' | 'images' | 'files'
-  const panel = ref<Panel | ''>('')
-  const focused = ref(false)
+  const panel = ref<Panel | ''>(props.reply === 'emoji' ? 'emoji' : '')
+  const focused = ref(props.reply === 'keyboard')
   const height = ref(0)
   let cursor = -1
   let panelHeight = Math.min(280, Math.round(Taro.getWindowInfo().windowHeight * 0.38))
@@ -58,7 +58,13 @@
     value.value = next
     cursor = at + part.length
   }
-  defineExpose({ insert, close: () => (panel.value = '') })
+  function close() {
+    panel.value = ''
+    focused.value = false
+    if (height.value) Taro.hideKeyboard()
+  }
+  onBeforeUnmount(close)
+  defineExpose({ insert, close })
 </script>
 
 <template>

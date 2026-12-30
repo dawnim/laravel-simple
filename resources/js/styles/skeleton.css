@@ -1,0 +1,117 @@
+.loading-bar {
+  flex: 1;
+  gap: inherit;
+}
+.loading-bar i {
+  width: 52px;
+  height: 14px;
+  border-radius: 7px;
+  background: var(--line);
+}
+.loading-bar .round {
+  background: var(--line);
+}
+@media (max-width: 720px), (pointer: coarse) and (max-height: 520px) {
+  .loading-bar i {
+    display: none;
+  }
+  .loading-bar .app-download {
+    order: 1;
+    font-size: 13px;
+    color: var(--accent);
+  }
+}
+.bottom-nav.skeleton i {
+  margin: auto;
+  width: 23px;
+  height: 23px;
+  border-radius: 8px;
+}
+.load-retry {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  animation: reveal-retry 0s 12s backwards;
+}
+@keyframes reveal-retry {
+  from {
+    visibility: hidden;
+  }
+}
+.skeleton :where(i:not(.avatar)),
+.source .actions i {
+  display: block;
+  height: 12px;
+  width: 28%;
+  border-radius: 5px;
+  background: var(--line);
+}
+.skeleton .avatar {
+  background: var(--line);
+  border-radius: 50%;
+}
+.skeleton .story header {
+  align-items: center;
+}
+.skeleton .preview {
+  padding: 14px 16px;
+}
+.skeleton .preview i:last-child {
+  width: 55%;
+}
+.story-body .skeleton i,
+.skeleton .story-body i {
+  width: 94%;
+  margin-block: 8px;
+}
+.skeleton .story-body i + i {
+  width: 68%;
+  margin-top: 12px;
+}
+.skeleton .preview:nth-child(even) i:last-child,
+.skeleton .story:nth-child(even) .story-body i:last-child {
+  width: 42%;
+}
+.skeleton .actions i,
+.source .actions i {
+  width: 38px;
+  height: 10px;
+}
+.skeleton .field,
+.skeleton .draft-placeholder {
+  width: 100%;
+  height: 42px;
+  background: var(--bg);
+  border-radius: 12px;
+}
+.profile.skeleton > .avatar + i {
+  margin-block: 21px;
+}
+.respond .draft-placeholder {
+  margin-top: 16px;
+  height: 184px;
+}
+.write.skeleton > i:not(.draft-placeholder) {
+  height: 32px;
+}
+.write.skeleton > i:last-child {
+  margin-left: auto;
+  width: 88px;
+}
+.write .draft-placeholder {
+  height: 180px;
+}
+.write.article .draft-placeholder {
+  height: calc(clamp(320px, 52dvh, 720px) + 120px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton i {
+    animation: breathe 1s ease-in-out 180ms infinite alternate;
+  }
+  @keyframes breathe {
+    to {
+      opacity: 0.42;
+    }
+  }
+}

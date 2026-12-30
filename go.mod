@@ -5,7 +5,8 @@ go 1.27.0
 ignore ./node_modules
 
 require (
-	github.com/dawnim/laravel-go-server v1.0.0
+	github.com/SherClockHolmes/webpush-go v1.4.0
+	github.com/dawnim/laravel-go-server v1.0.1
 	github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e
 	github.com/yuin/goldmark v1.8.8
 	go.laravel.com v0.7.0
@@ -27,6 +28,7 @@ require (
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/go-ole/go-ole v1.2.6 // indirect
 	github.com/go-sql-driver/mysql v1.10.1 // indirect
+	github.com/golang-jwt/jwt/v5 v5.3.1 // indirect
 	github.com/google/go-cmp v0.7.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/gorilla/css v1.0.1 // indirect

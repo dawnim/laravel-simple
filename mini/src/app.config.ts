@@ -6,6 +6,7 @@ export default defineAppConfig({
     'pages/publish',
     'pages/messages',
     'pages/chat',
+    'pages/lobby',
     'pages/profile',
     'pages/account',
     'pages/settings',

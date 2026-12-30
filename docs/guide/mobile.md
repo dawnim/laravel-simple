@@ -6,14 +6,16 @@ pageClass: mobile-guide
 
 手机网站、PWA 和 Capacitor App 共用 `resources/js/pages/` 下的 Vue 页面。微信小程序使用 `mini/src/pages/` 下的 Taro 页面。各端共用社区账号和数据。修改功能时，可先查阅[各端入口](./frontend.md#clients)。
 
-<img src="../images/forum-mobile.webp" alt="手机端首页与底部导航、图文长帖和九宫格动态" width="2732" height="1806">
+<img src="../images/forum-mobile.webp" alt="社区首页、图文长帖与动态评论" width="2732" height="1806">
+
+<img src="../images/forum-chat.webp" alt="聊天广场、广场设置和个人设置" width="2732" height="1806">
 
 - **[手机网站](#web)**　部署 Go 服务和网站资源，读者打开链接即可浏览和发帖。
 - **[PWA](#web)**　网站启用 HTTPS 后，读者可将社区添加到主屏幕。PWA 随网站更新。
 - **[iOS 和 Android App](#run-app)**　分别构建安装包，可调用相机、系统分享和推送。更新内置页面或插件后，需要重新打包分发。
 - **[微信小程序](#wechat)**　Taro 4 和 Vue 3 编译 `mini/` 下的小程序页面。小程序与网站、App 共用社区接口、数据类型和[主题色](./forum.md#appearance)。
 
-[下载页](#download) · [开发命令速查](#build) · [模拟器运行](#simulator) · [打包 APK](#debug-apk) · [导出 IPA](#ipa)
+[系统通知](#push) · [下载页](#download) · [开发命令速查](#build) · [模拟器运行](#simulator) · [打包 APK](#debug-apk) · [导出 IPA](#ipa)
 
 ## 网站和 PWA {#web}
 
@@ -22,6 +24,18 @@ pageClass: mobile-guide
 3. 从主屏幕打开社区，确认图标、名称和启动页。首次联网访问后，断网刷新一个论坛页面，应看到离线提示。恢复网络后刷新即可继续阅读。
 
 `public/pwa/manifest.json` 定义名称、图标和启动地址。生产版网站通过 `resources/js/main.ts` 注册 `/sw.js`。它只缓存离线页和图标，帖子、消息、登录信息和 API 响应均不写入这份缓存。离线时无法浏览旧帖子或发送新内容。
+
+### 登录有效期 {#session}
+
+[登录和注册接口](https://github.com/dawnim/laravel-simple/blob/main/handlers/apitokens/apitokens.go)根据客户端提交的 `platform` 签发令牌。添加到主屏幕后，从图标打开独立窗口并登录，才能获得 PWA 的长期会话。已有网页令牌的有效期不变。
+
+| 登录入口 | `platform` | 有效期 |
+| --- | --- | --- |
+| 普通浏览器标签页、微信小程序 | 不传 | 24 小时，到期重新登录 |
+| 从主屏幕或桌面独立启动的 PWA | `pwa` | 90 天，活跃时续期 |
+| iOS、Android App | `ios`、`android` | 90 天，活跃时续期 |
+
+长期会话签发或续期满 24 小时后，下一次通过认证的请求会将到期时间延至请求后的第 90 天。退出登录会撤销当前会话及其推送绑定。
 
 ### 配置 App 下载页 {#download}
 
@@ -175,10 +189,10 @@ REVERB_APP_ALLOWED_ORIGINS=tealisle.com,capacitor://localhost,https://localhost
 
 | 场景 | 行为及验证方法 |
 | --- | --- |
-| 登录 | 网页、PWA 和微信小程序的令牌有效期为 24 小时。App 登录或注册时提交 `platform`（`ios` 或 `android`），按站点安全保存令牌。有效期为 30 天，最后 7 天内有通过认证的请求时续至 30 天 |
+| 登录 | App 按站点将令牌保存在设备安全存储中。重新启动 App，验证能恢复[有效会话](#session) |
 | 拍照与选图 | [Camera](../capacitor/apis-camera.md) 返回的图片转为 `File`，沿用[论坛上传流程](./media.md#upload)。从设备选图或从个人图库复用旧图，均可发布 |
 | 分享与保存 | [Share](../capacitor/apis-share.md) 分享公开网页地址。保存文件时先写入 [Filesystem](../capacitor/apis-filesystem.md) 缓存，再打开系统分享面板 |
-| 返回 | [App](../capacitor/apis-app.md) 处理应用链接和 Android 返回键。优先关闭弹窗或输入面板，再退出编辑器全屏。没有浮层时回到上一页，无历史记录时返回首页，在首页再按一次可最小化应用 |
+| 返回 | [App](../capacitor/apis-app.md) 处理应用链接和 Android 返回键。先关闭弹窗、输入面板、全屏编辑器或菜单，再按页面导航返回。在首页没有历史记录时可最小化应用 |
 | 键盘 | 在[聊天](./forum.md#chat)中输入多行文字，确认表情面板不遮挡输入框，键盘发送键只发送一次。调整[键盘](../capacitor/apis-keyboard.md)后再检查横屏和底部安全区 |
 
 ### 更换应用标识和域名 {#app-links}
@@ -197,16 +211,53 @@ curl -i https://tealisle.com/.well-known/apple-app-site-association
 curl -i https://tealisle.com/.well-known/assetlinks.json
 ```
 
-### 开启系统推送 {#push}
+## 系统通知 {#push}
 
-WebSocket 负责在线更新。要让 App 在后台收到提醒，还需设备授权、平台凭据和推送网关。
+[WebSocket](./realtime.md) 负责在线更新。浏览器和 PWA 使用 Web Push，原生 App 通过 GoRush 转发给 APNs 或 FCM。两条推送通道可独立开启。微信小程序在前台接收实时消息，返回前台时同步未读数。
+
+### 网站和 PWA 开启 Web Push {#web-push}
+
+使用 HTTPS 部署[生产版网站](#web)，确认浏览器已注册 `/sw.js`。首次配置时，在可信终端用 [web-push 命令行工具](https://github.com/web-push-libs/web-push#command-line)生成一对 VAPID 密钥。
+
+```sh
+npx web-push generate-vapid-keys --json
+```
+
+将输出的两个值写入**服务端** `.env`，填写站点维护者的联系邮箱。所有应用节点和队列进程共用这对密钥，日常部署时沿用原值。私钥只保存在服务端。
+
+```dotenv
+WEB_PUSH_PUBLIC_KEY=替换为输出中的publicKey
+WEB_PUSH_PRIVATE_KEY=替换为输出中的privateKey
+WEB_PUSH_SUBJECT=mailto:ops@example.com
+```
+
+1. 重启 Go 服务和[队列进程](./queue.md)。服务端检查公私钥是否匹配。配置缺失或密钥不匹配时，个人设置会提示「本站暂未开启系统通知」。
+2. 在支持推送的浏览器登录，打开「个人设置 → 接收系统通知」，允许浏览器发送通知。[iPhone 和 iPad](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/) 需使用 iOS 或 iPadOS 16.4 及以上版本，先添加到主屏幕，再从图标打开。
+3. 将网页切到后台，在另一台设备上用其他账号发一条私信。点击通知，确认能打开对应会话。关闭「接收系统通知」可取消当前浏览器的订阅。
+
+排查时，在浏览器网络面板查看 `GET /api/web-push` 返回的公钥和当前会话的订阅地址。开启时客户端用 `PUT` 绑定订阅，关闭时用 `DELETE` 解绑。[投递任务](https://github.com/dawnim/laravel-simple/blob/main/jobs/send_web_push.go)收到推送服务的 `404` 或 `410` 后会清理失效订阅。
+
+### iOS 和 Android App 开启推送 {#native-push}
 
 1. iOS 在 Xcode 的 App → Signing & Capabilities 添加 Push Notifications，配置签名和 APNs。Android 在 Firebase 注册同一包名，将 `google-services.json` 放入 `mobile/android/app/`。详见[远程推送](../capacitor/apis-push-notifications.md)。
-2. 在 [GoRush](https://github.com/appleboy/gorush) 配置 APNs 和 FCM，并在网关或代理启用 HTTPS 和 Bearer 校验。服务端 `.env` 填写 `GORUSH_URL=https://push.example.com/api/push` 和 `GORUSH_TOKEN`，重启服务及[队列进程](./queue.md)。任一项为空时不发送推送。
+2. 在 [GoRush](https://github.com/appleboy/gorush) 配置 APNs 和 FCM，并在网关或代理启用 HTTPS 和 Bearer 校验。服务端 `.env` 填写 `GORUSH_URL=https://push.example.com/api/push` 和 `GORUSH_TOKEN`，重启服务及[队列进程](./queue.md)。任一项为空时停用原生推送。
 3. 在移动端设置 `VITE_PUSH_ENABLED=true`，重新构建并安装。用户登录并允许通知后，客户端通过 `POST /api/devices` 将平台和设备令牌绑定到当前会话。退出登录会撤销该会话。
-4. 将 App 切至后台，用另一个账号发送私信。设备应显示通用提醒，点击后进入对应会话。通知只携带跳转路径，正文由已登录的客户端读取。
+4. 将 App 切至后台，用另一个账号发送私信。点击通知，确认能进入对应会话。
 
-[推送任务](https://github.com/dawnim/laravel-simple/blob/main/jobs/send_push.go)在发送前重新检查可见性和未读状态。若同一账号已在其他设备上阅读该消息，任务会跳过推送。全站聊天室的普通发言不会逐条推送给所有成员。
+### 哪些消息会提醒 {#delivery}
+
+[推送任务](https://github.com/dawnim/laravel-simple/blob/main/jobs/send_push.go)在投递前检查会话、内容可见性和[聊天广场的提醒设置](./forum.md#lobby)。私信和互动通知若已在另一台设备上读过，任务会跳过。通知只显示通用提示，点击后由客户端登录读取正文。
+
+```mermaid
+flowchart TD
+    A["新消息或互动通知"] --> B["队列检查收件人和提醒设置"]
+    B --> C{"有符合条件的订阅或设备吗？"}
+    C -->|没有| D["结束"]
+    C -->|网站或 PWA| E["Web Push → Service Worker"]
+    C -->|原生 App| F["GoRush → APNs 或 FCM"]
+    E --> G["点击提醒，打开会话或帖子"]
+    F --> G
+```
 
 ## 发布和排错 {#release}
 
@@ -283,7 +334,7 @@ IOS_EXPORT_METHOD=debugging
 | App 能启动，主题列表为空或请求失败 | 从设备访问站点，核对 HTTPS 证书、API 跨域配置和 WebView 来源 |
 | 网站已更新，App 仍是旧页面 | 检查 `mobile/dist/` 是否已构建并同步，设备是否安装了新版本 |
 | 聊天有延迟 | 核对 Reverb 公钥、来源和代理的 WebSocket 转发。离线重连时客户端会重新同步未读状态 |
-| 私信正常，收不到系统通知 | 核对设备授权、会话绑定、未读状态、队列、GoRush 日志和平台回执 |
+| 私信正常，收不到系统通知 | 核对通知权限、登录有效期、未读状态和队列。网站检查 [Web Push 订阅](#web-push)，原生 App 检查 [GoRush 日志和平台回执](#native-push) |
 | 找不到 Swift 包或 Gradle 依赖 | 先安装 `mobile/` 的依赖并同步，再查看 [iOS](../capacitor/ios-troubleshooting.md) 或 [Android](../capacitor/android-troubleshooting.md) 排错指南 |
 
 ## 微信小程序 {#wechat}

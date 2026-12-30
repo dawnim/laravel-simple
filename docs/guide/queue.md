@@ -6,7 +6,7 @@
 
 | 队列 | 典型任务 | 运行方式 |
 | --- | --- | --- |
-| `parallel` | [导入导出](./transfers.md)、定时 HTTP 请求、App 推送 | 可并发处理，按积压增加进程 |
+| `parallel` | [导入导出](./transfers.md)、定时 HTTP 请求、[网页和 App 推送](./mobile.md#push) | 可并发处理，按积压增加进程 |
 | `broadcast` | [实时消息](./realtime.md) | 独立消费，与 `parallel` 共享并发组的进程上限 |
 | `telegram` | [业务消息与系统告警](#telegram) | 单独的串行队列，所有节点共用一个消费者 |
 | 自定义串行队列 | 同一类操作必须逐项执行 | 每条队列一个进程，每次处理一个任务 |

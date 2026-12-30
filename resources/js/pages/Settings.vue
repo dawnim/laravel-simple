@@ -3,8 +3,8 @@
   import { Camera, Eye, Upload, Check, Images, X } from 'lucide-vue-next'
   import { imageAccept } from '@dawnim/laravel-admin/media'
   import { api, upload, bbs } from '../api/request'
-  import { viewer } from '../session'
-  import { notice, layout, openImages, time } from '../forum'
+  import { requireLogin, viewer } from '../session'
+  import { mobile, notice, layout, openImages, time } from '../forum'
   import { billReasons, type Bills } from '../types'
   import { device, mediaURL, site } from '../platform'
   import { t } from '../i18n'
@@ -12,16 +12,22 @@
   import Avatar from '../components/Avatar.vue'
   import PalettePicker from '../components/PalettePicker.vue'
   import AttachmentLibrary from '../components/AttachmentLibrary.vue'
+  import ContentSkeleton from '../components/ContentSkeleton.vue'
+  import WebPush from '../components/WebPush.vue'
   import Pager from '../components/Pager.vue'
   const bills = ref<Bills>()
+  const loading = ref(false)
   const page = ref(1)
-  watch(
-    [page, () => viewer.value?.balance],
-    async () => {
-      if (viewer.value) bills.value = await bbs.bills(page.value)
-    },
-    { immediate: true }
-  )
+  async function loadBills() {
+    if (!viewer.value) return
+    loading.value = true
+    try {
+      bills.value = await bbs.bills(page.value)
+    } finally {
+      loading.value = false
+    }
+  }
+  watch([page, () => viewer.value?.balance], loadBills, { immediate: true })
   const profile = ref({ ...viewer.value! })
   const avatar = ref(viewer.value?.avatar || '')
   const chosenLayout = ref(layout.value)
@@ -87,7 +93,7 @@
 </script>
 <template>
   <section class="panel stack settings" v-if="viewer">
-    <h2>{{ t('个人设置') }}</h2>
+    <h2 v-if="!mobile">{{ t('个人设置') }}</h2>
     <div class="avatar-input row">
       <button
         class="edit-avatar"
@@ -177,24 +183,35 @@
         {{ t('保存设置') }}
       </button>
     </div>
-    <section class="points" v-if="bills">
+    <WebPush v-if="!device.app" />
+    <section class="points">
       <h3 class="row">
-        {{ t('积分明细')
-        }}<strong class="push accent">{{ t('可用积分') }} {{ bills.balance }}</strong>
+        {{ t('积分明细') }}
+        <strong v-if="bills" class="push accent">{{ t('可用积分') }} {{ bills.balance }}</strong>
       </h3>
-      <div class="row bill" v-for="bill in bills.items" :key="bill.id">
-        <div>
-          {{ t(billReasons[bill.kind]) }}<small>{{ time(bill.created_at) }}</small>
+      <template v-if="bills">
+        <div class="row bill" v-for="bill in bills.items" :key="bill.id">
+          <div>
+            {{ t(billReasons[bill.kind]) }}<small>{{ time(bill.created_at) }}</small>
+          </div>
+          <div class="push" :class="bill.value > 0 ? 'accent' : 'danger'">
+            {{ bill.value > 0 ? '+' : '' }}{{ bill.value }}
+            <small>{{ t('余额') }} {{ bill.after }}</small>
+          </div>
         </div>
-        <div class="push" :class="bill.value > 0 ? 'accent' : 'danger'">
-          {{ bill.value > 0 ? '+' : '' }}{{ bill.value }}
-          <small>{{ t('余额') }} {{ bill.after }}</small>
-        </div>
+        <p class="empty" v-if="!bills.items.length">{{ t('暂无积分记录') }}</p>
+        <Pager v-bind="bills" @go="page = $event" />
+      </template>
+      <ContentSkeleton v-else-if="loading" :count="3" compact />
+      <div v-else class="empty">
+        <button @click="loadBills">{{ t('重新加载') }}</button>
       </div>
-      <p class="empty" v-if="!bills.items.length">{{ t('暂无积分记录') }}</p>
-      <Pager v-bind="bills" @go="page = $event" />
     </section>
   </section>
+  <div v-else class="panel empty">
+    <h2 v-if="!mobile">{{ t('个人设置') }}</h2>
+    <button class="primary" @click="requireLogin">{{ t('登录') }}</button>
+  </div>
 </template>
 <style scoped>
   .identity {

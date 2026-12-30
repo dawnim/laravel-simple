@@ -14,6 +14,7 @@ func createUserTokensTable(ctx context.Context) error {
 		table.String("sha256").Length(64).Comment("令牌摘要").Index()
 		table.BigInteger("expires_at").Comment("过期时间").Index()
 		table.String("platform").Length(7).Default("").Comment("移动平台")
-		table.String("push_token").Length(512).Nullable().Unique().Comment("设备推送令牌")
+		table.String("push_token").Length(512).Nullable().Unique().Comment("设备推送令牌或 Web Push 地址摘要")
+		table.JSON("web_push").Nullable().Comment("Web Push 订阅")
 	})
 }

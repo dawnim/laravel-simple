@@ -114,15 +114,17 @@ if (device.app) {
   if (launch?.url) openLink(launch.url)
   App.addListener('backButton', () => {
     const dialog = document.querySelector<HTMLDialogElement>('dialog[open]')
-    const closeEmoji = document.querySelector<HTMLButtonElement>(
-      '.keyboard:not([hidden]) [data-emoji-close]'
-    )
-    const exitFullscreen = document.querySelector<HTMLButtonElement>(
-      '.fullscreen [data-editor-fullscreen]'
-    )
+    const action =
+      document.querySelector<HTMLButtonElement>('.keyboard:not([hidden]) [data-emoji-close]') ??
+      document.querySelector<HTMLButtonElement>(
+        '.fullscreen [data-editor-fullscreen], .respond.writing .reply-collapse'
+      )
+    const menu = document.querySelector<HTMLDetailsElement>('.page-menu[open], .top details[open]')
+    const back = document.querySelector<HTMLButtonElement>('.page-back')
     if (dialog) dialog.close()
-    else if (closeEmoji) closeEmoji.click()
-    else if (exitFullscreen) exitFullscreen.click()
+    else if (action) action.click()
+    else if (menu) menu.open = false
+    else if (back) back.click()
     else if (history.state?.back) router.back()
     else if (router.currentRoute.value.fullPath !== '/') router.replace('/')
     else App.minimizeApp()

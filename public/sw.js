@@ -6,7 +6,9 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(cacheName)
-      .then((cache) => cache.addAll([offline, icon].map((url) => new Request(url, { cache: 'reload' }))))
+      .then((cache) =>
+        cache.addAll([offline, icon].map((url) => new Request(url, { cache: 'reload' })))
+      )
       .then(() => self.skipWaiting())
   )
 })
@@ -33,4 +35,24 @@ self.addEventListener('fetch', (event) => {
   ) {
     event.respondWith(fetch(request).catch(() => caches.match(offline, { cacheName })))
   }
+})
+
+self.addEventListener('push', (event) => {
+  const { title, body, tag, path } = event.data.json()
+  event.waitUntil(self.registration.showNotification(title, { body, tag, icon, data: path }))
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const url = new URL(event.notification.data, self.location.origin)
+  if (url.origin !== self.location.origin || !/^\/(messages|t)\//.test(url.pathname)) return
+  event.waitUntil(
+    (async () => {
+      const pages = await self.clients.matchAll({ type: 'window' })
+      const page = pages.find((client) => !new URL(client.url).pathname.startsWith('/admin'))
+      if (!page) return self.clients.openWindow(url.href)
+      page.postMessage({ type: 'bbs.open', path: url.pathname + url.search + url.hash })
+      if (!page.focused) await page.focus()
+    })()
+  )
 })

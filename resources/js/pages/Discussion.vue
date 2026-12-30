@@ -6,7 +6,9 @@
   import { editorLocale as locale, t } from '../i18n'
   import {
     Ban,
+    ChevronDown,
     ChevronLeft,
+    Smile,
     ArrowDownUp,
     Trash2,
     Quote,
@@ -19,6 +21,7 @@
   import { api, bbs } from '../api/request'
   import {
     boardName,
+    mobile,
     moderator,
     ban,
     initialPage,
@@ -39,6 +42,7 @@
   import Body from '../components/Body.vue'
   import Pager from '../components/Pager.vue'
   import Composer, { type Draft } from '../components/Composer.vue'
+  import PageBar from '../components/PageBar.vue'
   const requestId = createSubmission()
   const route = useRoute(),
     router = useRouter()
@@ -52,6 +56,7 @@
     edit = ref<Reply>(),
     quote = ref(false)
   const input = ref<InstanceType<typeof Composer>>()
+  const writing = ref(false)
   const topicId = Number(route.params.id)
   let seq = 0
   async function load(page = 1, target = 0, ready?: Page<Reply>): Promise<void> {
@@ -116,7 +121,8 @@
         initial ? Number(route.hash.slice(3)) : 0,
         page?.replies
       )
-      if (initial && route.query.notice) await markNotice(Number(route.query.notice))
+      if (initial && route.query.notice)
+        markNotice(Number(route.query.notice)).catch((e) => notice(e.message))
       if (
         current.value &&
         !replies.value?.items.some((r) => r.id === current.value?.id && !r.deleted_at)
@@ -149,9 +155,18 @@
     document.title = title + ' · ' + t('青屿社区')
   })
   watch(
-    () => route.query.page,
-    (value) => {
+    [() => route.query.page, () => route.hash, () => route.query.notice],
+    ([value, hash, id], [previous, oldHash, oldNotice]) => {
+      if (!topic.value || topicId !== Number(route.params.id)) return
+      if (id && id !== oldNotice) markNotice(Number(id)).catch((e) => notice(e.message))
       const page = Number(value) || 1
+      // 跨页定位会自己同步页码，避免重复拉取同一条回复。
+      if (
+        hash.startsWith('#r-') &&
+        (hash !== oldHash || id !== oldNotice) &&
+        (value === previous || page !== replies.value?.page)
+      )
+        return locate(Number(hash.slice(3)))
       if (page !== replies.value?.page) return load(page)
       seq++ // 翻页请求完成前后退，保留当前页。
     }
@@ -166,14 +181,22 @@
       await load(1, id)
     } else scrollTo({ top: 0, behavior: 'smooth' })
   }
-  async function reply(quoted = false, row?: Reply, editing = false) {
+  async function expand(withEmoji = false) {
+    writing.value = true
+    await nextTick()
+    if (!mobile.value) document.getElementById('respond')?.scrollIntoView({ block: 'center' })
+    input.value?.focus(withEmoji)
+  }
+  function collapse() {
+    input.value?.dismiss()
+    writing.value = false
+  }
+  function reply(quoted = false, row?: Reply, editing = false) {
     if (!requireLogin() || (topic.value?.locked_at && !moderator.value)) return
     current.value = editing ? undefined : row
     quote.value = quoted
     edit.value = editing ? row : undefined
-    await nextTick()
-    document.getElementById('respond')?.scrollIntoView({ block: 'center' })
-    input.value?.focus()
+    return expand()
   }
   async function send({ ids, content }: Draft) {
     const data = {
@@ -183,16 +206,17 @@
       is_quote: edit.value?.is_quote ?? quote.value
     }
     const editing = edit.value
-    const target = current.value
     const item = await bbs.reply(topicId, { ...data, request_id: requestId(data) }, editing?.id)
     requestId.reset()
     if (!input.value || !topic.value) return
     if (!editing) topic.value.reply_count++
-    if (edit.value !== editing || current.value !== target) return
+    // 回复成功即收起键盘，定位失败也不会留下一份待重发的草稿。
+    locate(item.id).catch((e) => notice(e.message))
+  }
+  function sent() {
+    writing.value = false
     current.value = edit.value = undefined
     quote.value = false
-    // 回复已提交成功，定位失败不应保留一份待重发的草稿。
-    await locate(item.id).catch((e) => notice(e.message))
   }
   async function remove(row: Reply) {
     if (!confirm(t('确定删除这条回复吗？'))) return
@@ -203,7 +227,8 @@
 </script>
 <template>
   <div class="stack reading">
-    <div class="row crumb">
+    <PageBar v-if="mobile && !topic">{{ failed ? t('内容不可见') : '' }}</PageBar>
+    <div v-else-if="!mobile" class="row crumb">
       <RouterLink to="/">
         <ChevronLeft />
         {{ t('广场') }}
@@ -217,7 +242,7 @@
     <div v-if="failed" class="panel empty">{{ t(failed) }}</div>
     <ContentSkeleton v-else-if="!topic" class="panel" />
     <template v-if="topic">
-      <Post class="panel" :topic="topic" detail :syncing="syncing" @reply="(q) => reply(q)" />
+      <Post :topic="topic" detail :syncing="syncing" @reply="(q) => reply(q)" />
       <section class="panel" id="replies">
         <div class="row tabs">
           <h3>{{ t('回复 · :n', { n: topic.reply_count }) }}</h3>
@@ -287,7 +312,7 @@
             />
             <ImageGallery
               :locale="locale"
-              :images="imageURLs('replies', r)"
+              :images="imageURLs('replies', r).map((p) => p + '?thumb=1')"
               :mode="galleryMode"
               @select="openImages(imageURLs('replies', r), $event)"
             />
@@ -333,51 +358,74 @@
           @go="(page) => router.push({ query: { page }, hash: '#replies' })"
         />
       </section>
-      <div id="respond" class="panel respond">
-        <div class="row" v-if="topic.locked_at && !(moderator && edit)">
+      <div id="respond" class="panel respond" :class="{ writing: mobile && writing }">
+        <div class="row reply-status" v-if="topic.locked_at && !(moderator && edit)">
           <Lock />
           {{ t('主题已锁定') }}
         </div>
         <template v-else-if="viewer">
-          <div class="row">
-            <h3>
-              {{
-                edit
-                  ? t('编辑回复')
-                  : t(quote ? '引用 {name}' : '回复 {name}', {
-                      name: current?.author.name || topic.author.name
-                    })
-              }}
-            </h3>
-            <button
-              v-if="edit || quote || current"
-              class="round push"
-              :aria-label="t('取消')"
-              @click="reply()"
-            >
-              <X />
-            </button>
+          <div v-if="mobile && !writing" class="reply-prompt">
+            <button @click="expand()">{{ input?.summary || t('说点什么吧…') }}</button>
+            <button class="round" :aria-label="t('表情')" @click.stop="expand(true)"
+              ><Smile
+            /></button>
           </div>
-          <p v-if="quote" class="quoted">
-            {{ (current ? current.content : topic.text) || t('[图片]') }}
-          </p>
-          <Composer
-            ref="input"
-            :key="edit?.id || 0"
-            kind="reply"
-            :initial="edit?.content"
-            :moderating="!!edit && edit.author.id !== viewer.id"
-            :images="
-              edit?.image_ids?.map((id) => ({
-                id,
-                inline: edit!.inline_ids?.includes(id),
-                url: site + '/api/bbs/replies/' + edit!.id + '/attachments/' + id
-              }))
-            "
-            :draft-key="'reply.' + topic.id + '.' + (edit?.id || 0)"
-            :save="send"
-            :placeholder="t('写下你的回复，支持 Markdown 和 @ 提及')"
+          <div
+            v-if="mobile && writing"
+            class="reply-shade"
+            aria-hidden="true"
+            @click="collapse"
           />
+          <div v-show="!mobile || writing" class="reply-box" @keydown.esc="mobile && collapse()">
+            <div class="row">
+              <h3>
+                {{
+                  edit
+                    ? t('编辑回复')
+                    : t(quote ? '引用 {name}' : '回复 {name}', {
+                        name: current?.author.name || topic.author.name
+                      })
+                }}
+              </h3>
+              <button
+                v-if="edit || quote || current"
+                class="round"
+                :aria-label="t('取消')"
+                @click="reply()"
+              >
+                <X />
+              </button>
+              <button
+                v-if="mobile"
+                class="round reply-collapse push"
+                :aria-label="t('收起回复')"
+                @click="collapse"
+              >
+                <ChevronDown />
+              </button>
+            </div>
+            <p v-if="quote" class="quoted">
+              {{ (current ? current.content : topic.text) || t('[图片]') }}
+            </p>
+            <Composer
+              ref="input"
+              :key="edit?.id || 0"
+              kind="reply"
+              :initial="edit?.content"
+              :moderating="!!edit && edit.author.id !== viewer.id"
+              :images="
+                edit?.image_ids?.map((id) => ({
+                  id,
+                  inline: edit!.inline_ids?.includes(id),
+                  url: site + '/api/bbs/replies/' + edit!.id + '/attachments/' + id
+                }))
+              "
+              :draft-key="'reply.' + topic.id + '.' + (edit?.id || 0)"
+              :save="send"
+              @sent="sent"
+              :placeholder="t('写下你的回复，支持 Markdown 和 @ 提及')"
+            />
+          </div>
         </template>
         <button v-else class="subtle" @click="requireLogin">{{ t('登录后回复') }}</button>
       </div>

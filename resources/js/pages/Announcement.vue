@@ -4,11 +4,12 @@
   import { useRoute } from 'vue-router'
   import { ChevronLeft, Megaphone } from 'lucide-vue-next'
   import { api } from '../api/request'
-  import { initialPage, time } from '../forum'
+  import { initialPage, mobile, time } from '../forum'
   import { type Announcement } from '../types'
   import { t } from '../i18n'
   import Body from '../components/Body.vue'
   import ContentSkeleton from '../components/ContentSkeleton.vue'
+  import PageBar from '../components/PageBar.vue'
 
   const route = useRoute()
   const announcement = ref(initialPage<{ announcement: Announcement }>()?.announcement)
@@ -27,7 +28,8 @@
 </script>
 <template>
   <div class="reading stack">
-    <div class="row crumb">
+    <PageBar v-if="mobile" fallback="/messages/announcements">{{ t('社区公告') }}</PageBar>
+    <div v-else class="row crumb">
       <RouterLink class="row" to="/messages/announcements">
         <ChevronLeft />{{ t('社区公告') }}
       </RouterLink>

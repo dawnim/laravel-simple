@@ -31,6 +31,7 @@ export const current = ref(0)
 watch(viewer, (user) => {
   if (user) return
   Object.assign(unread, emptyUnread)
+  localStorage.removeItem('bbs.viewer')
   layout.value = 'auto'
   photos.value = []
 })
@@ -80,6 +81,7 @@ export async function refreshUnread() {
 export async function loadProfile() {
   if (!token.value) return
   viewer.value = await bbs.profile()
+  localStorage.setItem('bbs.viewer', String(viewer.value.id))
   layout.value = (localStorage.getItem('bbs.layout.' + viewer.value.id) || 'auto') as Layout
 }
 export function imageURLs(resource: 'topics' | 'replies', post: Topic | Reply) {

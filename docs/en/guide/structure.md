@@ -24,7 +24,7 @@ Use the table to locate common files. For changes across clients, see the [commu
 | Edit an admin page or its permissions | `admin/src/views/` and `routes/admin.go` |
 | Change the chat toolbar | `resources/js/components/Composer.vue` for the web and apps, `mini/src/components/EditorInput.vue` for WeChat |
 | Change shared topic actions | `resources/js/components/TopicActions.vue` and `resources/js/api/community.ts` |
-| Add a color palette | `resources/js/palettes.ts` and the [interface translations](./forum.md#languages) |
+| Add a color palette | `resources/js/palettes.json` and the [interface translations](./forum.md#languages) |
 | Change the HTML returned for a public topic | `handlers/forum/` and `resources/views/forum.html` |
 | Adjust the camera or the system share sheet | `mobile/main.ts` and the corresponding [native project](./mobile.md#native) |
 
@@ -75,7 +75,7 @@ laravel-simple/
 │   │   ├── live.ts          # Web, PWA and app subscriptions
 │   │   ├── api/             # Community API, message merging and request IDs
 │   │   ├── types.ts         # Types shared with the Mini Program
-│   │   ├── palettes.ts      # Shared light and dark accent colors
+│   │   ├── palettes.json    # Shared light and dark accent colors
 │   │   ├── pages/           # Website, PWA and Capacitor pages
 │   │   ├── components/      # Topic cards, actions and composer
 │   │   ├── composables/     # Attachments and Markdown

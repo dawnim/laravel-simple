@@ -1,6 +1,6 @@
 import { computed, ref, watch } from 'vue'
 import logo from '../../public/pwa/island.svg?raw'
-import { palettes } from './palettes'
+import palettes from './palettes.json'
 
 export { palettes }
 const root = document.documentElement

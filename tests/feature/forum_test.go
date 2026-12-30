@@ -27,3 +27,19 @@ func TestForumProfiles(t *testing.T) {
 	u.GetJSON("/api/bbs/users?keyword=lin").AssertOK().AssertJSONPath("items.0.id", id)
 	u.GetJSON("/api/bbs/unread").AssertOK().AssertJSONPath("notifications", 0).AssertJSONPath("lobby_enabled", true)
 }
+
+func TestLobbySettings(t *testing.T) {
+	c := tests.New(t)
+	a, _ := forumUser(c, "linye")
+	b, _ := forumUser(c, "xiaoman")
+	const path = "/api/bbs/lobby/online"
+	c.GetJSON(path).AssertStatus(401)
+	a.GetJSON(path).AssertOK().AssertJSONPath("total", 0).AssertJSONPath("page", 1)
+	a.GetJSON("/api/profile").AssertOK().AssertJSONPath("lobby_mute", 1).AssertJSONPath("lobby_mention_mute", 0)
+	a.PatchJSON("/api/bbs/me", map[string]int{"lobby_mute": 0}).AssertOK().AssertJSONPath("lobby_mute", 0)
+	a.PatchJSON("/api/bbs/me", map[string]int{"lobby_mention_mute": 1}).AssertOK()
+	a.PatchJSON("/api/bbs/me", map[string]int{"lobby_mute": 2}).AssertStatus(422)
+	a.GetJSON("/api/profile").AssertOK().AssertJSONPath("lobby_mute", 0).AssertJSONPath("lobby_mention_mute", 1)
+	b.GetJSON("/api/profile").AssertOK().AssertJSONPath("lobby_mute", 1).AssertJSONPath("lobby_mention_mute", 0)
+	b.GetJSON("/api/bbs/users/@linye").AssertOK().AssertJSONMissingPath("lobby_mute").AssertJSONMissingPath("lobby_mention_mute")
+}

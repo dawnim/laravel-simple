@@ -8,7 +8,7 @@
 
   const props = defineProps<{
     article?: boolean
-    reply?: boolean
+    reply?: 'keyboard' | 'emoji'
     base?: string
     existing?: number[]
     moderating?: boolean

@@ -1,6 +1,7 @@
 package conversations
 
 import (
+	"github.com/dawnim/laravel-go-server/services"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/web"
@@ -79,4 +80,29 @@ func Index(r *web.Request) *web.Response {
 		}
 	}
 	return web.JSON(map[string]any{"items": list})
+}
+
+// Online lists signed-in community accounts, not individual sockets or admin sessions.
+func Online(r *web.Request) *web.Response {
+	if !actions.LobbyEnabled(r) {
+		return web.Abort(404)
+	}
+	f, err := r.Query[struct {
+		Page int `json:"page"`
+	}]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	ids, err := services.OnlineUsers(r, "user.")
+	if err != nil {
+		return web.Fail(err)
+	}
+	const size = 30
+	page := min(max(f.Page, 1), max(1, (len(ids)+size-1)/size))
+	start := (page - 1) * size
+	users, err := models.Profiles().WhereEq("status", 1).WhereIn("id", ids[start:min(start+size, len(ids))]).OrderBy("id").Get[models.Profile](r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	return web.JSON(map[string]any{"items": users, "page": page, "per_page": size, "total": len(ids)})
 }

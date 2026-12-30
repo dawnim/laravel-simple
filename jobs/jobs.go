@@ -1,3 +1,3 @@
 package jobs
 
-var All = []any{SendPush{}}
+var All = []any{SendPush{}, SendWebPush{}}

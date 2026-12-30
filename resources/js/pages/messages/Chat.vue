@@ -3,7 +3,6 @@
   import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import {
-    ChevronLeft,
     ArrowDown,
     ShieldBan,
     ShieldCheck,
@@ -27,6 +26,8 @@
   import Body from '../../components/Body.vue'
   import Composer, { type Draft } from '../../components/Composer.vue'
   import ChatFiles from './ChatFiles.vue'
+  import PageBar from '../../components/PageBar.vue'
+  import LobbySettings from './LobbySettings.vue'
   import { mergeMessages } from '../../api/messages'
   const requestId = createSubmission()
   const props = defineProps<{ conversation: Conversation }>()
@@ -35,6 +36,7 @@
     router = useRouter()
   const id = props.conversation.id
   const lobby = id === 'lobby'
+  const settings = ref(false)
   const messages = ref<Message[]>([])
   const opening = ref(!!id)
   const mentions = ref<Record<string, Profile>>({})
@@ -49,6 +51,7 @@
     received = ref(false)
   const pending = ref<Draft>()
   const error = ref('')
+  const sendFailed = ref(false)
   const first = props.conversation.first_unread_id
   let cursor = props.conversation.last_read_id
   type HistoryMode = 'open' | 'older' | 'newer' | 'sync'
@@ -130,6 +133,8 @@
         node?.animate([{ background: 'var(--wash)' }, { background: 'transparent' }], {
           duration: 1800
         })
+        if (node && route.hash === '#m-' + target && route.query.notice)
+          markNotice(Number(route.query.notice)).catch((e) => notice(e.message))
       } else if (mode === 'open' || (mode === 'sync' && stick)) box.scrollTop = box.scrollHeight
       check()
     } catch (e) {
@@ -233,19 +238,30 @@
       window.visualViewport!.height + 'px'
     )
   }
-  onMounted(async () => {
-    resize()
-    historySize.observe(container.value!)
-    window.visualViewport!.addEventListener('resize', resize)
-    inLobby.value = lobby
+  async function openHistory() {
+    opening.value = true
+    error.value = ''
     try {
       await history('open', Number(route.hash.slice(3)) || first)
-      if (route.query.notice) await markNotice(Number(route.query.notice))
     } catch (e) {
       error.value = (e as Error).message
     } finally {
       opening.value = false
     }
+  }
+  watch(
+    [() => route.hash, () => route.query.notice],
+    () => {
+      if (id && route.hash.startsWith('#m-')) return openHistory()
+    },
+    { flush: 'post' }
+  )
+  onMounted(() => {
+    resize()
+    historySize.observe(container.value!)
+    window.visualViewport!.addEventListener('resize', resize)
+    inLobby.value = lobby
+    if (id) return openHistory()
   })
   onBeforeUnmount(() => {
     historySize.disconnect()
@@ -259,7 +275,7 @@
     pending.value = draft
     const target = draft.separate ? undefined : reply.value
     if (!down.value && !after.value) nextTick(latest)
-    error.value = ''
+    sendFailed.value = false
     try {
       const data = {
         content: draft.content,
@@ -281,20 +297,18 @@
         return
       }
       if (lobby) {
-        if (after.value) await history('open')
-        else await history('sync', result.id)
-        await latest()
+        const sync = after.value ? history('open') : history('sync', result.id)
+        sync.then(latest).catch((e) => notice(e.message))
         return
       }
       emit('refresh')
-      if (after.value) await history('open')
+      if (after.value) history('open').catch((e) => notice(e.message))
       else {
         if (!messages.value.some((m) => m.id === result.id)) messages.value.push(result)
-        await nextTick()
-        await latest()
+        nextTick(latest)
       }
     } catch (e) {
-      error.value = (e as Error).message
+      sendFailed.value = true
       throw e
     }
   }
@@ -329,21 +343,26 @@
 </script>
 <template>
   <section class="conversation">
-    <header class="row">
-      <RouterLink v-if="mobile" class="round" to="/messages/chat" :aria-label="t('返回消息列表')"
-        ><ChevronLeft
-      /></RouterLink>
+    <PageBar fallback="/messages/chat">
       <RouterLink v-if="conversation.peer" :to="'/u/' + conversation.peer.id" class="row author">
-        <Avatar :user="conversation.peer" />
-        {{ conversation.peer.name }}
+        <Avatar v-if="!mobile" :user="conversation.peer" />
+        <span class="author-name">{{ conversation.peer.name }}</span>
       </RouterLink>
-      <h3 v-else>{{ t('全站聊天室') }}</h3>
-      <button v-if="!lobby && id" class="push" @click="block">
-        <ShieldCheck v-if="conversation.blocked" />
-        <ShieldBan v-else />
-        {{ conversation.blocked ? t('解除屏蔽') : t('屏蔽') }}
-      </button>
-    </header>
+      <template v-else>{{ t('聊天广场') }}</template>
+      <template v-if="lobby" #actions>
+        <button class="push round" :aria-label="t('聊天设置')" @click="settings = true">
+          <Ellipsis />
+        </button>
+      </template>
+      <template v-else-if="id" #menu>
+        <button @click="block">
+          <ShieldCheck v-if="conversation.blocked" />
+          <ShieldBan v-else />
+          {{ conversation.blocked ? t('解除屏蔽') : t('屏蔽') }}
+        </button>
+      </template>
+    </PageBar>
+    <LobbySettings v-if="settings" @close="settings = false" />
     <section ref="container" class="history" @scroll.passive="scroll" @click="active = undefined">
       <button v-if="before" class="history-btn" @click="history('older')">
         {{ t('加载更早消息') }}
@@ -351,6 +370,7 @@
       <ContentSkeleton v-if="opening && !messages.length && !pending" :count="3" compact />
       <div v-else-if="!messages.length && !pending" class="empty">
         {{ t(error || '发送第一条消息吧') }}
+        <button v-if="error" @click="openHistory">{{ t('重新加载') }}</button>
       </div>
       <template v-for="m in messages" :key="m.id">
         <div class="divider" v-if="m.id === first">{{ t('以下是新消息') }}</div>
@@ -422,7 +442,7 @@
       </button>
       <div v-if="pending" class="row retry">
         <span>{{ pending.content || t('[附件]') }}</span>
-        <button v-if="error" @click="input?.send(pending)">
+        <button v-if="sendFailed" @click="input?.send(pending)">
           <RefreshCw />
           {{ t('重试') }}
         </button>

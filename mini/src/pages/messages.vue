@@ -147,7 +147,7 @@
         <view v-else class="round"><Glyph name="chat" color="brand" /></view>
         <view class="grow">
           <view class="row">
-            <text class="name grow ellipsis">{{ chat.peer?.name || t('全站聊天室') }}</text>
+            <text class="name grow ellipsis">{{ chat.peer?.name || t('聊天广场') }}</text>
             <text v-if="chat.last_message" class="muted small">
               {{ time(chat.last_message.created_at) }}
             </text>

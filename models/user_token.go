@@ -4,17 +4,19 @@ import (
 	"context"
 	"fmt"
 
+	webpush "github.com/SherClockHolmes/webpush-go"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 )
 
 type UserToken struct {
-	ID        int64   `json:"id"`
-	UserID    int64   `json:"user_id"`
-	SHA256    string  `db:"sha256" json:"-"`
-	ExpiresAt int64   `json:"expires_at"`
-	Platform  string  `json:"-"`
-	PushToken *string `json:"-"`
+	ID        int64                          `json:"id"`
+	UserID    int64                          `json:"user_id"`
+	SHA256    string                         `db:"sha256" json:"-"`
+	ExpiresAt int64                          `json:"expires_at"`
+	Platform  string                         `json:"-"`
+	PushToken *string                        `json:"-"`
+	WebPush   *db.JSON[webpush.Subscription] `json:"-"`
 }
 
 func ActiveTokens(ctx context.Context) *db.Query {

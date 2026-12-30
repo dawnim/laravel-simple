@@ -162,6 +162,7 @@ svg.lucide {
   color: var(--danger);
 }
 [role='status'].toast {
+  pointer-events: none;
   position: fixed;
   z-index: 9000;
   bottom: 46px;
@@ -308,6 +309,17 @@ main.shell {
     --nav-space: calc(62px + env(safe-area-inset-bottom));
     scroll-padding-bottom: var(--nav-space);
   }
+  html:has(.respond) {
+    --nav-space: calc(56px + env(safe-area-inset-bottom));
+    scroll-padding-bottom: var(--nav-space);
+  }
+  html:has(.respond.writing) {
+    overflow: hidden;
+  }
+  /* 安卓弹出键盘时底部安全区会归零，给已滚到底的正文保留位置。 */
+  .reading:has(.respond.writing) {
+    padding-bottom: var(--nav-space);
+  }
   [role='status'].toast {
     bottom: calc(16px + var(--nav-space, env(safe-area-inset-bottom)));
   }
@@ -341,4 +353,29 @@ main.shell {
   .filters button {
     padding: 5px 8px;
   }
+}
+
+[role='switch'] .toggle {
+  flex: none;
+  width: 44px;
+  padding: 3px;
+  background: var(--line);
+  border-radius: 20px;
+  transition: background 0.15s;
+}
+.toggle::before {
+  content: '';
+  display: block;
+  width: 20px;
+  height: 20px;
+  background: white;
+  box-shadow: 0 1px 4px #0002;
+  border-radius: 50%;
+  transition: transform 0.15s;
+}
+[role='switch'][aria-checked='true'] .toggle {
+  background: var(--fill);
+}
+[aria-checked='true'] .toggle::before {
+  transform: translateX(18px);
 }

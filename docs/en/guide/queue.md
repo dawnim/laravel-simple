@@ -6,7 +6,7 @@ Both `npm run dev` and `./app admin:start` start workers and the scheduler. Jobs
 
 | Queue | Typical jobs | Execution |
 | --- | --- | --- |
-| `parallel` | [Imports and exports](./transfers.md), scheduled HTTP requests and mobile push notifications | Processes jobs concurrently and scales with demand |
+| `parallel` | [Imports and exports](./transfers.md), scheduled HTTP requests and [web and app push notifications](./mobile.md#push) | Processes jobs concurrently and scales with demand |
 | `broadcast` | [Real-time messages](./realtime.md) | Has dedicated workers and shares the process limit with `parallel` |
 | `telegram` | [Business messages and alerts](#telegram) | One dedicated serial worker serves all nodes. |
 | Custom serial queue | Operations that must run one at a time | One worker per queue, one job per worker at a time |

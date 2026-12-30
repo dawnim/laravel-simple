@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import { computed, onActivated, onDeactivated, ref, watch, watchEffect } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
+  import intro from '../images/intro.svg?raw'
   import BoardIcon from '../components/BoardIcon.vue'
   import { boardVersion, topicChange } from '../live'
   import { t } from '../i18n'
@@ -26,6 +27,7 @@
   import ContentSkeleton from '../components/ContentSkeleton.vue'
   import Pager from '../components/Pager.vue'
   import Post from '../components/Post.vue'
+  import PageBar from '../components/PageBar.vue'
   const route = useRoute(),
     router = useRouter()
   const user = ref<Profile>()
@@ -45,6 +47,13 @@
     return selected.value ? boardName(selected.value.name) : t('全部主题')
   })
   const own = computed(() => viewer.value && viewer.value.id === user.value?.id)
+  const detail = computed(
+    () =>
+      mobile.value &&
+      (route.params.user
+        ? Number(route.params.user) !== viewer.value?.id
+        : route.query.keyword || route.query.board_id)
+  )
   const sorts = [
     { id: 'active', name: '活跃', icon: Activity },
     { id: 'latest', name: '最新', icon: History },
@@ -52,9 +61,14 @@
   ]
   let active = true
   let seq = 0
+  let loadedPath = ''
   const here = route.path
   async function load(first?: Page<Topic>) {
     if (!active || route.path !== here || browse.value) return
+    if (loadedPath !== route.fullPath) {
+      loadedPath = route.fullPath
+      posts.value = replies.value = undefined
+    }
     const current = ++seq
     failed.value = ''
     busy.value = !posts.value && !replies.value
@@ -143,6 +157,9 @@
 </script>
 <template>
   <div class="columns">
+    <PageBar v-if="detail" :fallback="route.query.board_id ? '/?tab=boards' : '/'">
+      {{ route.params.user ? user?.name : route.query.keyword || selected ? heading : '' }}
+    </PageBar>
     <section v-if="!browse" class="stack feed">
       <div v-if="user" class="panel row profile">
         <Avatar :user="user" />
@@ -162,7 +179,10 @@
           {{ t('私信') }}
         </RouterLink>
       </div>
-      <div v-else-if="!route.params.user && !route.query.keyword" class="panel row invite">
+      <div v-else-if="route.params.user" class="panel row profile skeleton">
+        <i class="avatar" /><i />
+      </div>
+      <div v-else-if="!route.query.keyword" class="panel row invite">
         <Avatar v-if="viewer" :user="viewer" />
         <i v-else class="round"><PenLine /></i>
         <button class="prompt" @click="write('moment')">
@@ -178,7 +198,8 @@
         </button>
       </div>
       <section class="panel thread-list">
-        <div class="row tabs" v-if="own">
+        <div v-if="route.params.user && !user" class="row tabs skeleton"><i /><i /><i /></div>
+        <div class="row tabs" v-else-if="own">
           <RouterLink
             v-for="(label, key) in { topics: '我的主题', replies: '我的回复', saved: '我的收藏' }"
             :key="key"
@@ -190,7 +211,7 @@
         </div>
         <div class="row tabs" v-else>
           <h3 v-if="user">{{ t('发布的主题') }}</h3>
-          <h3 v-else>
+          <h3 v-else-if="!detail">
             <BoardIcon v-if="selected && !route.query.keyword" :icon="selected.icon" />
             {{ heading }}
           </h3>
@@ -206,7 +227,7 @@
             </RouterLink>
           </div>
         </div>
-        <div class="row strips" v-if="!user">
+        <div class="row strips" v-if="!route.params.user">
           <RouterLink :class="{ active: !selected }" :to="boardLink()">
             <Layers3 />
             {{ t('全部') }}
@@ -253,53 +274,7 @@
     </section>
     <aside class="stack" :class="{ browse }">
       <div class="panel intro">
-        <svg viewBox="0 0 320 106" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          <defs>
-            <linearGradient id="sky" x2="0" y2="1">
-              <stop stop-color="var(--sky)" />
-              <stop offset="1" stop-color="var(--horizon)" />
-            </linearGradient>
-          </defs>
-          <path fill="url(#sky)" d="M0 0h320v106H0z" />
-          <g class="stars" fill="white">
-            <circle cx="42" cy="16" r="1.2" />
-            <circle cx="103" cy="27" r=".8" />
-            <circle cx="121" cy="12" r="1" />
-            <circle cx="185" cy="39" r="1" />
-            <circle cx="211" cy="12" r=".8" />
-            <circle cx="293" cy="28" r="1.2" />
-          </g>
-          <circle cx="239" cy="41" r="27" fill="#fff0b7" opacity=".15" />
-          <circle cx="239" cy="41" r="19" fill="#fff0b7" />
-          <path fill="var(--ridge)" d="M0 51 45 29 69 40 85 38 166 66 238 53 320 72V90H0Z" />
-          <path
-            fill="var(--water)"
-            d="M0 34 39 50 57 49 109 67 148 71 177 67 215 72 245 67 320 29V88H0Z"
-          />
-          <path fill="var(--fill)" d="M0 51 19 58 34 54 87 74H0M218 78 278 56 289 57 320 42V78" />
-          <path fill="var(--sky)" d="M0 74H320V106H0z" />
-          <path
-            fill="none"
-            stroke="#fef7d3"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            opacity=".7"
-            d="M212 78h41m-61 4h48m-19 5h46m-61 6h31m-30 7h56M58 80h34"
-          />
-          <path
-            fill="var(--coast)"
-            d="M0 64 77 87 99 88 142 106H0M320 66 284 82 261 84 237 90H320"
-          />
-          <path
-            fill="none"
-            stroke="var(--coast)"
-            stroke-width="1.8"
-            d="M143 35q6 -3 10 3 2 -7 9 -8m12 -9q4 -2 7 3 1 -4 7 -5"
-          />
-          <path fill="#fff" d="M175 85V62l-15 23m17-16v16h9" />
-          <path stroke="#fff" stroke-linecap="round" opacity=".6" d="M165 93h18m-25 4h18m-23 4h7" />
-          <path d="M161 87h25l-5 3h-17" fill="var(--coast)" />
-        </svg>
+        <div class="intro-art" v-html="intro" />
         <div class="stack">
           <h3>{{ t('青屿社区') }}</h3>
           <p>{{ t('记录生活里的小事，和有趣的人聊聊。') }}</p>

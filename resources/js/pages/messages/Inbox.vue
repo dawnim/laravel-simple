@@ -4,7 +4,6 @@
   import {
     CheckCheck,
     Megaphone,
-    ChevronLeft,
     MessagesSquare,
     Bell,
     UsersRound,
@@ -26,6 +25,7 @@
   import ContentSkeleton from '../../components/ContentSkeleton.vue'
   import Chat from './Chat.vue'
   import Pager from '../../components/Pager.vue'
+  import PageBar from '../../components/PageBar.vue'
   interface Notice {
     id: number
     actor: Profile
@@ -45,6 +45,7 @@
   const reason = ref('')
   const page = ref(1)
   const chat = computed(() => String(route.params.chat || ''))
+  const detail = computed(() => chat.value !== 'chat' || !!route.query.to)
   const notices = computed(() => !chat.value)
   const bulletins = computed(() => chat.value === 'announcements')
   const announcements = ref<Page<Announcement>>()
@@ -80,7 +81,7 @@
   })
   async function loadConversations() {
     if (!viewer.value) return
-    loading.conversations = !conversations.value
+    loading.conversations = true
     try {
       conversations.value = await bbs.conversations()
       if (route.query.to && !selected.value) pending.value = await bbs.user(String(route.query.to))
@@ -128,7 +129,7 @@
     <b>{{ t('登录后查看你的消息') }}</b>
     <button @click="requireLogin" class="primary">{{ t('登录') }}</button>
   </div>
-  <section v-else class="panel inbox" :class="{ selected: notices || bulletins || selected }">
+  <section v-else class="panel inbox" :class="{ selected: detail }">
     <div class="channels">
       <header class="row">
         <h3>{{ t('消息') }}</h3>
@@ -162,12 +163,12 @@
           <Avatar v-if="c.peer" :user="c.peer" />
           <i v-else class="peer-icon"><UsersRound /></i>
           <div>
-            <b>{{ c.peer?.name || t('全站聊天室') }}</b>
+            <b>{{ c.peer?.name || t('聊天广场') }}</b>
             <small>{{ excerpt(c.last_message) }}</small>
           </div>
           <sup v-if="c.unread_count">{{ c.unread_count }}</sup>
         </RouterLink>
-        <ContentSkeleton v-if="loading.conversations" :count="3" compact />
+        <ContentSkeleton v-if="loading.conversations && !conversations" :count="3" compact />
         <div v-else-if="viewer && !conversations" class="empty">
           <button @click="loadConversations">{{ t('重新加载') }}</button>
         </div>
@@ -175,12 +176,7 @@
       </div>
     </div>
     <section v-if="bulletins" class="conversation notices">
-      <header class="row">
-        <RouterLink v-if="mobile" class="round" to="/messages/chat" :aria-label="t('返回消息列表')">
-          <ChevronLeft />
-        </RouterLink>
-        <h3>{{ t('社区公告') }}</h3>
-      </header>
+      <PageBar fallback="/messages/chat">{{ t('社区公告') }}</PageBar>
       <div class="notice-list" :key="bulletinPage">
         <ContentSkeleton v-if="loading.announcements" :count="4" compact />
         <div v-else-if="!announcements" class="empty">
@@ -203,20 +199,19 @@
       </div>
     </section>
     <section v-else-if="notices" class="conversation notices">
-      <header class="row">
-        <RouterLink v-if="mobile" class="round" to="/messages/chat" :aria-label="t('返回消息列表')">
-          <ChevronLeft />
-        </RouterLink>
-        <h3>{{ t('互动通知') }}</h3>
-        <button
-          class="push row"
-          :disabled="!unread.notifications || !notifications?.through_id"
-          @click="readAll"
-        >
-          <CheckCheck />
-          {{ t('全部已读') }}
-        </button>
-      </header>
+      <PageBar fallback="/messages/chat">
+        {{ t('互动通知') }}
+        <template #actions>
+          <button
+            class="push row read-all"
+            :disabled="!unread.notifications || !notifications?.through_id"
+            @click="readAll"
+          >
+            <CheckCheck />
+            {{ t('全部已读') }}
+          </button>
+        </template>
+      </PageBar>
       <div class="row filters">
         <button
           v-for="(label, key) in {
@@ -278,10 +273,20 @@
       @refresh="loadConversations"
       @preview="selected.last_message = $event"
     />
-    <ContentSkeleton v-else-if="!mobile && loading.conversations" :count="4" compact />
-    <div class="empty" v-else>
-      <MessageCircleMore />
-      {{ t('选择一条会话开始聊天') }}
-    </div>
+    <template v-else>
+      <PageBar v-if="mobile && detail" fallback="/messages/chat">
+        {{ chat === 'lobby' ? t('聊天广场') : t('消息') }}
+      </PageBar>
+      <ContentSkeleton
+        v-if="loading.conversations && (detail || (!mobile && !conversations))"
+        :count="4"
+        compact
+      />
+      <div class="empty" v-else>
+        <MessageCircleMore />
+        <button v-if="detail" @click="loadConversations">{{ t('重新加载') }}</button>
+        <template v-else>{{ t('选择一条会话开始聊天') }}</template>
+      </div>
+    </template>
   </section>
 </template>

@@ -12,13 +12,14 @@
   const emit = defineEmits<{ resize: [element: HTMLElement, delta: number] }>()
   const gallery = ref<HTMLElement>()
   const images = ref<string[]>([])
+  const loading = ref(true)
   const source = '/messages/' + props.message.id + '/attachments/'
   const photos = props.message.attachments.filter((file) => isImage(file.mime))
   const files = ref(props.message.attachments.filter((file) => !isImage(file.mime)))
   let observer: ResizeObserver | undefined
   onMounted(async () => {
     if (!gallery.value) return
-    let height = 0
+    let height = gallery.value.getBoundingClientRect().height
     observer = new ResizeObserver(([entry]) => {
       const next = entry.contentRect.height
       emit('resize', gallery.value!, next - height)
@@ -26,6 +27,7 @@
     })
     observer.observe(gallery.value)
     const results = await Promise.allSettled(photos.map((file) => api<string>(source + file.id)))
+    loading.value = false
     results.forEach((result, index) => {
       if (result.status === 'rejected') files.value.push(photos[index])
       else if (gallery.value) images.value.push(result.value)
@@ -54,7 +56,11 @@
 </script>
 <template>
   <div v-if="photos.length" ref="gallery" class="chat-photos">
+    <div v-if="loading" class="image-gallery" :class="'tiles-' + photos.length" inert>
+      <button v-for="photo in photos" :key="photo.id" />
+    </div>
     <ImageGallery
+      v-else
       :images="images"
       :locale="locale"
       mode="compact"
@@ -76,3 +82,12 @@
     <Download />
   </button>
 </template>
+<style scoped>
+  .chat-photos .image-gallery button {
+    aspect-ratio: 1;
+    background: var(--line);
+  }
+  .chat-photos :deep(.tiles-1 img) {
+    aspect-ratio: auto 1;
+  }
+</style>

@@ -132,7 +132,7 @@ main.shell:has(.inbox) {
   border-bottom: 1px solid var(--line);
   padding: 0 22px;
 }
-.conversation header button {
+.conversation .page-bar .pop button {
   font-size: 13px;
   color: var(--muted);
 }
@@ -343,9 +343,7 @@ main.shell:has(.inbox) {
     margin-top: -10px;
     display: block;
     min-height: 0;
-    height: calc(
-      var(--chat-height, 100dvh) - 57px - env(safe-area-inset-top) - var(--nav-space, 0px)
-    );
+    height: calc(var(--chat-height, 100dvh) - var(--bar-height) - var(--nav-space, 0px));
   }
   .inbox .channels,
   .conversation {
@@ -359,7 +357,7 @@ main.shell:has(.inbox) {
   main.shell:has(.inbox) {
     padding-bottom: 0;
   }
-  .inbox header {
+  .inbox .channels header {
     height: 48px;
     padding-inline: 10px;
     gap: 5px;

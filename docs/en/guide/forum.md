@@ -15,7 +15,7 @@ Select **Island teal** (default), **Bay blue**, **Iris**, **Rose**, or **Amber**
 - **Website, PWA and apps** — Sign in and open the avatar menu or **Settings → Accent color**. The theme button in the header cycles through system, light and dark modes.
 - **WeChat** — Open **Me** and tap the settings icon to choose a display mode and accent color.
 
-All clients read [palettes.ts](https://github.com/dawnim/laravel-simple/blob/main/resources/js/palettes.ts). To add a color, give it a stable `name`, a translated `label`, and a value for both `light` and `dark`.
+All clients read [palettes.json](https://github.com/dawnim/laravel-simple/blob/main/resources/js/palettes.json). To add a color, give it a stable `name`, a translated `label`, and a value for both `light` and `dark`.
 
 ## Browse and publish topics {#publish}
 
@@ -29,7 +29,7 @@ The feed opens on **Active**. Choose a board and a sort order. The website and a
 
 Choose **Publish** and select a board. Drafts stay on the current device. Both formats appear in the same feed.
 
-For short posts and replies, the toolbar sits below the text box. The submit button sits on the far right of the toolbar on the web, in the PWA and in the apps. In WeChat, look in the top right of the editor.
+On phones, the website, PWA and apps show **Feed**, **Boards**, **+**, **Messages** and **Me** along the bottom. Tap **+** to start a post or article, choose a board and tap **Publish** in the top right. When reading a topic, tap the board name at the top to browse that board. Use **…** to share or copy the link.
 
 On desktop, the emoji and [photo](./media.md#library) pickers open beside their buttons without moving the text box. On phones, either picker takes the place of the keyboard. Insert several emoji, then tap the keyboard icon to resume typing at the cursor.
 
@@ -84,6 +84,10 @@ The [topic handler](https://github.com/dawnim/laravel-simple/blob/main/handlers/
 
 ## Replies, quotes, and mentions {#notifications}
 
+On a phone, tap **Say something…** at the bottom of a topic to expand the reply box, or tap the smiley to open the emoji picker. On the mobile website, PWA and apps, collapsing the box leaves a one-line draft preview. Tap it to resume writing. After you submit, the keyboard closes and the page scrolls to your reply.
+
+The compact editor places its toolbar below the text box on desktop and mobile. Select **Reply** at the far right to send. In WeChat, the button is at the top right of the reply panel.
+
 Type `@` in a topic or reply and choose a member from the suggestions. Each submission can mention up to ten people. When one reply both quotes and mentions the same person, they receive a single notification.
 
 To verify delivery, use two accounts.
@@ -109,15 +113,15 @@ sequenceDiagram
     S-->>B: Return content visible to the recipient
 ```
 
-The [notification handler](https://github.com/dawnim/laravel-simple/blob/main/actions/notifications.go) groups reasons by recipient. The [realtime client](https://github.com/dawnim/laravel-simple/blob/main/resources/js/live.ts) refreshes unread counts and messages after reconnecting. Native apps can also receive [push notifications](./mobile.md#push).
+The [notification handler](https://github.com/dawnim/laravel-simple/blob/main/actions/notifications.go) groups reasons by recipient. The [realtime client](https://github.com/dawnim/laravel-simple/blob/main/resources/js/live.ts) refreshes unread counts and messages after reconnecting. The website, PWA and native apps can also receive [push notifications](./mobile.md#push).
 
-## Public chat and direct messages {#chat}
+## Chat Plaza and direct messages {#chat}
 
-Open **Messages → Public chat** to join a discussion. To send a direct message, visit a member’s profile and choose **Message**. The inbox also contains **Notifications** and [Announcements](./announcements.md).
+Open **Messages → Chat Plaza** to join a discussion. To send a direct message, visit a member’s profile and choose **Message**. The inbox also contains **Notifications** and [Announcements](./announcements.md).
 
 | Conversation | Text limit | Attachments and actions |
 | --- | --- | --- |
-| Public chat | 1,000 characters per message | Up to nine attachments, replies, quotes, and mentions. Each account can send one message per second |
+| Chat Plaza | 1,000 characters per message | Up to nine attachments, replies, quotes, and mentions. Each account can send one message per second |
 | Direct message | 2,000 characters per message | Up to nine attachments, replies, quotes, and an option to block the other member |
 
 The chat toolbar stays above the input. On phones, switch between emoji, photos and files, then tap the keyboard icon to resume typing at the cursor. You can recall your own messages within two minutes.
@@ -125,6 +129,19 @@ The chat toolbar stays above the input. On phones, switch between emoji, photos 
 - **Photos and files** — Tap the image icon or paperclip to [browse recent photos or files](./media.md#library). **Selecting an item sends it immediately.** Your draft stays in the input.
 - **Desktop** — Press Enter to send and Shift + Enter to insert a line break. When choosing an input method candidate or an @mention, Enter confirms that selection first.
 - **Mobile, PWA, apps and WeChat** — Use the keyboard’s send key. For emoji-only messages, a send icon appears in the lower-right corner of the input. Line breaks in the Mini Program depend on WeChat and the keyboard.
+
+### Chat Plaza alerts and online members {#lobby}
+
+In **Chat Plaza**, select **…** in the top right, or **Chat settings** in WeChat. Both preferences apply to your account across devices. Muted messages remain visible in the conversation, and you can still find interactions in **Notifications**.
+
+| Setting | Default | Effect when enabled |
+| --- | --- | --- |
+| Mute regular messages | On | Other members’ general messages do not trigger push notifications |
+| Mute mentions | Off | Mentions, replies and quotes directed at you in Chat Plaza do not trigger push notifications |
+
+Only one rule applies to each message. Keep the defaults for alerts about mentions, replies and quotes only. Muted mentions stay silent even when you allow regular messages.
+
+**Online now** counts [connected community accounts](./realtime.md#channels), including members browsing topics. Each account counts once across devices. The list refreshes every 15 seconds while settings are visible. Select an avatar to open the member’s profile.
 
 ### Catching up after a disconnect {#history}
 
@@ -154,7 +171,7 @@ Administrators use the **Community** section of the admin panel, subject to thei
 | Topics | Pinning changes the order. Moving changes the board. A locked topic remains readable but accepts no new replies, and ordinary authors cannot edit it |
 | Replies | Hidden replies disappear from public view |
 | Community users | Edit profiles, mute members, adjust points, view the ledger, or grant moderator access. Muted accounts cannot publish, reply, or send messages |
-| Public chat | Disabling public chat leaves direct messages available |
+| Chat Plaza | Direct messages remain available when Chat Plaza is disabled |
 
 Moderators can edit or delete other members’ topics and replies and ban accounts. When editing someone else’s content, a moderator may keep or remove existing images. They cannot open the author’s library or add new images. Moderator status grants no admin panel access.
 

@@ -22,9 +22,10 @@
   import EditorInput from '../components/EditorInput.vue'
   import Glyph from '../components/Icon.vue'
 
-  usePage('聊天')
   const code = ref('')
   const lobby = computed(() => code.value === 'lobby')
+  const peerName = ref('')
+  usePage(() => (lobby.value ? t('聊天广场') : peerName.value || t('聊天')))
   const peer = ref(0)
   const blocked = ref(false)
   const rows = ref<Message[]>([])
@@ -68,7 +69,7 @@
     const user = chat?.peer || (peer.value && (await bbs.user(peer.value)))
     if (current !== Taro.getCurrentInstance().page) return
     active = true
-    Taro.setNavigationBarTitle({ title: user ? user.name : t('聊天大厅') })
+    peerName.value = user ? user.name : ''
     if (code.value) await history('open', target)
     target = 0
   })
@@ -195,6 +196,7 @@
       }
       const item = await bbs.send(code.value, { ...data, request_id: requestId(data) })
       requestId.reset()
+      input.value?.close()
       if (content && text.value.trim() === content) text.value = ''
       if (reply.value?.id === data.reply_to_id) reply.value = undefined
       code.value = item.conversation_id
@@ -231,6 +233,16 @@
 
 <template>
   <view class="screen room" :class="theme" :style="colors">
+    <button
+      v-if="lobby"
+      id="lobby-settings"
+      class="row push small muted"
+      :aria-label="t('聊天广场设置')"
+      @tap="Taro.navigateTo({ url: '/pages/lobby' })"
+    >
+      {{ t('聊天设置') }}
+      <Glyph name="more-horizontal" />
+    </button>
     <scroll-view
       :scroll-y="true"
       class="grow stream"
@@ -332,6 +344,14 @@
   }
   .room .stream {
     height: 0;
+  }
+  #lobby-settings {
+    margin: 4px 12px 2px auto;
+    padding: 0 12px;
+    border-radius: 18px;
+    height: 34px;
+    flex: none;
+    background: var(--surface);
   }
   .message {
     align-items: flex-start;

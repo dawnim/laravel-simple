@@ -49,4 +49,7 @@ start()
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js').catch(console.warn)
+  navigator.serviceWorker.addEventListener('message', ({ data }) => {
+    if (data?.type === 'bbs.open') router.push(data.path)
+  })
 }

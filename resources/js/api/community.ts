@@ -59,6 +59,9 @@ export function community(request: Request) {
       ),
     removeReply: (id: number) => request<void>('/replies/' + id, 'DELETE'),
     announcements: (page = 1) => request<Page<Announcement>>('/announcements?page=' + page),
+    online: (page: number) => request<Page<Profile>>('/lobby/online?page=' + page),
+    lobbyMute: (key: 'lobby_mute' | 'lobby_mention_mute', mute: boolean) =>
+      request<Profile>('/me', 'PATCH', { [key]: Number(mute) }),
     conversations: async () =>
       (await request<{ items: Conversation[] }>('/conversations')).items || [],
     recall: (id: number) => request<void>('/messages/' + id, 'DELETE'),

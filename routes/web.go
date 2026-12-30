@@ -16,9 +16,9 @@ func Web(route *routing.Router, cfg *config.Config) {
 	site.Get("/u/{user}", forum.Index)
 	site.Get("/t/{id}", forum.Show)
 	site.Get("/announcements/{id}", forum.ShowAnnouncement)
-	site.Get("/compose", forum.Private("发布主题"))
-	site.Get("/settings", forum.Private("个人设置"))
-	site.Get("/messages", forum.Private("消息"))
-	site.Get("/messages/{chat}", forum.Private("消息"))
+	site.Get("/compose", forum.Private("发布主题", "compose"))
+	site.Get("/settings", forum.Private("个人设置", "settings"))
+	site.Get("/messages", forum.Private("消息", "messages"))
+	site.Get("/messages/{chat}", forum.Private("消息", "messages"))
 	route.View("/admin/", "app", nil)
 }

@@ -10,20 +10,22 @@ import (
 )
 
 type User struct {
-	ID              int64  `json:"id"`
-	UniqueID        string `json:"unique_id"`
-	Username        string `json:"username"`
-	Avatar          string `json:"avatar"`
-	AvatarID        int64  `json:"avatar_id"`
-	Status          int64  `db:",default" json:"status"`
-	Balance         int64  `json:"balance"`
-	Moderator       int64  `json:"moderator"`
-	MutedUntil      *int64 `json:"muted_until"`
-	Name            string `json:"name"`
-	Email           string `json:"email,omitempty"`
-	EmailVerifiedAt *int64 `json:"email_verified_at"`
-	Password        string `json:"-"`
-	SessionID       int64  `db:"-" json:"-"`
+	ID               int64  `json:"id"`
+	UniqueID         string `json:"unique_id"`
+	Username         string `json:"username"`
+	Avatar           string `json:"avatar"`
+	AvatarID         int64  `json:"avatar_id"`
+	Status           int64  `db:",default" json:"status"`
+	Balance          int64  `json:"balance"`
+	Moderator        int64  `json:"moderator"`
+	LobbyMute        int64  `db:",default" json:"lobby_mute"`
+	LobbyMentionMute int64  `json:"lobby_mention_mute"`
+	MutedUntil       *int64 `json:"muted_until"`
+	Name             string `json:"name"`
+	Email            string `json:"email,omitempty"`
+	EmailVerifiedAt  *int64 `json:"email_verified_at"`
+	Password         string `json:"-"`
+	SessionID        int64  `db:"-" json:"-"`
 	models.Timestamps
 }
 

@@ -23,7 +23,7 @@
     "build:android": "node --run mobile:build && cd mobile && node --run build:android"
   },
   "dependencies": {
-    "@dawnim/laravel-admin": "https://github.com/dawnim/laravel-admin/releases/download/v1.0.0/dawnim-laravel-admin-1.0.0.tgz",
+    "@dawnim/laravel-admin": "https://github.com/dawnim/laravel-admin/releases/download/v1.0.2/dawnim-laravel-admin-1.0.2.tgz",
     "element-plus": "2.14.4",
     "laravel-echo": "^2.6.3",
     "lucide-vue-next": "^1.0.0",

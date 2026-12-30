@@ -10,6 +10,8 @@ export interface Profile {
   moderator?: number
   balance?: number
   email?: string
+  lobby_mute?: number
+  lobby_mention_mute?: number
   muted_until?: number | null
 }
 export interface Announcement {

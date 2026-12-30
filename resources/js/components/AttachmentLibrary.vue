@@ -99,7 +99,7 @@
     search.value!.value = ''
     return load()
   }
-  defineExpose({ open, toggle })
+  defineExpose({ open, toggle, close: () => panel?.close() })
 </script>
 <template>
   <div ref="quick" class="library-panel" hidden @mousedown.prevent @click.stop>

@@ -12,7 +12,7 @@ Select **+** to pick a photo or file from your device. To find an older upload, 
 | --- | --- |
 | Forum avatar | In **Settings**, tap the camera on your avatar to upload a photo or pick one from **My photos**. Preview and save. The website, PWA and apps also accept image URLs. |
 | Short posts and replies | Select photos from the toolbar below the text box. On the web, you can also paste images. Preview or remove them before submitting. |
-| [Public chat and direct messages](./forum.md#chat) | Choosing an item from **My photos** or **My attachments** sends it immediately. Your draft stays in the input. |
+| [Chat Plaza and direct messages](./forum.md#chat) | Choosing an item from **My photos** or **My attachments** sends it immediately. Your draft stays in the input. |
 | Articles | Select a library image in the Markdown editor. On the web, you can also paste an image at the cursor. The article displays each image in place. |
 | Admin avatars and site logos | Upload an image, select one from the shared library, or paste an image URL into the form. |
 

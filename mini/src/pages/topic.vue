@@ -23,15 +23,15 @@
   import Markdown from '../components/Markdown.vue'
   import Post from '../components/Post.vue'
 
-  usePage('青屿社区')
   const params = useRouter().params
   const id = Number(params.id)
   const topic = ref<Topic>()
+  usePage(() => t(topic.value?.board_name || '青屿社区'))
   const replies = ref<Page<Reply>>()
   const error = ref('')
   const desc = ref(false)
   const authorOnly = ref(false)
-  const writing = ref(false)
+  const writing = ref<'keyboard' | 'emoji'>()
   const sending = ref(false)
   const uploading = ref(false)
   const edit = ref<Reply>()
@@ -100,7 +100,7 @@
     quote.value = mode === 'quote'
     content.value = edit.value?.content || ''
     images.value = edit.value?.image_ids.filter((i) => !edit.value!.inline_ids?.includes(i)) || []
-    writing.value = true
+    writing.value = mode === 'emoji' ? 'emoji' : 'keyboard'
   }
   async function send() {
     const data = {
@@ -113,7 +113,7 @@
     try {
       const saved = await bbs.reply(id, { ...data, request_id: requestId(data) }, edit.value?.id)
       requestId.reset()
-      writing.value = false
+      writing.value = undefined
       if (!edit.value) topic.value!.reply_count++
       authorOnly.value = false
       await load(1, saved.id)
@@ -224,24 +224,28 @@
           </text>
         </view>
       </view>
-      <view class="dock">
-        <view id="respond" class="row field muted ellipsis" @tap="reply()">
-          <Glyph name="edit" :size="16" />
-          {{
-            t(
-              locked
-                ? '主题已锁定'
-                : viewer
-                  ? '写下你的回复，支持 Markdown 和 @ 提及'
-                  : '登录后回复'
-            )
-          }}
-        </view>
+      <view v-if="!writing" class="dock row">
+        <button id="respond" class="grow field muted row" @tap="reply()">
+          <text class="ellipsis">
+            {{ t(locked ? '主题已锁定' : viewer ? '说点什么吧…' : '登录后回复') }}
+          </text>
+        </button>
+        <button
+          v-if="!locked"
+          id="reply-emoji"
+          class="round"
+          :aria-label="t('表情')"
+          @tap="reply(undefined, 'emoji')"
+        >
+          <Glyph name="smile" :size="23" />
+        </button>
       </view>
-      <view v-if="writing" class="overlay">
+      <view v-else class="overlay">
         <view class="sheet" style="padding-bottom: 0">
           <view class="row" style="margin-bottom: 16px">
-            <view class="round" @tap="writing = false"><Glyph name="close" :size="16" /></view>
+            <button class="round" :aria-label="t('收起回复')" @tap="writing = undefined">
+              <Glyph name="close" :size="16" />
+            </button>
             <text class="name grow ellipsis">
               {{
                 edit
@@ -264,7 +268,7 @@
             v-model="content"
             v-model:busy="uploading"
             v-model:ids="images"
-            reply
+            :reply="writing"
             :base="edit ? '/replies/' + edit.id : ''"
             :existing="edit?.image_ids"
             :moderating="!!edit && edit.author.id !== viewer?.id"
@@ -280,6 +284,14 @@
   </view>
 </template>
 <style>
+  #respond {
+    border-radius: 22px;
+    padding: 0 16px;
+    font-size: 14px;
+  }
+  #reply-emoji {
+    background: transparent;
+  }
   .quote {
     padding: 8px 10px;
     background: var(--wash);

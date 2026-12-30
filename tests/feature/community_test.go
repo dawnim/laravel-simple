@@ -142,6 +142,7 @@ func TestCommunityAccountsAndChat(t *testing.T) {
 	bob.GetJSON(lobby).AssertOK().AssertSee(body["content"])
 	admin.PatchJSON(toggle, off).AssertOK()
 	alice.GetJSON(lobby).AssertStatus(404)
+	alice.GetJSON("/api/bbs/lobby/online").AssertStatus(404)
 	bob.GetJSON(conversations + "/" + private.ConversationCode + "/messages").AssertOK().AssertSee("private words")
 	admin.PatchJSON(toggle, on).AssertOK()
 	alice.GetJSON(lobby).AssertOK().AssertSee(body["content"])

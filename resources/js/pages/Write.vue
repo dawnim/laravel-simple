@@ -5,14 +5,14 @@
   import { useRoute, useRouter } from 'vue-router'
   import { ChevronLeft, NotebookPen, MessageSquareText } from 'lucide-vue-next'
   import BoardIcon from '../components/BoardIcon.vue'
-  import ContentSkeleton from '../components/ContentSkeleton.vue'
   import { boardVersion, topicChange } from '../live'
   import { t } from '../i18n'
-  import { boardName, moderator, notice } from '../forum'
+  import { boardName, mobile, moderator, notice } from '../forum'
   import { viewer } from '../session'
   import { type Board, type Topic } from '../types'
   import { bbs } from '../api/request'
   import Composer, { type Draft } from '../components/Composer.vue'
+  import PageBar from '../components/PageBar.vue'
   const requestId = createSubmission()
   const route = useRoute(),
     router = useRouter()
@@ -29,6 +29,9 @@
   const ready = ref(false)
   const body = ref('')
   const mode = computed(() => (article.value ? 'article' : 'moment'))
+  const heading = computed(() =>
+    t(article.value ? (edit ? '编辑长帖' : '发布长帖') : edit ? '编辑动态' : '发布动态')
+  )
   async function refresh() {
     if (!viewer.value) return
     if (edit) {
@@ -89,14 +92,20 @@
   }
 </script>
 <template>
+  <PageBar v-if="mobile" :fallback="edit ? '/t/' + edit : '/'">
+    {{ heading }}
+    <template #actions>
+      <button class="primary" :disabled="!editor?.canSend" @click="editor?.send()">
+        {{ t(editor?.busy ? '上传中…' : '发布') }}
+      </button>
+    </template>
+  </PageBar>
   <section class="panel write stack" v-if="viewer && ready" :inert="editor?.sending">
-    <div class="row">
-      <button class="round" :title="t('返回')" @click="router.back"><ChevronLeft /></button>
-      <h2>
-        {{
-          article ? (edit ? t('编辑长帖') : t('发布长帖')) : edit ? t('编辑动态') : t('发布动态')
-        }}
-      </h2>
+    <div v-if="!mobile || !topic?.title" class="row">
+      <button v-if="!mobile" class="round" :title="t('返回')" @click="router.back"
+        ><ChevronLeft
+      /></button>
+      <h2 v-if="!mobile">{{ heading }}</h2>
       <button
         v-if="!topic?.title"
         class="push subtle"
@@ -158,5 +167,13 @@
     </small>
   </section>
   <button v-else-if="!viewer" class="primary" @click="router.push('/')">{{ t('返回广场') }}</button>
-  <ContentSkeleton v-else class="panel reading" />
+  <section
+    v-else
+    class="panel write stack skeleton"
+    :class="{ article }"
+    role="status"
+    :aria-label="t('正在加载…')"
+  >
+    <i /><i /><i class="draft-placeholder" /><i />
+  </section>
 </template>

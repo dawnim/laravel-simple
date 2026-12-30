@@ -32,6 +32,7 @@
   import { listen } from './live'
   import { device } from './platform'
   import Avatar from './components/Avatar.vue'
+  import PageBar from './components/PageBar.vue'
   import PalettePicker from './components/PalettePicker.vue'
 
   const route = useRoute(),
@@ -54,10 +55,10 @@
   const totalUnread = computed(() => unread.messages + unread.notifications)
   const tab = computed(() => {
     if (!mobile.value) return
-    if (route.path === '/')
-      return route.query.tab === 'boards' || route.query.board_id ? 'boards' : 'home'
+    if (route.path === '/' && !route.query.board_id && !route.query.keyword)
+      return route.query.tab === 'boards' ? 'boards' : 'home'
     if (route.path === '/messages/chat' && !route.query.to) return 'messages'
-    if (route.path === '/settings' || Number(route.params.user) === viewer.value?.id) return 'me'
+    if (Number(route.params.user) === viewer.value?.id) return 'me'
   })
   const query = ref('')
   const signup = ref(false)
@@ -66,13 +67,12 @@
   const identifier = ref('')
   const modal = ref<HTMLDialogElement>()
   const gallery = ref<HTMLDialogElement>()
-  const language = ref<HTMLDetailsElement>()
-  const accountMenu = ref<HTMLDetailsElement>()
   function closeMenus(event?: Event) {
-    for (const menu of [language.value, accountMenu.value]) {
-      if (!menu?.open || (event && menu.contains(event.target as Node))) continue
+    for (const menu of document.querySelectorAll<HTMLDetailsElement>(
+      '.top details[open], .page-menu[open]'
+    )) {
+      if (event && menu.contains(event.target as Node)) continue
       menu.open = false
-      if (!event) menu.querySelector('summary')?.focus({ preventScroll: true })
     }
   }
   const error = ref('')
@@ -130,7 +130,10 @@
       const credentials = signup.value
         ? account.value
         : { email: identifier.value, password: account.value.password }
-      const data = await bbs.login({ ...credentials, platform: device.app?.platform }, signup.value)
+      const platform =
+        device.app?.platform ??
+        (matchMedia('(display-mode: standalone)').matches ? 'pwa' : undefined)
+      const data = await bbs.login({ ...credentials, platform }, signup.value)
       await setSession(data.token)
       await loadProfile()
       account.value.password = ''
@@ -153,7 +156,7 @@
   }
 </script>
 <template>
-  <header class="top" @keydown.esc="closeMenus()">
+  <header v-if="!mobile || tab" class="top" @keydown.esc="closeMenus()">
     <div class="shell row">
       <RouterLink class="brand row" to="/" :aria-label="t('青屿社区')">
         <img :src="island" alt="" width="34" height="34" />
@@ -183,11 +186,7 @@
           App
         </RouterLink>
       </nav>
-      <RouterLink v-if="mobile && inDownload" to="/" class="row back-feed push">
-        <ChevronLeft />{{ t('返回广场') }}
-      </RouterLink>
       <form
-        v-else
         class="search row"
         @submit.prevent="
           router.push({ path: '/', query: query.trim() ? { keyword: query.trim() } : {} })
@@ -207,7 +206,7 @@
         {{ t('发布') }}
       </RouterLink>
       <RouterLink
-        v-else-if="showDownload && !inDownload"
+        v-else-if="showDownload"
         to="/download"
         class="round get-app"
         title="App"
@@ -215,7 +214,7 @@
       >
         <Smartphone />
       </RouterLink>
-      <details ref="language" class="language">
+      <details class="language">
         <summary class="round" :title="t('语言')" :aria-label="t('语言')">
           <Languages />
         </summary>
@@ -242,7 +241,7 @@
         <Sun v-else-if="theme === 'light'" />
         <Moon v-else />
       </button>
-      <details v-if="viewer" ref="accountMenu" class="account">
+      <details v-if="viewer" class="account">
         <summary :aria-label="t('账号')"><Avatar :user="viewer" /></summary>
         <div class="panel pop">
           <strong>{{ viewer.name }}</strong>
@@ -265,6 +264,10 @@
       <button class="login-link" v-else @click="login = true">{{ t('登录') }}</button>
     </div>
   </header>
+  <PageBar v-else-if="inDownload">App</PageBar>
+  <PageBar v-else-if="route.path === '/settings'" :fallback="viewer && '/u/' + viewer.id">
+    {{ t('个人设置') }}
+  </PageBar>
   <main :class="{ shell: !inDownload }" :key="viewer?.id">
     <RouterView v-slot="{ Component }">
       <KeepAlive include="Feed" :max="4">

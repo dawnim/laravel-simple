@@ -28,7 +28,7 @@ func (f *Registration) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Name, rule.Required, rule.Max(40)),
 		rule.Field(&f.Email, rule.Required, rule.Email, rule.Max(255)),
-		rule.Field(&f.Platform, rule.In("ios", "android")),
+		rule.Field(&f.Platform, rule.In("ios", "android", "pwa")),
 		rule.Field(&f.Password, rule.Required, rule.Min(6), rule.Max(72)))
 }
 

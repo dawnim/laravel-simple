@@ -61,6 +61,12 @@ sequenceDiagram
 
 公开内容改动要同时检查 [Go 模板](https://github.com/dawnim/laravel-simple/blob/main/resources/views/forum.html)、[Vue 详情页](https://github.com/dawnim/laravel-simple/blob/main/resources/js/pages/Discussion.vue)和[微信详情页](https://github.com/dawnim/laravel-simple/blob/main/mini/src/pages/topic.vue)。登录用户的收藏和私信等个人数据通过授权接口获取。参见[首屏与 SEO 验收](./forum.md#seo)。
 
+### 移动导航和加载占位 {#navigation}
+
+[App.vue](https://github.com/dawnim/laravel-simple/blob/main/resources/js/App.vue) 在广场、版块列表、消息列表和自己的主页显示底部导航。进入帖子、发布页或会话后，顶部切换为 [PageBar.vue](https://github.com/dawnim/laravel-simple/blob/main/resources/js/components/PageBar.vue)。点返回时优先回到上一页。直接打开分享链接时，帖子可回到所属版块，会话可回到消息列表。
+
+直接刷新设置、消息或发布页时，Go 先输出对应布局的骨架屏。Vue 加载数据时通过 [ContentSkeleton.vue](https://github.com/dawnim/laravel-simple/blob/main/resources/js/components/ContentSkeleton.vue) 为帖子、回复和消息列表预留空间。修改页面布局时，同步检查 `resources/views/forum.html` 和 `resources/js/styles/skeleton.css`。可在浏览器限速后分别刷新公开帖子和私信页，确认公开正文直接可读，私信内容只在身份验证后出现。
+
 ## 跟着一次收藏读代码 {#favorite}
 
 1. 点击「收藏」时，共用的 [TopicActions.vue](https://github.com/dawnim/laravel-simple/blob/main/resources/js/components/TopicActions.vue) 发出 `favorite` 事件。按钮顺序和计数在这里维护，图标由各端通过插槽提供。
@@ -80,10 +86,11 @@ sequenceDiagram
 
 | 需求 | 修改位置 |
 | --- | --- |
-| 添加主题色 | 在 `resources/js/palettes.ts` 增加明暗色值，补充[名称翻译](./forum.md#languages)。各端从同一份列表读取 |
+| 添加主题色 | 在 `resources/js/palettes.json` 增加明暗色值，补充[名称翻译](./forum.md#languages)。各端从同一份列表读取 |
 | 修改发帖字段 | 对照[发布请求](./forum.md#publish)，核对 `resources/js/pages/Write.vue` 和 `mini/src/pages/publish.vue` 生成的请求体，再更新 Go 校验和返回类型 |
 | 调整图库与头像 | 网站和 App 看 `resources/js/pages/Settings.vue`，微信看 `mini/src/pages/settings.vue`。选图后提交附件编号，见[文件引用](./media.md#inventory) |
 | 调整聊天 | 网站和 App 看 `resources/js/pages/messages/`，微信看 `mini/src/pages/chat.vue`。消息合并、纯表情识别共用 `resources/js/api/messages.ts` |
+| 调整广场提醒和在线成员 | 共享逻辑在 `resources/js/composables/lobby.ts`，网页和 App 使用 `resources/js/pages/messages/LobbySettings.vue`，微信使用 `mini/src/pages/lobby.vue` |
 | 排查跨端未读数 | 检查 `resources/js/live.ts`、`mini/src/realtime.ts` 和 [Reverb 频道授权](./realtime.md#channels) |
 
 ## 验证与发布 {#verify}

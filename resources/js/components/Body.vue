@@ -3,7 +3,7 @@
   import { md, loadMarkdown } from '../composables/markdown'
   import { useRouter } from 'vue-router'
 
-  import { editorLocale as locale } from '../i18n'
+  import { editorLocale as locale, t } from '../i18n'
   import { openImages } from '../forum'
   import { type Profile } from '../types'
   const props = defineProps<{
@@ -43,8 +43,11 @@
   }
 </script>
 <template>
+  <div v-if="markdown && !md" class="skeleton" role="status" :aria-label="t('正在加载…')">
+    <i /><i />
+  </div>
   <div
-    v-if="markdown"
+    v-else-if="markdown"
     :key="locale + body"
     class="markdown-body"
     ref="root"

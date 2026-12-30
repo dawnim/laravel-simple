@@ -7,7 +7,7 @@
     type Bills,
     type Profile
   } from '../../../resources/js/types'
-  import { palettes } from '../../../resources/js/palettes'
+  import palettes from '../../../resources/js/palettes.json'
   import {
     bbs,
     colors,

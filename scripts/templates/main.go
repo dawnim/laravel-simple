@@ -32,7 +32,7 @@ func pack(template string, out io.Writer) error {
 	}
 	if template == "bbs" {
 		paths = append(paths, "actions", "admin/src/views", "bootstrap", "commands", "database", "events", "handlers",
-			"jobs", "lang", "listeners", "mini", "mobile", "models", "notifications", "resources/js", "resources/views/forum.html",
+			"jobs", "lang", "listeners", "mini", "mobile", "models", "notifications", "resources/forum.go", "resources/js", "resources/views/forum.html",
 			"routes", "services", "tests", "public/favicon.ico", "public/pwa", "public/sw.js")
 	} else {
 		paths = append(paths, "database/schema/schema.go", "tests/tests.go", "scripts/templates/admin")
@@ -93,7 +93,7 @@ func pack(template string, out io.Writer) error {
 				data = bytes.ReplaceAll(data, []byte(", 'resources/js/main.ts', 'resources/js/style.css'"), nil)
 			case ".env.example":
 				data = bytes.ReplaceAll(data, []byte("DEMO_USER_PASSWORD=\n"), nil)
-				data = bytes.ReplaceAll(data, []byte("\n# 社区 App 下载与推送\nBBS_IOS_URL=\nBBS_ANDROID_URL=\nGORUSH_URL=\nGORUSH_TOKEN=\n"), nil)
+				data, _, _ = bytes.Cut(data, []byte("\n# 社区 App 下载与推送\n"))
 			}
 		}
 		h := &zip.FileHeader{Name: name, Method: zip.Deflate}

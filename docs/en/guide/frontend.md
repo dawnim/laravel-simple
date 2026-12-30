@@ -61,6 +61,12 @@ The topic endpoint already counts the visit. Pass `?preview=1` when previewing a
 
 When changing public content, check the [Go template](https://github.com/dawnim/laravel-simple/blob/main/resources/views/forum.html), [Vue discussion page](https://github.com/dawnim/laravel-simple/blob/main/resources/js/pages/Discussion.vue) and [WeChat topic page](https://github.com/dawnim/laravel-simple/blob/main/mini/src/pages/topic.vue). The client loads personal data such as saved posts and direct messages through authenticated endpoints. See [initial HTML and SEO](./forum.md#seo).
 
+### Mobile navigation and loading states {#navigation}
+
+[App.vue](https://github.com/dawnim/laravel-simple/blob/main/resources/js/App.vue) shows bottom navigation on the feed, board list, inbox and your own profile. Topics, the publishing screen and conversations use [PageBar.vue](https://github.com/dawnim/laravel-simple/blob/main/resources/js/components/PageBar.vue). Back follows page history when available. On a direct visit, a topic leads back to its board and a conversation leads back to the inbox.
+
+When you reload settings, messages or the publishing screen, Go first renders a skeleton matching the page layout. Vue uses [ContentSkeleton.vue](https://github.com/dawnim/laravel-simple/blob/main/resources/js/components/ContentSkeleton.vue) to reserve space for posts, replies and messages as they load. Check `resources/views/forum.html` and `resources/js/styles/skeleton.css` together when changing a layout. Throttle the browser network and reload a public topic and a private conversation. Public text should be readable immediately, while private messages appear only after authentication.
+
 ## Follow a save action through the code {#favorite}
 
 1. Selecting **Save** makes the shared [TopicActions.vue](https://github.com/dawnim/laravel-simple/blob/main/resources/js/components/TopicActions.vue) emit `favorite`. It renders actions and counters in order. Each client provides icons through slots.
@@ -80,9 +86,10 @@ The web and native apps use [Composer.vue](https://github.com/dawnim/laravel-sim
 
 | Change | Files to check |
 | --- | --- |
-| Add a palette | Define light and dark colors in `resources/js/palettes.ts` and [translate the name](./forum.md#languages). All clients read the same list. |
+| Add a palette | Define light and dark colors in `resources/js/palettes.json` and [translate the name](./forum.md#languages). All clients read the same list. |
 | Change a post field | Compare the [publish request](./forum.md#publish) in `resources/js/pages/Write.vue` and `mini/src/pages/publish.vue`, then update Go validation and response types. |
 | Change the avatar picker | See `resources/js/pages/Settings.vue` and `mini/src/pages/settings.vue`. Submit the selected attachment ID as described in [file references](./media.md#inventory). |
+| Change Chat Plaza preferences and the online list | The website and apps use `resources/js/pages/messages/LobbySettings.vue`. WeChat uses `mini/src/pages/lobby.vue`. Both share `resources/js/composables/lobby.ts`. |
 | Change chat | The web and apps use `resources/js/pages/messages/`. WeChat uses `mini/src/pages/chat.vue`. Both use `resources/js/api/messages.ts` to merge messages and detect emoji-only text. |
 | Investigate unread counts | Check `resources/js/live.ts`, `mini/src/realtime.ts` and [Reverb channel authorization](./realtime.md#channels). |
 

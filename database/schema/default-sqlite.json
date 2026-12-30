@@ -4396,6 +4396,14 @@
           "Default": null,
           "AutoIncrement": false,
           "Comment": ""
+        },
+        {
+          "Name": "web_push",
+          "Type": "TEXT",
+          "Nullable": true,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
         }
       ],
       "indexes": [
@@ -4440,7 +4448,7 @@
           "Primary": true
         }
       ],
-      "create": "CREATE TABLE \"user_tokens\" (\"id\" integer primary key autoincrement not null, \"user_id\" integer not null, \"sha256\" varchar not null, \"expires_at\" integer not null, \"platform\" varchar not null default '', \"push_token\" varchar null)",
+      "create": "CREATE TABLE \"user_tokens\" (\"id\" integer primary key autoincrement not null, \"user_id\" integer not null, \"sha256\" varchar not null, \"expires_at\" integer not null, \"platform\" varchar not null default '', \"push_token\" varchar null, \"web_push\" text null)",
       "index_sql": {
         "user_tokens_expires_at_index": "CREATE INDEX \"user_tokens_expires_at_index\" on \"user_tokens\" (\"expires_at\")",
         "user_tokens_push_token_unique": "CREATE UNIQUE INDEX \"user_tokens_push_token_unique\" on \"user_tokens\" (\"push_token\")",
@@ -4519,6 +4527,22 @@
           "Type": "INTEGER",
           "Nullable": true,
           "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "lobby_mute",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": "'1'",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "lobby_mention_mute",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": "'0'",
           "AutoIncrement": false,
           "Comment": ""
         },
@@ -4605,7 +4629,7 @@
           "Primary": true
         }
       ],
-      "create": "CREATE TABLE \"users\" (\"id\" integer primary key autoincrement not null, \"unique_id\" varchar not null default '', \"username\" varchar not null default '', \"avatar\" varchar not null default '', \"avatar_id\" integer not null default '0', \"status\" integer not null default '1', \"balance\" integer not null default '0', \"moderator\" integer not null default '0', \"muted_until\" integer null, \"name\" varchar not null, \"email\" varchar not null, \"email_verified_at\" integer null, \"password\" varchar not null, \"created_at\" integer not null, \"updated_at\" integer not null)",
+      "create": "CREATE TABLE \"users\" (\"id\" integer primary key autoincrement not null, \"unique_id\" varchar not null default '', \"username\" varchar not null default '', \"avatar\" varchar not null default '', \"avatar_id\" integer not null default '0', \"status\" integer not null default '1', \"balance\" integer not null default '0', \"moderator\" integer not null default '0', \"muted_until\" integer null, \"lobby_mute\" integer not null default '1', \"lobby_mention_mute\" integer not null default '0', \"name\" varchar not null, \"email\" varchar not null, \"email_verified_at\" integer null, \"password\" varchar not null, \"created_at\" integer not null, \"updated_at\" integer not null)",
       "index_sql": {
         "users_email_index": "CREATE INDEX \"users_email_index\" on \"users\" (\"email\")",
         "users_unique_id_index": "CREATE INDEX \"users_unique_id_index\" on \"users\" (\"unique_id\")",
@@ -4613,5 +4637,5 @@
       }
     }
   },
-  "checksum": "f85209b4c0b0b1bb752c54d43e4c6a2cef7412e9a29f29ccd8f9c3db689c7dbd"
+  "checksum": "dcd488e509d204b3a010f06e124390835bb3bf1f088f14e41154ab34fcf72bd7"
 }

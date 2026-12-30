@@ -41,7 +41,7 @@ func SendMessage(ctx context.Context, code string, in NewMessage) (models.Messag
 	limit := 2000
 	if code == "lobby" {
 		if !LobbyEnabled(ctx) {
-			return message, web.Errorf(404, "聊天室已关闭")
+			return message, web.Errorf(404, "聊天广场已关闭")
 		}
 		limit = 1000
 	}

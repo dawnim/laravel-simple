@@ -45,6 +45,8 @@ var apiCategories = map[string][]string{
 	"/api/bbs/notifications":               {"消息中心", "站内通知"},
 	"/api/bbs/unread":                      {"消息中心", "站内通知"},
 	"/api/bbs/conversations":               {"消息中心", "即时聊天"},
+	"/api/web-push":                        {"消息中心", "系统推送"},
+	"/api/bbs/lobby/online":                {"消息中心", "聊天广场"},
 	"/api/bbs/messages":                    {"消息中心", "即时聊天"},
 }
 
@@ -58,6 +60,9 @@ func API(route *routing.Router, _ *config.Config) {
 	account.Get("/profile", func(r *web.Request) *web.Response { return web.JSON(models.CurrentUser(r)) })
 	account.Post("/logout", apitokens.Destroy)
 	account.Post("/devices", apitokens.BindDevice)
+	account.Get("/web-push", apitokens.WebPush)
+	account.Put("/web-push", apitokens.BindWebPush)
+	account.Delete("/web-push", apitokens.UnbindWebPush)
 	Channels(account)
 	adminroutes.UserAttachments(account, func(r *web.Request) services.Owner {
 		return services.Owner{Type: "user", ID: models.CurrentUser(r).ID}
@@ -104,6 +109,7 @@ func API(route *routing.Router, _ *config.Config) {
 	signed.Put("/notifications/{id}/read", notices.Read)
 	signed.Put("/notifications/read", notices.Read)
 
+	signed.Get("/lobby/online", conversations.Online)
 	signed.Get("/conversations", conversations.Index)
 	signed.Post("/conversations", messages.Store)
 	signed.Get("/conversations/{id}/messages", messages.Index)

@@ -1,9 +1,43 @@
-.source h1 {
-  font-size: 21px;
-  overflow-wrap: anywhere;
-}
-.source h1.tabs {
+.source h1.tabs,
+.source h2.tabs {
   font-size: 1.1em;
+}
+.source h2.tabs {
+  min-height: 63px;
+}
+.source .pager:not(:has(a)) {
+  display: none;
+}
+.source .pager a {
+  line-height: 34px;
+}
+.source .story-body > h1:not(:has(+ .markdown-body)) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.source .boards small {
+  display: none;
+}
+.source .boards i,
+.source .strips a::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  background: var(--line);
+  flex: none;
+}
+.source .sorts {
+  flex: 0 0 min(235px, 46%);
+  height: 36px;
+}
+.source .empty i {
+  width: 38px;
+  height: 38px;
+  background: var(--wash);
 }
 .source :is(.story-body, .reply) > img {
   max-width: 100%;
@@ -17,12 +51,6 @@
 }
 .source .actions {
   min-height: 32px;
-}
-.source .actions i {
-  width: 38px;
-  height: 10px;
-  border-radius: 5px;
-  background: var(--line);
 }
 @media (scripting: none) {
   .source :is(.invite, .avatar, .actions i) {
@@ -73,7 +101,8 @@
   min-height: 62px;
   gap: 22px;
 }
-.tabs h3 {
+.tabs h3,
+.source .tabs > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -297,7 +326,7 @@ aside.stack {
   overflow: hidden;
   flex: none;
 }
-.intro > svg {
+.intro-art svg {
   --sky: color-mix(in srgb, var(--fill) 35%, #eaffff);
   --horizon: #fff0cd;
   --water: color-mix(in srgb, var(--fill) 72%, #eaffff);
@@ -309,7 +338,7 @@ aside.stack {
 .intro .stars {
   opacity: 0;
 }
-:root[data-theme='dark'] .intro > svg {
+:root[data-theme='dark'] .intro-art svg {
   --sky: color-mix(in srgb, var(--fill) 30%, #14273e);
   --horizon: var(--accent);
   --ridge: color-mix(in srgb, var(--fill) 52%, #293450);
@@ -320,13 +349,13 @@ aside.stack {
   opacity: 0.85;
 }
 @supports not (color: color-mix(in srgb, red, blue)) {
-  :root .intro > svg {
+  :root .intro-art svg {
     --sky: #a3dfd8;
     --ridge: #92c7b4;
     --water: #53aa9e;
     --coast: #0b655b;
   }
-  :root[data-theme='dark'] .intro > svg {
+  :root[data-theme='dark'] .intro-art svg {
     --sky: #223453;
     --ridge: #253552;
     --water: #20345e;
@@ -538,12 +567,25 @@ aside.stack {
   }
 }
 @media (max-width: 720px), (pointer: coarse) and (max-height: 520px) {
+  .source:has(.browse) .feed,
+  .source .browse .intro .subtle {
+    display: none;
+  }
+  .source .invite {
+    min-height: 66px;
+  }
+  .source h2.tabs {
+    min-height: 56px;
+  }
+  .source .sorts {
+    height: 34px;
+  }
   .browse.stack {
     display: flex;
     position: static;
     max-height: none;
   }
-  .browse .intro > svg {
+  .browse .intro-art svg {
     height: 106px;
   }
   .browse .boards a {
@@ -606,7 +648,7 @@ aside.stack {
     padding-inline: 14px;
   }
   .tabs h3,
-  .source h1.tabs {
+  .source :is(h1, h2).tabs {
     font-size: 15px;
   }
   .tabs .lucide {

@@ -87,10 +87,14 @@ func TestForumSource(t *testing.T) {
 		AssertSeeHTML(`<div class="excerpt"><p class="plain">清晨的风`).AssertDontSeeHTML("<script>bad()").AssertDontSee("正文的最后一段")
 	boardPath := fmt.Sprintf("/?board_id=%d", board.ID)
 	c.Get(boardPath+"&page=1&utm_source=qr").AssertOK().AssertTitle(board.Name+" · 青屿社区").
-		AssertLink("canonical", "http://example.com"+boardPath).AssertSee("潮汐笔记")
-	c.Get(fmt.Sprintf("/u/%d", uid)).AssertOK().AssertSee("清晨的风").AssertDontSee("@example.com")
+		AssertLink("canonical", "http://example.com"+boardPath).AssertSee("潮汐笔记").
+		AssertSeeHTML(`class="page-bar source-bar"`).AssertDontSeeHTML(`class="bottom-nav skeleton"`)
+	c.Get("/?tab=boards").AssertOK().AssertSeeHTML(`class="stack browse"`).AssertSeeHTML(`class="panel intro"`).AssertSeeHTML(`viewBox="0 0 320 106"`)
+	c.Get(fmt.Sprintf("/u/%d", uid)).AssertOK().AssertSee("清晨的风").AssertDontSee("@example.com").
+		AssertSeeHTML(`class="panel row profile"`).AssertDontSeeHTML(`class="panel row invite"`).AssertDontSeeHTML(`class="row strips"`)
 	c.Get(fmt.Sprintf("/t/%d", moment.ID)).AssertOK().AssertDontSeeHTML(`class="excerpt"`).AssertSeeHTML("清晨的风 &lt;script&gt;bad()&lt;/script&gt;")
 	c.Get(link+"?notice=7&keyword=test&board_id=2&page=1").AssertOK().AssertTitle("潮汐笔记 · 青屿社区").
+		AssertSeeHTML(`class="round page-back" href="`+boardPath+`"`).AssertSeeHTML(`<h3>`+board.Name+`</h3>`).
 		AssertMetaMissing("robots").AssertMeta("og:type", "article").
 		AssertMeta("article:section", board.Name).AssertMeta("twitter:card", "summary").
 		AssertSeeHTML(`itemtype="https://schema.org/DiscussionForumPosting"`).AssertSeeHTML(`itemprop="datePublished"`).
@@ -110,12 +114,24 @@ func TestForumSource(t *testing.T) {
 	c.GetJSON(feed+"?keyword=潮汐").AssertJSONPath("items.0.view_count", 3)
 	c.Get(link).AssertOK().AssertSee("阅读量 3")
 	admin.GetJSON(community+"/topics?keyword=潮汐").AssertOK().AssertJSONPath("data.items.0.view_count", 3)
-	for _, private := range []string{"/messages/chat", "/settings", "/compose", fmt.Sprintf("/u/%d?tab=saved", uid), fmt.Sprintf("/u/%d?tab=replies", uid)} {
+	for private, skeleton := range map[string]string{
+		"/messages/chat":                      "panel inbox",
+		"/messages/chat?to=2":                 "panel inbox selected",
+		"/messages/lobby":                     "panel inbox selected",
+		"/messages/announcements":             "panel inbox selected",
+		"/settings":                           "panel stack settings skeleton",
+		"/compose":                            "panel write stack skeleton",
+		"/compose?mode=article":               "panel write stack skeleton article",
+		fmt.Sprintf("/u/%d?tab=saved", uid):   "panel row profile skeleton",
+		fmt.Sprintf("/u/%d?tab=replies", uid): "panel row profile skeleton",
+	} {
 		writer.Get(private).AssertOK().AssertMeta("robots", "noindex, nofollow").
+			AssertSeeHTML(`class="`+skeleton+`"`).AssertSeeHTML(`role="status"`).
 			AssertHeader("Cache-Control", "private, no-store").AssertDontSeeHTML(`id="forum-data"`).
 			AssertDontSee("潮汐笔记").AssertDontSee("清晨的风")
 	}
-	c.Get("/?keyword=潮汐").AssertOK().AssertMeta("robots", "noindex, follow").AssertSee("潮汐笔记").AssertDontSee("清晨的风")
+	c.Get("/?keyword=潮汐").AssertOK().AssertMeta("robots", "noindex, follow").AssertSee("潮汐笔记").AssertDontSee("清晨的风").
+		AssertDontSeeHTML(`class="panel row invite"`)
 	hide := map[string]int{"value": 2}
 	admin.PatchJSON(fmt.Sprintf("%s/replies/%d/status", community, reply.ID), hide).AssertOK()
 	c.Get(link).AssertOK().AssertDontSee("这是")

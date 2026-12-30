@@ -29,8 +29,8 @@ var Menus = []admin.AdminMenu{
 	{Key: "bbs.users", Title: "社区用户", Path: "/bbs/users", Icon: "ri:group-line", ParentKey: "bbs", Type: "page", Sort: 440,
 		Fields:  community.UserFields,
 		Actions: []admin.MenuAction{{Key: "update", Title: "修改资料"}, {Key: "moderate", Title: "社区管理授权"}, {Key: "bills", Title: "积分流水"}, {Key: "adjust", Title: "调整积分"}, {Key: "mute", Title: "禁言"}, {Key: "status", Title: "更改状态"}}},
-	{Key: "bbs.messages", Title: "聊天大厅", Path: "/bbs/messages", Icon: "ri:chat-smile-3-line", ParentKey: "bbs", Type: "page", Sort: 450,
-		Actions: []admin.MenuAction{{Key: "hide", Title: "隐藏消息"}, {Key: "manage", Title: "开关大厅"}}},
+	{Key: "bbs.messages", Title: "聊天广场", Path: "/bbs/messages", Icon: "ri:chat-smile-3-line", ParentKey: "bbs", Type: "page", Sort: 450,
+		Actions: []admin.MenuAction{{Key: "hide", Title: "隐藏消息"}, {Key: "manage", Title: "开关广场"}}},
 }
 
 func Catalog() *adminroutes.Catalog {

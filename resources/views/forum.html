@@ -12,11 +12,16 @@
     <style media="(display-mode: standalone)">#forum .app-download { display: none }</style>
     <script>
       const mode = localStorage.getItem('bbs.theme')
-      document.documentElement.dataset.palette = localStorage.getItem('bbs.palette') || 'island'
-      document.documentElement.dataset.theme = mode && mode !== 'auto' ? mode :
+      const root = document.documentElement
+      const colors = {{shared "palettes"}}
+      const chosen = localStorage.getItem('bbs.palette')
+      const palette = colors.find(p => p.name === chosen) || colors[0]
+      root.dataset.palette = palette.name
+      root.style.setProperty('--accent-light', palette.light)
+      root.style.setProperty('--accent-dark', palette.dark)
+      root.dataset.theme = mode && mode !== 'auto' ? mode :
         matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
     </script>
-    {{if not .}}<link rel="stylesheet" href="/pwa/start.css">{{end}}
     <link rel="manifest" href="/pwa/manifest.json">
     <link rel="apple-touch-icon" href="/pwa/apple-touch-icon.png">
     <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
@@ -26,29 +31,45 @@
   </head>
   <body>
     <div id="forum">
-      {{with .}}
       <header class="top">
         <div class="shell row">
           <a class="brand row" href="/" aria-label="{{__ "青屿社区"}}">
             <img src="/pwa/island.svg" width="34" height="34" alt="">{{__ "青屿"}}
           </a>
-          {{with .Topic}}<a href="/?board_id={{.BoardID}}">{{$.Title}}</a>{{end}}
-          {{if .Download}}
-          <div class="row download-bar">
-            <i></i><i></i><i></i><span class="search"></span>
-            <a class="push back-feed" href="/">{{__ "返回广场"}}</a>
+          <div class="row loading-bar">
+            <i></i><i></i>
+            {{if .Download}}<i></i>{{else}}<a class="app-download" href="/download">App</a>{{end}}
+            <span class="search"></span>
             <span class="round"></span><span class="round"></span><span class="round"></span>
           </div>
-          {{else}}<a class="push app-download" href="/download">App</a>{{end}}
         </div>
       </header>
+      {{$primary := or (and .Topics (not (or .BoardID .Search .Profile))) (eq .Loading "profile" "channels")}}
+      {{if or $primary .Profile}}
+      <div class="bottom-nav skeleton{{if .Profile}} profile-nav{{end}}" aria-hidden="true">{{range list 1 2 3 4 5}}<i></i>{{end}}</div>
+      {{end}}
+      {{if not $primary}}
+      <header class="page-bar source-bar">
+        <a class="round page-back" href="{{if .Topic}}/?board_id={{.Topic.BoardID}}{{else if .Announcement}}/messages/announcements{{else if .BoardID}}/?tab=boards{{else}}/{{end}}" aria-label="{{__ "返回"}}">
+          <svg class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </a>
+        <h3>{{if .Profile}}{{.Profile.Name}}{{else if .Announcement}}{{__ "社区公告"}}{{else if .Download}}App{{else if eq .Loading "settings"}}{{__ "个人设置"}}{{else if eq .Loading "article"}}{{__ "发布长帖"}}{{else if eq .Loading "compose"}}{{__ "发布动态"}}{{else}}{{.Title}}{{end}}</h3>
+      </header>
+      {{end}}
       {{if .Download}}
       {{template "forum.download" .}}
+      {{else if .Loading}}
+      <main class="shell source" role="status" aria-label="{{__ "正在加载…"}}">
+        {{template "forum.loading" .Loading}}
+        <a class="load-retry subtle" href="">{{__ "重新加载"}}</a>
+      </main>
       {{else}}
       <main class="shell source{{if .Topics}} columns{{end}}">
-        <div class="stack{{if not .Topics}} reading{{end}}">
+        <div class="stack {{if .Topics}}feed{{else}}reading{{end}}">
           {{with .Announcement}}
+          <div class="row crumb"><a href="/messages/announcements">{{__ "社区公告"}}</a></div>
           <article class="panel story detail">
+            <header class="row byline">{{__ "青屿社区"}}</header>
             <div class="story-body">
               <h1>{{.Title}}</h1>
               <div class="markdown-body">{{$.Body}}</div>
@@ -56,6 +77,9 @@
           </article>
           {{else}}
           {{with .Topic}}
+          <div class="row crumb">
+            <a href="/">{{__ "广场"}}</a><span>/</span><a href="/?board_id={{.BoardID}}">{{$.Title}}</a>
+          </div>
           <article class="panel story detail" itemscope itemtype="https://schema.org/DiscussionForumPosting">
             <meta itemprop="datePublished" content="{{$.PublishedAt}}">
             <meta itemprop="headline" content="{{.PageTitle}}">
@@ -72,6 +96,7 @@
             </div>
             {{if not .Title}}{{template "forum.gallery" (dict "resource" "topics" "id" .ID "images" .ImageIDs.V "alt" (__ "动态图片"))}}{{end}}
             <footer class="row actions">
+              <i></i><i></i><i></i>
               <span class="push views">{{__ "阅读量"}} {{.ViewCount}}</span>
             </footer>
           </article>
@@ -79,24 +104,47 @@
             <h2 class="row tabs">{{__ "回复 · :n" "n" .ReplyCount}}</h2>
             {{range $i,$r := $.Replies.Items}}
             <article class="reply" id="r-{{.ID}}">
-              {{if .DeletedAt}}{{__ "此回复已删除"}}{{else}}
-              <a href="/u/{{.UserID}}">{{.Author.Name}}</a>
+              {{if .DeletedAt}}<small>{{__ "此回复已删除"}}</small>{{else}}
+              <div class="row byline">
+                <a class="author row" href="/u/{{.UserID}}"><span class="avatar"></span><span class="author-name">{{.Author.Name}}</span></a>
+                {{if eq .UserID $.Topic.UserID}}<span class="badge">{{__ "楼主"}}</span>{{end}}
+              </div>
+              {{with .Quote}}
+              <div class="quoted">
+                {{if .Name}}{{if $r.IsQuote}}{{__ "引用"}} {{.Name}} {{or .Content (__ "[图片]")}}{{else}}{{__ "回复"}} {{.Name}}{{end}}{{else}}{{__ "原内容已不可见"}}{{end}}
+              </div>
+              {{end}}
               <div class="markdown-body">{{index $.ReplyBodies $i}}</div>
               {{template "forum.gallery" (dict "resource" "replies" "id" .ID "images" .Gallery "alt" (__ "回复图片"))}}
+              {{if not $.Topic.LockedAt}}<div class="row actions" aria-hidden="true"><i></i><i></i></div>{{end}}
               {{end}}
             </article>
-            {{end}}
+            {{else}}<div class="empty">{{__ "还没有回复"}}</div>{{end}}
+            {{template "forum.pager" $.Pages}}
           </section>
+          <div class="panel respond skeleton" aria-hidden="true">
+            <i></i>{{if not .LockedAt}}<i class="draft-placeholder"></i>{{end}}
+          </div>
           {{else}}
+          {{with .Profile}}
+          <div class="panel row profile">
+            <span class="avatar"></span>
+            <div><h2>{{.Name}}</h2><small>@{{.Username}}{{with .UniqueID}} · UID {{.}}{{end}}</small></div>
+          </div>
+          {{end}}
+          {{if not (or .Search .Profile)}}
           <div class="panel row invite" aria-hidden="true">
             <span class="avatar"></span><span class="prompt"></span>
           </div>
+          {{end}}
           <section class="panel thread-list">
-            <h1 class="row tabs">{{.Title}}</h1>
+            <h1 class="row tabs"><span>{{.Title}}</span>{{if not .Profile}}<i class="sorts push" aria-hidden="true"></i>{{end}}</h1>
+            {{if not .Profile}}
             <nav class="row strips" aria-label="{{__ "版块"}}">
               <a href="/">{{__ "全部"}}</a>
               {{range .Boards}}<a href="/?board_id={{.ID}}">{{if eq .Name "综合讨论"}}{{__ .Name}}{{else}}{{.Name}}{{end}}</a>{{end}}
             </nav>
+            {{end}}
             {{range .Topics.Items}}
             <article class="story{{if .ImageIDs.V}} illustrated{{end}}">
               {{template "forum.byline" .}}
@@ -112,40 +160,112 @@
                 <span class="push views">{{__ "阅读量"}} {{.ViewCount}}</span>
               </footer>
             </article>
-            {{else}}<p class="empty">{{__ "暂无主题"}}</p>{{end}}
+            {{else}}
+            <div class="empty">
+              <i class="round" aria-hidden="true"></i>
+              {{if .Search}}<b>{{__ "没有找到相关主题"}}</b><a href="/">{{__ "返回广场"}}</a>
+              {{else if .Profile}}<b>{{__ "这里还没有内容"}}</b>
+              {{else}}<b>{{__ "这里还没有主题"}}</b><a class="primary" href="/compose">{{__ "发布第一条动态"}}</a>{{end}}
+            </div>
+            {{end}}
+            {{template "forum.pager" .Pages}}
           </section>
           {{end}}
-          <nav class="row pager" aria-label="{{__ "分页"}}">
-            {{with .Pages.PreviousPageURL}}<a rel="prev" href="{{.}}">{{__ "上一页"}}</a>{{end}}
-            {{with .Pages.NextPageURL}}<a rel="next" href="{{.}}">{{__ "下一页"}}</a>{{end}}
-          </nav>
           {{end}}
         </div>
-        {{if .Topics}}
-        <aside class="stack">
-          <nav class="panel boards" aria-label="{{__ "版块"}}">
-            <a class="row" href="/">{{__ "全部主题"}}</a>
-            {{range .Boards}}<a class="row" href="/?board_id={{.ID}}">{{if eq .Name "综合讨论"}}{{__ .Name}}{{else}}{{.Name}}{{end}}</a>{{end}}
-          </nav>
-        </aside>
-        {{end}}
+        {{if .Topics}}{{template "forum.aside" .}}{{end}}
       </main>
       <script>
-        if (matchMedia('(max-width: 720px), (pointer: coarse) and (max-height: 520px)').matches) {
+        const viewer = localStorage.getItem('bbs.token') && localStorage.getItem('bbs.viewer')
+        if (!viewer) document.querySelector('.respond .draft-placeholder')?.remove()
+        if (location.pathname === '/u/' + viewer) document.querySelector('.source-bar')?.remove()
+        else document.querySelector('.profile-nav')?.remove()
+        const layout = viewer && localStorage.getItem('bbs.layout.' + viewer)
+        if (layout === 'square' || (layout !== 'compact' && matchMedia('(max-width: 720px), (pointer: coarse) and (max-height: 520px)').matches)) {
           for (const grid of document.querySelectorAll('.source .image-gallery')) grid.classList.replace('compact', 'square')
         }
+        const clipped = Array.from(document.querySelectorAll('.source .excerpt:first-child'))
+          .filter(el => el.scrollHeight > el.clientHeight + 1)
+        for (const el of clipped) el.after(Object.assign(document.createElement('span'), {
+          className: 'more', textContent: {{__ "展开全文"}}
+        }))
       </script>
       {{end}}
-      {{else}}
-      <div class="forum-start" role="status" aria-label="{{__ "正在加载…"}}">
-        <img src="/pwa/island.svg" width="64" height="64" alt="">
-        <a href="">{{__ "重新加载"}}</a>
-      </div>
-      {{end}}
     </div>
-    {{if and . (not .Download)}}<script type="application/json" id="forum-data">{{.}}</script>{{end}}
+    {{if not (or .Download .Loading)}}<script type="application/json" id="forum-data">{{.}}</script>{{end}}
   </body>
 </html>
+
+{{define "forum.pager"}}
+<nav class="row pager" aria-label="{{__ "分页"}}">
+  {{with .PreviousPageURL}}<a rel="prev" href="{{.}}">{{__ "上一页"}}</a>{{end}}
+  {{with .NextPageURL}}<a rel="next" href="{{.}}">{{__ "下一页"}}</a>{{end}}
+</nav>
+{{end}}
+
+{{define "forum.aside"}}
+<aside class="stack{{if .Browse}} browse{{end}}">
+  <div class="panel intro">
+    <div class="intro-art">{{shared "intro"}}</div>
+    <div class="stack">
+      <h3>{{__ "青屿社区"}}</h3>
+      <p>{{__ "记录生活里的小事，和有趣的人聊聊。"}}</p>
+      <a class="subtle" href="/messages/chat">{{__ "进入聊天"}}</a>
+    </div>
+  </div>
+  <nav class="panel boards" aria-label="{{__ "版块"}}">
+    <h3>{{__ "浏览版块"}}</h3>
+    <a class="row" href="/"><i></i>{{__ "全部主题"}}</a>
+    {{range .Boards}}
+    <a class="row" href="/?board_id={{.ID}}">
+      <i></i><span>{{if eq .Name "综合讨论"}}{{__ .Name}}{{else}}{{.Name}}{{end}}
+        {{if $.Browse}}{{with .Description}}<small>{{if eq . "分享想法，交流见闻"}}{{__ .}}{{else}}{{.}}{{end}}</small>{{end}}{{end}}
+      </span>
+    </a>
+    {{end}}
+  </nav>
+</aside>
+{{end}}
+
+{{define "forum.rows"}}
+<div class="skeleton">
+  {{range list 1 2 3 4}}<div class="row preview"><i class="avatar"></i><i></i></div>{{end}}
+</div>
+{{end}}
+
+{{define "forum.loading"}}
+{{if eq . "settings"}}
+<section class="panel stack settings skeleton">
+  <h2>{{__ "个人设置"}}</h2>
+  <div class="row"><i class="avatar"></i><i></i></div>
+  {{range list 1 2 3 4}}<i></i><i class="field"></i>{{end}}
+  {{template "forum.rows"}}
+</section>
+{{else if eq . "article" "compose"}}
+<section class="panel write stack skeleton{{if eq . "article"}} article{{end}}">
+  <i></i><i></i><i class="draft-placeholder"></i><i></i>
+</section>
+{{else if eq . "profile"}}
+<div class="columns">
+  <div class="stack">
+    <div class="panel row profile skeleton"><i class="avatar"></i><i></i></div>
+    <div class="panel"><div class="row tabs skeleton"><i></i><i></i><i></i></div>{{template "forum.rows"}}</div>
+  </div>
+  <aside class="stack"><div class="panel">{{template "forum.rows"}}</div></aside>
+</div>
+{{else}}
+<section class="panel inbox{{if eq . "messages"}} selected{{end}}">
+  <div class="channels">
+    <header class="row"><h3>{{__ "消息"}}</h3></header>
+    {{template "forum.rows"}}
+  </div>
+  <div class="conversation">
+    <header class="row skeleton"><i></i></header>
+    {{template "forum.rows"}}
+  </div>
+</section>
+{{end}}
+{{end}}
 
 {{define "forum.download"}}
 <main class="download app-download">

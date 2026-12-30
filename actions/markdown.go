@@ -13,12 +13,13 @@ import (
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/extension"
+	"github.com/yuin/goldmark/renderer/html"
 	"github.com/yuin/goldmark/text"
 	"go.laravel.com/rate"
 	"go.laravel.com/str"
 )
 
-var markdown = goldmark.New(goldmark.WithExtensions(extension.GFM))
+var markdown = goldmark.New(goldmark.WithExtensions(extension.GFM), goldmark.WithRendererOptions(html.WithHardWraps()))
 var handle = regexp.MustCompile(`(?:https?://|www\.)[^\s\x00，。！？、]+|(?:^|[^\w@\\])@([a-z][a-z0-9_]{0,29})\b`)
 
 type PostText struct {

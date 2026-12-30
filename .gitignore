@@ -60,6 +60,7 @@ CONTRIBUTING
 /docs/images/*
 !/docs/images/forum-desktop.webp
 !/docs/images/forum-mobile.webp
+!/docs/images/forum-chat.webp
 !/docs/images/forum-layouts.webp
 !/docs/images/admin-dashboard.webp
 !/docs/images/admin-topics.webp

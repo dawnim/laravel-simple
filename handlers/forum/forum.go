@@ -24,10 +24,15 @@ import (
 	"app/handlers/topics"
 	translations "app/lang"
 	"app/models"
+	"app/resources"
 	"app/services"
 )
 
 type Page struct {
+	Loading      string                       `json:"-"`
+	Browse       bool                         `json:"-"`
+	Search       bool                         `json:"-"`
+	BoardID      int64                        `json:"-"`
 	Download     bool                         `json:"-"`
 	Announcement *models.Announcement         `json:"announcement,omitempty"`
 	Title        string                       `json:"-"`
@@ -51,6 +56,8 @@ func Localize(r *web.Request, next web.Next) *web.Response {
 		}
 	}
 	r = r.WithContext(lang.WithLocale(r, locale))
+	r = view.Share(r, "palettes", resources.Palettes)
+	r = view.Share(r, "intro", resources.Intro)
 	if links := services.From(r).Downloads; links.IOS != "" || links.Android != "" {
 		r = view.Share(r, "downloads", links)
 	}
@@ -59,10 +66,17 @@ func Localize(r *web.Request, next web.Next) *web.Response {
 	return next(r).WithHeader("Vary", "Cookie")
 }
 
-func Private(title string) web.Handler {
+func Private(title, layout string) web.Handler {
 	return func(r *web.Request) *web.Response {
 		head.Merge(r, head.Head{Title: lang.Get(r, title), Robots: "noindex, nofollow"})
-		return web.View("forum", nil).WithHeader("Cache-Control", "private, no-store")
+		page := Page{Loading: layout}
+		if layout == "messages" && r.PathValue("chat") == "chat" && r.URL.Query().Get("to") == "" {
+			page.Loading = "channels"
+		}
+		if layout == "compose" && r.URL.Query().Get("mode") == "article" {
+			page.Loading = "article"
+		}
+		return web.View("forum", page).WithHeader("Cache-Control", "private, no-store")
 	}
 }
 
@@ -76,7 +90,7 @@ func boardName(r *web.Request, name string) string {
 func Index(r *web.Request) *web.Response {
 	params := r.URL.Query()
 	if tab := params.Get("tab"); r.PathValue("user") != "" && (tab == "saved" || tab == "replies") {
-		return Private("个人主页")(r)
+		return Private("个人主页", "profile")(r)
 	}
 	f, err := r.Query[topics.Filters]()
 	if err != nil {
@@ -86,7 +100,11 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	page := Page{Title: lang.Get(r, "全部主题"), Boards: sections}
+	page := Page{
+		Title: lang.Get(r, "全部主题"), Boards: sections,
+		Browse: params.Get("tab") == "boards" && r.PathValue("user") == "",
+		Search: f.Keyword != "", BoardID: f.BoardID,
+	}
 	meta := head.Head{Type: "website", Description: lang.Get(r, "记录生活里的小事，和有趣的人聊聊。")}
 	if params.Has("board_id") {
 		i := slices.IndexFunc(sections, func(b models.Board) bool { return b.ID == f.BoardID })
@@ -110,7 +128,7 @@ func Index(r *web.Request) *web.Response {
 		page.Title = lang.Get(r, ":name发布的主题", "name", user.Name)
 		meta.Description = page.Title
 	}
-	if f.Keyword != "" {
+	if page.Search {
 		page.Title = lang.Get(r, "搜索「:keyword」", "keyword", f.Keyword)
 		meta.Robots = "noindex, follow"
 	}

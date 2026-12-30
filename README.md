@@ -26,12 +26,12 @@
 
 一条动态可以配 1 至 9 张图。长帖支持 Markdown 图文混排，首页自动提取摘要与配图，详情页保留正文中的图片位置。
 
-![手机端的社区首页、图文长帖与九宫格动态](docs/images/forum-mobile.webp)
+![社区首页、图文长帖与动态评论](docs/images/forum-mobile.webp)
 
 - **[外观](https://go.tealisle.com/guide/forum.html#appearance)**　提供岛屿青、海湾蓝、鸢尾紫、玫瑰红、琥珀橙五种主题色。明暗模式可手动切换，也可跟随系统。
 - **多语言**　内置中文和英文界面，支持[添加其他语言](https://go.tealisle.com/guide/forum.html#languages)。用户发布的内容保留原文。
 - **[个人图库](https://go.tealisle.com/guide/media.html#library)**　头像、帖子、回复和聊天可复用同一张图片。发帖和回复可在提交前预览配图，聊天选中后直接发送。
-- **消息**　消息中心集中展示回复、引用、提及和社区公告，支持私信与全站聊天。
+- **消息**　消息中心集中展示回复、引用、提及和社区公告，支持私信与聊天广场。
 - **长帖推送**　[配置 Telegram 群](https://go.tealisle.com/guide/telegram.html)后，新长帖可自动推送版块、标题和原文链接。短动态和回复不触发推送。
 - **内容管理**　后台可按角色授权置顶、锁定、移版、隐藏回复和禁言等操作。
 - **服务端渲染**　公开帖子的 HTML 包含标题、正文和回复，搜索引擎可直接读取。
@@ -106,7 +106,11 @@ go run . admin:install
 <a id="mobile"></a>
 ## 移动应用、PWA 与微信小程序
 
-手机网站、PWA 和 App 共用 [Vue 页面](resources/js/pages/)和底部导航。网站部署到 HTTPS 后，用户可将社区添加到主屏幕。iOS 和 Android 应用通过 [Capacitor](mobile/) 调用相机、相册、系统分享和推送通知。
+手机网站、PWA 和 App 共用 [Vue 页面](resources/js/pages/)和底部导航。打开帖子，顶部显示所属版块，轻点底部评论栏就能回复。iOS 和 Android 应用通过 [Capacitor](mobile/) 调用相机、相册、系统分享和推送通知。
+
+聊天广场可以查看在线成员，分别设置普通消息和提及提醒。将网站添加到主屏幕后，可在「个人设置」开启[系统通知](https://go.tealisle.com/guide/mobile.html)，接收私信和互动提醒。
+
+![聊天广场、广场设置与个人设置](docs/images/forum-chat.webp)
 
 论坛顶部的「App」打开[下载页](https://go.tealisle.com/guide/mobile.html#download)。可为 iOS 和 Android 分别配置下载地址，未配置的平台会显示添加到主屏幕的指引。
 

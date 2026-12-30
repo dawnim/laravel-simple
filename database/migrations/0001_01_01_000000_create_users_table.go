@@ -19,6 +19,8 @@ func createUsersTable(ctx context.Context) error {
 		table.BigInteger("balance").Default(0).Comment("可用积分")
 		table.TinyInteger("moderator").Default(0).Comment("社区管理员")
 		table.BigInteger("muted_until").Nullable().Comment("禁言截止时间")
+		table.TinyInteger("lobby_mute").Default(1).Comment("聊天广场普通消息免打扰")
+		table.TinyInteger("lobby_mention_mute").Default(0).Comment("聊天广场提及、回复和引用免打扰")
 		table.String("name").Comment("姓名")
 		table.String("email").Comment("登录邮箱").Index()
 		table.BigInteger("email_verified_at").Nullable().Comment("邮箱验证时间")

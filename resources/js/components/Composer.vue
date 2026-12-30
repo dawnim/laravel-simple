@@ -48,11 +48,12 @@
     disabled?: boolean
     moderating?: boolean
   }>()
-  const emit = defineEmits<{ change: [] }>()
+  const emit = defineEmits<{ change: []; sent: [] }>()
   const full = computed(() => props.kind === 'article')
   const chat = computed(() => ['chat', 'lobby'].includes(props.kind))
   const touch = !!device.app || (mobile.value && matchMedia('(pointer: coarse)').matches)
   const reply = computed(() => props.kind === 'reply')
+  const docked = computed(() => reply.value && mobile.value)
   const limit = computed(
     () => ({ article: 0, moment: 512, reply: 0, chat: 2000, lobby: 1000 })[props.kind]
   )
@@ -99,16 +100,19 @@
     }
     height = Math.max(height, visible)
     const covered = height - visible
-    const active = covered > 100 && root.querySelector('textarea:focus')
+    // 安卓返回键收起输入法时，文本框仍可能保留焦点。
+    const open = covered > 100
+    root.classList.toggle('ime-open', open)
+    const active = open && root.querySelector('textarea:focus')
     if (active) keyboardHeights.set(width, covered)
     const keyboard = keyboardHeights.get(width)
     root.style.setProperty('--keyboard', keyboard ? keyboard + 'px' : '')
     root.style.setProperty('--screen', height + 'px')
     root.style.setProperty(
       '--overlay',
-      covered > 100 ? Math.max(0, innerHeight - visible - viewport.offsetTop) + 'px' : ''
+      open ? Math.max(0, innerHeight - visible - viewport.offsetTop) + 'px' : ''
     )
-    if (active && !full.value && !chat.value && event?.type === 'resize') {
+    if (active && !full.value && !chat.value && !docked.value && event?.type === 'resize') {
       const toolbar = root.querySelector('.compose-tools')!
       const overlap = active.getBoundingClientRect().bottom - toolbar.getBoundingClientRect().top
       if (overlap > 0) window.scrollBy(0, overlap + 8)
@@ -149,9 +153,21 @@
     if (merged.size > 9) notice(t('最多添加 9 个附件'))
     persist()
   }
-  function showLibrary(trigger: HTMLElement, allFiles = false) {
+  function togglePanel(trigger?: HTMLElement, allFiles = false) {
+    const top = window.scrollY
     if (touch) preview.value = false
-    return library.value?.toggle(trigger, allFiles, touch ? editor.focus : undefined)
+    const result = trigger
+      ? library.value?.toggle(trigger, allFiles, touch ? editor.focus : undefined)
+      : emojis?.toggle()
+    // 编辑器会为行内工具栏滚动正文，吸底回复栏已在可视区内。
+    if (docked.value) window.scrollTo({ top, behavior: 'instant' })
+    return result
+  }
+  function dismiss() {
+    input.value?.querySelector('textarea')?.blur()
+    emojis?.close()
+    library.value?.close()
+    preview.value = false
   }
   async function choosePhoto(camera = false) {
     if (!device.app) return picker.value?.click()
@@ -316,7 +332,7 @@
         !full.value || props.moderating
           ? undefined
           : {
-              open: touch ? showLibrary : undefined,
+              open: touch ? togglePanel : undefined,
               list: attachments.list,
               remove: removeImage,
               toMarkdown: markup
@@ -348,7 +364,6 @@
   }
   async function send(message?: Draft) {
     if (message ? sending.value || props.disabled || muteNotice.value : !canSend.value) return
-    emojis?.close()
     const text = value.value
     const outgoing = message ?? { content: text.trim(), ids: files.value.map((f) => f.id) }
     const saved = localStorage.getItem(draft)
@@ -357,18 +372,22 @@
     sending.value = true
     try {
       await props.save(outgoing)
-      if (outgoing.separate) return
+      if (outgoing.separate) {
+        if (touch && value.value === text) dismiss()
+        return
+      }
       if (localStorage.getItem(draft) === saved) localStorage.removeItem(draft)
       if ((chat.value || reply.value) && input.value) {
         // 等待响应时可能已经开始写下一条。
         files.value = files.value.filter((file) => !outgoing.ids.includes(file.id))
         if (value.value !== text) return persist()
         editor.setValue('')
-        if (reply.value) {
+        if (touch || docked.value) dismiss()
+        else if (reply.value) {
           preview.value = false
-          if (touch) input.value.querySelector('textarea')?.blur()
-          else editor.focus()
+          editor.focus()
         }
+        emit('sent')
       }
     } catch (error) {
       notice((error as Error).message)
@@ -381,17 +400,20 @@
   }
   defineExpose({
     busy,
+    canSend,
     sending,
+    dismiss,
+    summary: computed(() => value.value.trim() || (files.value.length ? t('[图片]') : '')),
     convert,
     openLibrary: () => library.value?.open(),
     send,
-    focus: () => editor?.focus()
+    focus: (withEmoji = false) => (withEmoji ? togglePanel() : editor?.focus())
   })
 </script>
 <template>
   <div
     class="composer"
-    :class="{ full, chat, touch, compact: !full }"
+    :class="{ full, chat, touch, docked, compact: !full }"
     :data-picker-anchor="!full && !chat ? '' : undefined"
     @dragover.prevent
     @drop.prevent="!full && $event.dataTransfer && pick($event.dataTransfer.files)"
@@ -429,7 +451,7 @@
     </div>
     <div v-if="muteNotice" class="blocked" role="status">{{ muteNotice }}</div>
     <div v-if="!full" class="row compose-tools" @mousedown.prevent>
-      <button ref="emoji" class="round emoji-toggle" :title="t('表情')" @click="emojis?.toggle()">
+      <button ref="emoji" class="round emoji-toggle" :title="t('表情')" @click="togglePanel()">
         <Smile />
       </button>
       <button
@@ -445,7 +467,7 @@
         class="round photo-toggle"
         :title="t('个人图库')"
         :disabled="blocked"
-        @click="showLibrary($event.currentTarget as HTMLElement)"
+        @click="togglePanel($event.currentTarget as HTMLElement)"
       >
         <Images />
       </button>
@@ -463,7 +485,7 @@
         class="round file-toggle"
         :title="t('我的附件')"
         :disabled="blocked"
-        @click="showLibrary($event.currentTarget as HTMLElement, true)"
+        @click="togglePanel($event.currentTarget as HTMLElement, true)"
       >
         <Paperclip />
       </button>
@@ -495,7 +517,7 @@
         }}
       </span>
       <button
-        v-if="!chat"
+        v-if="!chat && (!mobile || reply)"
         class="primary"
         :class="{ push: reply }"
         :disabled="!canSend"
@@ -505,7 +527,7 @@
         {{ busy ? t('上传中…') : reply ? t('提交回复') : t('发布') }}
       </button>
     </div>
-    <footer v-else class="row">
+    <footer v-else-if="!mobile" class="row">
       <span v-if="busy">{{ t('上传中…') }}</span>
       <button class="primary push" :disabled="!canSend" @click="send()">
         <Send />

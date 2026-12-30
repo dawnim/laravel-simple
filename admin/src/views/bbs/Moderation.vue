@@ -33,12 +33,12 @@
       <TableHeader v-model:columns="columnChecks" :loading="loading" @refresh="load()">
         <template #left>
           <ElSpace v-if="chat">
-            <span>{{ t('全站聊天室') }}</span>
+            <span>{{ t('聊天广场') }}</span>
             <ElSwitch
               :model-value="lobby"
               :disabled="!can('manage')"
-              :aria-label="t('全站聊天室')"
-              @change="open('manage', lobby ? '关闭聊天室' : '开启聊天室', +!lobby)"
+              :aria-label="t('聊天广场')"
+              @change="open('manage', lobby ? '关闭广场' : '开启广场', +!lobby)"
             />
           </ElSpace>
         </template>
@@ -253,7 +253,7 @@
           </ElRadioGroup>
         </ElFormItem>
         <ElFormItem v-if="action.name === 'manage'" :label="t('影响范围')">{{
-          t(lobby ? '关闭后所有用户将退出大厅，保留聊天记录。' : '所有登录用户均可进入大厅。')
+          t(lobby ? '关闭后所有用户将退出广场，保留聊天记录。' : '所有登录用户均可进入广场。')
         }}</ElFormItem>
         <ElFormItem
           v-if="!['manage', 'update'].includes(action.name)"
