@@ -15,7 +15,7 @@ android {
     defaultConfig {
         applicationId "com.tealisle.bbs"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 8
+        versionCode 9
         versionName "1.0.7"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
