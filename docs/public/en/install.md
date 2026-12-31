@@ -9,7 +9,7 @@ Use Git, Go 1.27+ and Node.js 22.12 or later. Mobile development requires Node.j
 Choose one installation method. The CLI downloads a template from the [latest stable Simple release](https://github.com/dawnim/laravel-simple/releases/latest) by default. The following command uses `bbs.zip` for the community. Omit `--template=bbs` to use `admin.zip` for the admin panel alone.
 
 ```sh
-go run go.tealisle.com/create@latest my-app --template=bbs --no-install
+go run docs.tealisle.com/create@latest my-app --template=bbs --no-install
 cd my-app
 go run . admin:install --no-dev --no-interaction
 npm run dev

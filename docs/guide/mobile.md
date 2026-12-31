@@ -174,6 +174,7 @@ VITE_PUSH_ENABLED=false
 ```
 
 - `VITE_SITE_URL` 用于 API、附件和分享链接，只取协议、域名和端口。省略 `VITE_REVERB_URL` 时，实时连接沿用该地址。网关独立部署时可填写 `https://ws.example.com`。
+- 打包前，将 `VITE_REVERB_APP_KEY` 设为服务端的 `REVERB_APP_KEY` 公钥。缺少公钥时，App 登录后每 12 秒轮询一次。安装后进入聊天广场，确认 WebSocket 已连接。
 - 这些值会写入安装包。应用密钥、`REVERB_APP_SECRET`、推送网关令牌和签名凭据都应留在受控环境中。
 - API 和 WebSocket 分别校验来源。若代理或中间件限制 `/api/*` 跨域访问，允许 iOS 的 `capacitor://localhost` 和 Android 的 `https://localhost`，放行 `OPTIONS` 预检及 `Authorization`、`Content-Type` 请求头。
 

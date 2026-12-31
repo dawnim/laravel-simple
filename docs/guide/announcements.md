@@ -74,7 +74,7 @@ sequenceDiagram
 用[青屿 CLI](./quickstart.md#cli) 创建一个独立后台，使用空数据库完成练习。
 
 ```sh
-go run go.tealisle.com/create@latest bulletin --template=admin --no-dev
+go run docs.tealisle.com/create@latest bulletin --template=admin --no-dev
 cd bulletin
 ```
 

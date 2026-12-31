@@ -1,6 +1,6 @@
 # Maintaining the docs
 
-One VitePress site serves both languages, the reference manuals and the home page. You can publish the same Markdown files under `/docs/`, on a separate domain or through GitHub Pages.
+Both languages and all technical references live in `docs/`. VitePress builds one static site in `public/docs/`. The documentation domain and GitHub Pages use the same build command with different base paths.
 
 ## Local preview
 
@@ -12,7 +12,7 @@ npm --prefix docs ci
 npm --prefix docs run dev
 ```
 
-Open the address in the terminal. Preview Chinese at `/docs/` and English at `/docs/en/`. The preview updates as you edit Markdown.
+Open the address in the terminal. Preview Chinese at `/` and English at `/en/`. The preview updates as you edit Markdown.
 
 ## Maintain both languages
 
@@ -31,26 +31,45 @@ Link to other pages with relative paths such as `[Mobile setup](./mobile.md#run-
 
 Use `mermaid` code blocks for flowcharts and sequence diagrams. The toolbar at the bottom right lets readers zoom, reset the view, copy source, save a PNG and toggle full screen.
 
+Open a screenshot to zoom in. The homepage groups community and admin screenshots separately. In the guide, browse images within the current article. On desktop, use the left and right arrow keys to navigate, scroll to zoom and press Esc to close. On a phone, swipe between images, double-tap or pinch to zoom, drag to pan and tap once to close.
+
 ## Publish on a custom domain or GitHub Pages
 
-The same source files can serve both [TealIsle Docs](https://go.tealisle.com/en/) and [GitHub Pages](https://dawnim.github.io/laravel-simple/en/). The key difference is where the site starts. The domain serves the home page at `/`. The GitHub project site serves it at `/laravel-simple/`.
+The same source files can serve both [TealIsle Docs](https://docs.tealisle.com/en/) and [GitHub Pages](https://dawnim.github.io/laravel-simple/en/). The key difference is where the site starts. The domain serves the home page at `/`. The GitHub project site serves it at `/laravel-simple/`.
 
 ### Custom domain {#domain}
 
-For `https://go.tealisle.com/`, point the hostname at your web server and enable HTTPS. After installing the dependencies, build from the project root.
+For `https://docs.tealisle.com/`, point the hostname at your web server and enable HTTPS. After installing the dependencies, build from the project root.
 
 ```sh
-DOCS_BASE=/ DOCS_ORIGIN=https://go.tealisle.com npm --prefix docs run build:pages
+npm --prefix docs run build
 ```
 
-Serve the contents of `docs/.vitepress/dist/` from the document root. Keep the source checkout outside the public directory. Check `/en/guide/mobile.html` and `/en/install.md` directly.
+Set the document root for `docs.tealisle.com` to `public/docs/` inside the project. Keep the main site's document root at `public/`. Build locally or in CI and [deploy the static files](./operations.md#source) from a separate staging directory. Building directly in the live directory clears it first.
 
-`DOCS_BASE` is the public path with leading and trailing slashes. `DOCS_ORIGIN` is the scheme and host for absolute links in `llms.txt`. The Agent instructions on the home page use the current site and language.
+`DOCS_BASE` defaults to `/`. `DOCS_ORIGIN` defaults to `https://docs.tealisle.com` and sets the domain in `llms.txt`. The Agent instructions on the homepage use the current site and language.
 
-The TealIsle CLI uses the `go-import` tag at `/create/` to locate the project generator. Keep `create/index.html` in the published files and allow `/create` to redirect to `/create/`. Verify that the response identifies the `laravel-go-server` repository and its `create` subdirectory.
+#### How Go finds the installer
+
+In `go run docs.tealisle.com/create@latest my-app --template=bbs`, `@latest` selects a CLI version. The server only needs to serve `/create`. When fetching directly, Go requests `/create?go-get=1`. The build copies `docs/public/create/index.html` unchanged to `public/docs/create/index.html`. It tells Go where the module lives.
+
+```html
+<meta name="go-import" content="docs.tealisle.com/create git https://github.com/dawnim/laravel-go-server create">
+```
+
+Go looks in the [Server repository](https://github.com/dawnim/laravel-go-server/tree/main/create) under `create/` for the module and uses tags such as `create/v1.0.1`. A module proxy or cache can serve the code too. The CLI runs on the user's machine and downloads `bbs.zip` from the [latest Simple release](https://github.com/dawnim/laravel-simple/releases/latest). [CLI and template versions](./quickstart.md#cli) are independent.
+
+To serve the module entry directly with Nginx, add this location to the docs virtual host. After publishing a matching CLI tag, check both discovery and execution.
+
+```nginx
+location = /create {
+    try_files /create/index.html =404;
+}
+```
 
 ```sh
-curl -fsSL 'https://go.tealisle.com/create?go-get=1' | grep 'name="go-import"'
+curl -fsSL 'https://docs.tealisle.com/create?go-get=1' | grep 'name="go-import"'
+go run docs.tealisle.com/create@latest --help
 ```
 
 ### GitHub Pages {#github-pages}
@@ -59,19 +78,15 @@ curl -fsSL 'https://go.tealisle.com/create?go-get=1' | grep 'name="go-import"'
 2. The default path is `/<repository>/`. To change it, set the repository variable `DOCS_BASE` in **Settings → Secrets and variables → Actions → Variables**. Use `/` for a custom domain serving the docs at its root.
 3. Under **Actions → Docs → Run workflow**, select `main`. Open the site from the `github-pages` environment after deployment.
 
-The [Docs workflow](https://github.com/dawnim/laravel-simple/blob/main/.github/workflows/docs.yml) uses Node.js 24. Only changes under `docs/` trigger an automatic build. Pull requests check the build. Pushes to `main` publish the site to GitHub Pages.
+The [Docs workflow](https://github.com/dawnim/laravel-simple/blob/main/.github/workflows/docs.yml) uses Node.js 24. Changes under `docs/` or to the shared viewer `resources/js/components/ImagePreview.vue` trigger a build. Pull requests check the build. Pushes to `main` publish the site to GitHub Pages.
 
 To reproduce the project site locally, build with the same path and origin as the workflow. For a custom domain on Pages, set the repository variable `DOCS_ORIGIN` to your own origin.
 
 ```sh
-DOCS_BASE=/laravel-simple/ DOCS_ORIGIN=https://dawnim.github.io npm --prefix docs run build:pages
+DOCS_BASE=/laravel-simple/ DOCS_ORIGIN=https://dawnim.github.io npm --prefix docs run build
 ```
 
-Both commands write to `docs/.vitepress/dist/`. Publish each output before running the other command. You can also build `public/docs/` with `npm --prefix docs run build` to serve the guide at `/docs/` alongside the community.
-
-### Verify the deployment
-
-Run `npm --prefix docs run build:all` to check both builds. After publishing, open the mobile guide directly, switch languages, refresh a nested page and expand a diagram. If styles or nested pages fail to load, compare `DOCS_BASE` with the public path. See [VitePress deployment](https://vitepress.dev/guide/deploy) and [GitHub Pages workflows](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
+Each build replaces `public/docs/`. The Pages workflow uses its own checkout. For local verification, serve the output at `/laravel-simple/`. Open the mobile guide, switch languages, refresh a nested page and expand a diagram.
 
 ## Update the references
 

@@ -129,7 +129,13 @@
           {{with .Profile}}
           <div class="panel row profile">
             {{template "forum.avatar" .}}
-            <div><h2>{{.Name}}</h2><small>@{{.Username}}{{with .UniqueID}} · UID {{.}}{{end}}</small></div>
+            <div>
+              <h2 class="row">{{.Name}}{{with .LoginRegion}}{{template "forum.region" .}}{{end}}</h2>
+              <small class="row">
+                <span>@{{.Username}}</span>
+                {{with .UniqueID}}<span>UID {{.}}</span>{{end}}
+              </small>
+            </div>
           </div>
           {{end}}
           {{if not (or .Search .Profile)}}
@@ -193,10 +199,16 @@
       {{end}}
       {{if or (not .Loading) (eq .Loading "settings")}}
       {{with shared "footer"}}
-      <footer class="shell site-footer quiet">
-        <span class="row"><img src="/pwa/island.svg" width="20" height="20" alt="">{{.Copyright}}</span>
-        {{with .Records}}<div class="row">{{range .}}<a href="{{.URL}}" target="_blank" rel="noopener noreferrer">{{.Label}}</a>{{end}}</div>{{end}}
-        {{with .Links}}<div class="row">{{range .}}<a href="{{.URL}}" target="_blank" rel="noopener noreferrer">{{__ .Label}}</a>{{end}}</div>{{end}}
+      <footer class="shell site-footer quiet" aria-label="{{__ "关于我们"}}">
+        <div class="row footer-info">
+          <span class="row"><img src="/pwa/island.svg" width="20" height="20" alt="">{{.Copyright}}</span>
+          {{range .Records}}<a href="{{.URL}}" target="_blank" rel="noopener noreferrer">{{.Label}}</a>{{end}}
+        </div>
+        {{with .Links}}
+        <div class="row footer-links">
+          {{range .}}<a href="{{.URL}}" title="{{__ .Label}}" aria-label="{{__ .Label}}" target="_blank" rel="noopener noreferrer"></a>{{end}}
+        </div>
+        {{end}}
       </footer>
       {{end}}
       {{end}}
@@ -325,13 +337,7 @@
     <a class="row author" href="/u/{{.UserID}}" itemprop="url">{{template "forum.avatar" .Author}}<span class="author-name" itemprop="name">{{.Author.Name}}</span></a>
   </span>
   <a class="badge" href="/?board_id={{.BoardID}}">{{if eq .BoardName "综合讨论"}}{{__ .BoardName}}{{else}}{{.BoardName}}{{end}}</a>
-  {{with .Region}}
-  <span class="region">
-    <svg width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true">
-      <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
-    </svg>{{.}}
-  </span>
-  {{end}}
+  {{with .Region}}{{template "forum.region" .}}{{end}}
 </header>
 {{end}}
 
@@ -348,4 +354,12 @@
   {{end}}
 </form>
 {{end}}
+{{end}}
+
+{{define "forum.region"}}
+  <span class="region">
+    <svg width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true">
+      <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
+    </svg>{{.}}
+  </span>
 {{end}}

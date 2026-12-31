@@ -1,7 +1,11 @@
 package actions
 
 import (
+	"cmp"
 	"context"
+
+	"github.com/dawnim/laravel-go-server/support/clientip"
+	"github.com/dawnim/laravel-go-server/support/geoip"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -20,6 +24,14 @@ func Users(ctx context.Context, ids []int64) (map[int64]models.Profile, error) {
 		out[u.ID] = u
 	}
 	return out, err
+}
+
+func RequestRegion(r *web.Request) string {
+	location, err := geoip.Lookup(r, clientip.IP(r))
+	if err != nil {
+		return ""
+	}
+	return cmp.Or(location.City, location.Province, location.Country)
 }
 
 func CanPost(ctx context.Context) error {

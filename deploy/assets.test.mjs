@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import test from 'node:test'
+import { fileURLToPath } from 'node:url'
+
+test('仅清理超过宽限期、当前和上一版都未引用的构建资源', t => {
+  const cwd = mkdtempSync(join(tmpdir(), 'tealisle-deploy-'))
+  t.after(() => rmSync(cwd, { recursive: true, force: true }))
+  const build = join(cwd, 'public/build')
+  const assets = join(build, 'assets')
+  const history = join(cwd, 'build.json')
+  const script = fileURLToPath(new URL('./assets.mjs', import.meta.url))
+  mkdirSync(assets, { recursive: true })
+  for (const name of ['main-00000000.js', 'manual-20260101.js']) {
+    writeFileSync(join(assets, name), name)
+  }
+  const publish = hash => {
+    const entry = { file: 'assets/main-' + hash + '.js' }
+    writeFileSync(join(build, 'manifest.json'), JSON.stringify({
+      'admin/src/main.ts': entry, 'resources/js/main.ts': entry, 'resources/js/style.css': entry
+    }))
+    return spawnSync(process.execPath, [script, 'build', build, history], { cwd, encoding: 'utf8' })
+  }
+
+  for (const hash of ['11111111', '22222222']) {
+    writeFileSync(join(assets, 'main-' + hash + '.js'), hash)
+    const result = publish(hash)
+    assert.equal(result.status, 0, result.stderr)
+  }
+  const state = JSON.parse(readFileSync(history))
+  assert.deepEqual(state.previous, ['assets/main-11111111.js'])
+  assert.ok(existsSync(join(assets, 'main-00000000.js')))
+  for (const name in state.unused) state.unused[name] = 0
+  writeFileSync(history, JSON.stringify(state))
+  assert.equal(publish('22222222').status, 0)
+  assert.ok(!existsSync(join(assets, 'main-00000000.js')))
+  assert.ok(existsSync(join(assets, 'main-11111111.js')))
+  writeFileSync(join(assets, 'main-33333333.js'), 'new')
+  assert.equal(publish('33333333').status, 0)
+  assert.ok(!existsSync(join(assets, 'main-11111111.js')))
+  for (const name of ['main-22222222.js', 'main-33333333.js', 'manual-20260101.js']) {
+    assert.ok(existsSync(join(assets, name)))
+  }
+
+  const saved = readFileSync(history, 'utf8')
+  assert.notEqual(publish('missing0').status, 0)
+  symlinkSync(cwd, join(assets, 'chunks'), 'dir')
+  assert.notEqual(publish('33333333').status, 0)
+  assert.equal(readFileSync(history, 'utf8'), saved)
+})

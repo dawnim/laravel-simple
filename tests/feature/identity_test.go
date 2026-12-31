@@ -40,7 +40,7 @@ func TestForumUserNumber(t *testing.T) {
 	}
 }
 
-func TestPublishedRegion(t *testing.T) {
+func regionClient(t *testing.T) *laraveltest.Client {
 	c := tests.New(t, laraveltest.Env(map[string]string{"TRUSTED_PROXIES": "127.0.0.1", "GEOIP_DIRECTORY": t.TempDir()}))
 	laravel.ServicesOf[*geoip.Manager](c.Context()).Extend(func(_ context.Context, ip netip.Addr, result *geoip.Result) error {
 		switch ip.String() {
@@ -55,6 +55,32 @@ func TestPublishedRegion(t *testing.T) {
 		}
 		return nil
 	})
+	return c
+}
+
+func TestProfileLoginRegion(t *testing.T) {
+	c := regionClient(t)
+	user, id := forumUser(c.WithIP("127.0.0.1").WithHeader("X-Forwarded-For", "223.5.5.5"), "june")
+	const path = "/api/bbs/users/@june"
+	user.GetJSON("/api/profile").AssertOK().AssertJSONPath("login_region", "杭州市")
+	c.GetJSON(path).AssertOK().AssertJSONPath("login_region", "杭州市").AssertDontSee("223.5.5.5")
+	user.GetJSON("/api/bbs/users?keyword=june").AssertOK().AssertJSONMissingPath("items.0.login_region")
+	user.PatchJSON("/api/bbs/me", map[string]string{"login_region": "北京"}).AssertOK().AssertJSONPath("login_region", "杭州市")
+
+	login := map[string]string{"email": "june", "password": "bad"}
+	c.WithIP("1.1.1.1").PostJSON("/api/login", login).AssertStatus(401)
+	c.GetJSON(path).AssertOK().AssertJSONPath("login_region", "杭州市")
+	login["password"] = "pass1234"
+	c.WithIP("2001:4860:4860::8888").PostJSON("/api/login", login).AssertOK()
+	c.Get(fmt.Sprintf("/u/%d", id)).AssertOK().AssertSee("纽约").AssertDontSee("2001:4860:4860::8888")
+	user.WithIP("8.8.8.8").PostJSON(feed, map[string]any{"board_id": 1, "text": "旅途", "request_id": "trip"}).AssertOK().AssertJSONPath("region", "美国")
+	c.GetJSON(path).AssertOK().AssertJSONPath("login_region", "纽约")
+	c.WithIP("10.0.0.8").PostJSON("/api/login", login).AssertOK()
+	c.GetJSON(path).AssertOK().AssertJSONMissingPath("login_region")
+}
+
+func TestPublishedRegion(t *testing.T) {
+	c := regionClient(t)
 	user, _ := forumUser(c, "june")
 	proxy := user.WithIP("127.0.0.1").WithHeader("X-Forwarded-For", "223.5.5.5")
 	dynamic := proxy.PostJSON(feed, map[string]any{"board_id": 1, "text": "短动态", "request_id": "a"}).AssertOK().AssertJSONPath("region", "杭州市").AssertDontSee("浙江省").AssertDontSee("223.5.5.5").JSON[models.Topic]()

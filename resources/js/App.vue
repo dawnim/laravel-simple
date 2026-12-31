@@ -3,7 +3,6 @@
   import { useRouter, useRoute } from 'vue-router'
   import {
     X,
-    ArrowUpRight,
     Languages,
     Check,
     Download,
@@ -15,10 +14,6 @@
     UserRound,
     Settings,
     LogOut,
-    ChevronLeft,
-    ChevronRight,
-    ZoomIn,
-    ZoomOut,
     MessagesSquare,
     Compass,
     Moon,
@@ -27,13 +22,14 @@
   } from 'lucide-vue-next'
   import { bbs } from './api/request'
   import type { SiteFooter } from './types'
-  import { current, loadProfile, mobile, notice, photos, toast, unread } from './forum'
+  import { gallery, loadProfile, mobile, notice, toast, unread } from './forum'
   import { login, setSession, viewer } from './session'
   import { languages, locale, t } from './i18n'
   import { island } from './theme'
   import { listen } from './live'
   import { device } from './platform'
   import Avatar from './components/Avatar.vue'
+  import ImagePreview from './components/ImagePreview.vue'
   import PageBar from './components/PageBar.vue'
   import PalettePicker from './components/PalettePicker.vue'
 
@@ -76,7 +72,6 @@
   const account = ref({ email: '', password: '', name: '', username: '' })
   const identifier = ref('')
   const modal = ref<HTMLDialogElement>()
-  const gallery = ref<HTMLDialogElement>()
   function closeMenus(event?: Event) {
     for (const menu of document.querySelectorAll<HTMLDetailsElement>(
       '.top details[open], .page-menu[open]'
@@ -86,8 +81,6 @@
     }
   }
   const error = ref('')
-  const zoom = ref(1)
-  let x = 0
   listen()
   const restricted = computed(
     () =>
@@ -118,11 +111,6 @@
       modal.value?.close()
       if (!viewer.value && restricted.value) router.replace('/')
     }
-  })
-  watch(photos, (items) => {
-    zoom.value = 1
-    if (items.length) gallery.value?.showModal()
-    else gallery.value?.close()
   })
   onMounted(() => {
     document.addEventListener('pointerdown', closeMenus)
@@ -159,10 +147,6 @@
     await bbs.logout()
     await setSession('')
     location.assign('/')
-  }
-  function move(step: number) {
-    zoom.value = 1
-    current.value = (current.value + step + photos.value.length) % photos.value.length
   }
 </script>
 <template>
@@ -285,12 +269,15 @@
       </KeepAlive>
     </RouterView>
   </main>
-  <footer v-if="footer && !inMessages && route.path !== '/compose'" class="shell site-footer quiet">
-    <h3 v-if="route.path === '/settings'">{{ t('关于我们') }}</h3>
-    <span class="row"
-      ><img :src="island" alt="" width="20" height="20" />{{ footer.copyright }}</span
-    >
-    <div v-if="footer.records" class="row">
+  <footer
+    v-if="footer && !inMessages && route.path !== '/compose'"
+    class="shell site-footer quiet"
+    :aria-label="t('关于我们')"
+  >
+    <div class="row footer-info">
+      <span class="row">
+        <img :src="island" alt="" width="20" height="20" />{{ footer.copyright }}
+      </span>
       <a
         v-for="item in footer.records"
         :key="item.url"
@@ -300,15 +287,16 @@
         >{{ item.label }}</a
       >
     </div>
-    <div v-if="footer.links" class="row">
+    <div v-if="footer.links" class="row footer-links">
       <a
         v-for="item in footer.links"
         :key="item.label"
         :href="item.url"
+        :title="t(item.label)"
+        :aria-label="t(item.label)"
         target="_blank"
         rel="noopener noreferrer"
-        >{{ t(item.label) }}<ArrowUpRight
-      /></a>
+      ></a>
     </div>
   </footer>
   <nav v-if="tab" class="bottom-nav" :aria-label="t('主导航')">
@@ -405,53 +393,12 @@
       </button>
     </form>
   </dialog>
-  <dialog
-    ref="gallery"
-    class="lightbox"
-    @close="photos = []"
-    @keydown.left.prevent="move(-1)"
-    @keydown.right.prevent="move(1)"
-  >
-    <div
-      v-if="photos.length"
-      @click.self="gallery?.close()"
-      @touchstart="x = $event.touches[0].clientX"
-      @touchend="
-        Math.abs($event.changedTouches[0].clientX - x) > 60 &&
-        zoom === 1 &&
-        move($event.changedTouches[0].clientX < x ? 1 : -1)
-      "
-    >
-      <img
-        :src="photos[current]"
-        :alt="t('大图')"
-        :style="{ width: zoom > 1 ? zoom * 90 + 'vw' : '', maxHeight: zoom > 1 ? 'none' : '' }"
-        @click="zoom = zoom > 1 ? 1 : 2"
-      />
-      <button class="round dismiss" :aria-label="t('关闭大图')" @click="gallery?.close()">
-        <X />
+  <ImagePreview v-if="gallery" v-bind="gallery" @close="gallery = undefined">
+    <template v-if="device.app" #default="{ src }">
+      <button class="round save-image" :aria-label="t('保存图片')" @click="device.app.save(src, '')">
+        <Download />
       </button>
-      <template v-if="photos.length > 1">
-        <button class="round prev" :aria-label="t('上一张')" @click="move(-1)">
-          <ChevronLeft />
-        </button>
-        <button class="round next" :aria-label="t('下一张')" @click="move(1)">
-          <ChevronRight />
-        </button>
-      </template>
-      <footer class="row">
-        <button :aria-label="t('缩小')" @click="zoom = Math.max(1, zoom - 0.5)"><ZoomOut /></button>
-        {{ current + 1 }} / {{ photos.length }}
-        <button :aria-label="t('放大')" @click="zoom = Math.min(4, zoom + 0.5)"><ZoomIn /></button>
-        <button
-          v-if="device.app"
-          :aria-label="t('保存图片')"
-          @click="device.app.save(photos[current], '')"
-        >
-          <Download />
-        </button>
-      </footer>
-    </div>
-  </dialog>
+    </template>
+  </ImagePreview>
   <div v-if="toast" role="status" class="toast">{{ t(toast) }}</div>
 </template>

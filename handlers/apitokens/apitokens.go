@@ -15,6 +15,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/models"
 )
 
@@ -60,7 +61,14 @@ func issue(r *web.Request, userID int64, platform string) *web.Response {
 	}
 	secret := rand.Text() + rand.Text()
 	token := models.UserToken{UserID: userID, SHA256: services.TokenHash(secret), ExpiresAt: date.Now(r).Add(lifetime).Unix(), Platform: platform}
-	if err := model.Create(r, &token); err != nil {
+	region := actions.RequestRegion(r)
+	err := db.Transaction(r, func(ctx context.Context) error {
+		if _, err := db.Table("users").WhereEq("id", userID).Update(ctx, db.Values{"login_region": region}); err != nil {
+			return err
+		}
+		return model.Create(ctx, &token)
+	})
+	if err != nil {
 		return web.Fail(err)
 	}
 	return web.JSON(map[string]any{"token": secret, "expires_at": token.ExpiresAt}).WithHeader("Cache-Control", "no-store")

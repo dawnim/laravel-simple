@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | `https://tealisle.com/` | 论坛、PWA、`/admin/`、`/api/`、附件 | `127.0.0.1:8000` |
 | `wss://tealisle.com/app/{key}` | 浏览器、App 和微信小程序的实时连接 | `127.0.0.1:8080` |
-| `https://go.tealisle.com/` | 可选的独立文档站 | `docs/.vitepress/dist/` |
+| `https://docs.tealisle.com/` | 可选的独立文档站 | `public/docs/` |
 
 ```mermaid
 flowchart TD
@@ -24,7 +24,7 @@ flowchart TD
     G[文档站] --> H[VitePress 静态文件]
 ```
 
-构建独立文档站时，在[完整克隆的 Simple 仓库](./quickstart.md#github)根目录执行 `npm ci` 和 `npm --prefix docs ci`，再执行 `DOCS_BASE=/ npm --prefix docs run build:pages`。若准备在主站的 `/docs/` 发布，参见[文档站部署](./docs.md)。`5173` 仅供本地 Vite 开发服务使用。
+在本机或 CI 的完整仓库根目录依次执行 `npm ci`、`npm --prefix docs ci` 和 `npm --prefix docs run build`。将[文档域名](./docs.md#domain)指向 `public/docs/`。`5173` 仅供本地 Vite 开发服务使用。
 
 ## 构建与首次安装
 
@@ -132,7 +132,16 @@ location / {
 ./app admin:start
 ```
 
-`admin:start` 在前台运行，管理 HTTP、WebSocket、队列和调度进程。启用 [Telegram 机器人](./telegram.md#listen)后，它会自动启动命令接收器。生产环境可按实际运行账号和目录调整 [systemd 服务文件](https://github.com/dawnim/laravel-simple/blob/main/deploy/laravel-app.service)，由 systemd 启动这一条命令。另开终端，在相同目录和环境下检查服务。
+`admin:start` 在前台运行，管理 HTTP、WebSocket、队列和调度进程。启用 [Telegram 机器人](./telegram.md#listen)后，它会自动启动命令接收器。
+
+使用 systemd 时，同一实例只启用 `deploy/` 中的一个服务文件。两者都运行 `admin:start`，同时启动会争用端口。
+
+| 部署方式 | 服务文件 | 启动命令 |
+| --- | --- | --- |
+| 运行已编译的程序 | [`laravel-app.service`](https://github.com/dawnim/laravel-simple/blob/main/deploy/laravel-app.service)，CLI 模板也包含此文件 | `./app admin:start` |
+| [完整仓库的源码部署](#source) | [`tealisle.service`](https://github.com/dawnim/laravel-simple/blob/main/deploy/tealisle.service) | `go run . admin:start` |
+
+按实际运行账号和路径调整服务文件。启动后，另开终端，在相同目录和环境下检查服务。
 
 ```sh
 ./app admin:status --wait=30s --json
@@ -149,7 +158,7 @@ curl -fsS https://tealisle.com/up
 
 ## 单机源码部署 {#source}
 
-本节使用完整仓库中的 `deploy.sh` 和 `deploy/tealisle.service`。CLI 项目可参考上文的二进制部署方式。
+完整仓库中的 `deploy.sh` 用于发布源码，默认重启 `tealisle.service`。如果修改了仓库里的服务文件，需重新安装该文件并执行 `systemctl daemon-reload`。
 
 源码、`.env` 和 `storage/` 可放在同一项目目录。站点根目录只指向 `public/`。首次安装后，按实际路径修改 [systemd 示例](https://github.com/dawnim/laravel-simple/blob/main/deploy/tealisle.service) 的 `WorkingDirectory` 和 `ExecStart`，后者使用 Go 的绝对路径。服务账号需要读取源码和 `.env`，并能写入 `storage/`。
 
@@ -158,6 +167,15 @@ curl -fsS https://tealisle.com/up
 后续发布在项目根目录执行 `sudo ./deploy.sh`。脚本拉取 `origin/main` 和 Git 标签，在临时目录检查 Go 编译。缺少构建清单，或前端源码、依赖、语言包有变化时，才会运行 npm 构建。检查通过后，脚本快进本地分支、更新静态资源、重启服务并检查进程状态。
 
 在本地或 CI 用同一提交运行 `npm ci && npm run build`，将 `public/build/` 上传到服务器的独立目录。执行 `sudo PREBUILT_DIR=/var/tmp/tealisle-build ./deploy.sh` 可直接使用该目录，跳过服务器上的 npm 安装与构建。
+
+发布文档时，把本机构建的 `public/docs/` 内所有文件（含 `manifest.json`）上传到服务器的空目录。以下命令任选一条，第一条同时更新应用和文档，第二条只更新文档，不重启应用。
+
+```sh
+sudo PREBUILT_DOCS_DIR=/var/tmp/tealisle-docs ./deploy.sh
+sudo PREBUILT_DOCS_DIR=/var/tmp/tealisle-docs ./deploy.sh --docs-only
+```
+
+脚本使用 Node.js 22.12+ 检查静态文件，发布前核对上传清单和 CLI 入口。发布成功后保留当前和上一版带哈希的资源。首次发现不再引用的文件至少保留 48 小时，之后在下次发布时清理。上传文件和 APK 不参与清理。
 
 服务每次启动时从当前 Git 提交读取 `APP_VERSION`，无需修改 `.env`。发布标签上的提交显示标签名，如 `v1.2.0`。此后有 3 次提交时显示 `v1.2.0-3-gabc1234`。没有可用的版本标签时显示短提交号。
 

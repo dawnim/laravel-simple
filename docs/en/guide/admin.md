@@ -52,11 +52,12 @@ Save a new icon and refresh the forum home page. The new icon should appear next
 
 ## Add the admin to an existing Vue 3 project
 
-Simple includes the package. For a separate Vite project, use Node.js 22.12 or later and install the package from the project root.
+Simple already includes the package. In another Vue 3 + Vite project, run the following from the project root with Node.js 22.12+, curl and jq. This installs the latest stable [GitHub release](https://github.com/dawnim/laravel-admin/releases/latest) and records the resolved version in the lockfile.
 
 ```sh
-npm install vue@^3.5 \
-  https://github.com/dawnim/laravel-admin/releases/download/v1.0.4/dawnim-laravel-admin-1.0.4.tgz
+pkg=$(curl -fsSL https://api.github.com/repos/dawnim/laravel-admin/releases/latest |
+  jq -er '.assets[].browser_download_url | select(endswith(".tgz"))') &&
+npm install 'vue@^3.5' "$pkg"
 ```
 
 Register the page in your entry point. This example assumes you have a `views/bbs/boards.vue` component and the corresponding menu and API on the server.

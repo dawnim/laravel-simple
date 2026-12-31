@@ -15,6 +15,7 @@ export interface SiteFooter {
 export interface Profile {
   id: number
   unique_id?: string
+  login_region?: string
   name: string
   username: string
   avatar: string

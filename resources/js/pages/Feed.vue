@@ -10,6 +10,7 @@
     ImagePlus,
     NotebookPen,
     Layers3,
+    MapPin,
     MessageSquare,
     Settings2,
     PenLine,
@@ -164,11 +165,14 @@
       <div v-if="user" class="panel row profile">
         <Avatar :user="user" />
         <div>
-          <h2>{{ user.name }}</h2>
-          <small
-            >@{{ user.username
-            }}<span v-if="user.unique_id"> · UID {{ user.unique_id }}</span></small
-          >
+          <h2 class="row">
+            {{ user.name }}
+            <span v-if="user.login_region" class="region"><MapPin />{{ user.login_region }}</span>
+          </h2>
+          <small class="row">
+            <span>@{{ user.username }}</span>
+            <span v-if="user.unique_id">UID {{ user.unique_id }}</span>
+          </small>
         </div>
         <RouterLink v-if="own" class="subtle push" to="/settings">
           <Settings2 />

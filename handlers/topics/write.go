@@ -1,7 +1,6 @@
 package topics
 
 import (
-	"cmp"
 	"context"
 	"fmt"
 	"log/slog"
@@ -10,8 +9,6 @@ import (
 
 	"github.com/dawnim/laravel-go-server/handlers"
 	"github.com/dawnim/laravel-go-server/services"
-	"github.com/dawnim/laravel-go-server/support/clientip"
-	"github.com/dawnim/laravel-go-server/support/geoip"
 	"github.com/dawnim/laravel-go-server/support/telegram"
 	"go.laravel.com/config"
 	"go.laravel.com/date"
@@ -58,9 +55,7 @@ func save(r *web.Request) *web.Response {
 	topic := models.Topic{UserID: uid, Status: 1, RequestID: f.RequestID}
 	id := r.PathValue("id")
 	if id == "" {
-		if location, err := geoip.Lookup(r, clientip.IP(r)); err == nil {
-			topic.Region = cmp.Or(location.City, location.Province, location.Country)
-		}
+		topic.Region = actions.RequestRegion(r)
 	}
 	err = db.Transaction(r, func(ctx context.Context) error {
 		if id == "" {

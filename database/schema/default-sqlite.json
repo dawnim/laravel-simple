@@ -4483,6 +4483,14 @@
           "Comment": ""
         },
         {
+          "Name": "login_region",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": "''",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
           "Name": "avatar",
           "Type": "varchar",
           "Nullable": false,
@@ -4629,7 +4637,7 @@
           "Primary": true
         }
       ],
-      "create": "CREATE TABLE \"users\" (\"id\" integer primary key autoincrement not null, \"unique_id\" varchar not null default '', \"username\" varchar not null default '', \"avatar\" varchar not null default '', \"avatar_id\" integer not null default '0', \"status\" integer not null default '1', \"balance\" integer not null default '0', \"moderator\" integer not null default '0', \"muted_until\" integer null, \"lobby_mute\" integer not null default '1', \"lobby_mention_mute\" integer not null default '0', \"name\" varchar not null, \"email\" varchar not null, \"email_verified_at\" integer null, \"password\" varchar not null, \"created_at\" integer not null, \"updated_at\" integer not null)",
+      "create": "CREATE TABLE \"users\" (\"id\" integer primary key autoincrement not null, \"unique_id\" varchar not null default '', \"username\" varchar not null default '', \"login_region\" varchar not null default '', \"avatar\" varchar not null default '', \"avatar_id\" integer not null default '0', \"status\" integer not null default '1', \"balance\" integer not null default '0', \"moderator\" integer not null default '0', \"muted_until\" integer null, \"lobby_mute\" integer not null default '1', \"lobby_mention_mute\" integer not null default '0', \"name\" varchar not null, \"email\" varchar not null, \"email_verified_at\" integer null, \"password\" varchar not null, \"created_at\" integer not null, \"updated_at\" integer not null)",
       "index_sql": {
         "users_email_index": "CREATE INDEX \"users_email_index\" on \"users\" (\"email\")",
         "users_unique_id_index": "CREATE INDEX \"users_unique_id_index\" on \"users\" (\"unique_id\")",
@@ -4637,5 +4645,5 @@
       }
     }
   },
-  "checksum": "dcd488e509d204b3a010f06e124390835bb3bf1f088f14e41154ab34fcf72bd7"
+  "checksum": "0f3fe63c92c02807be018e30e3047488134923af4533deb46590859b64cb291c"
 }

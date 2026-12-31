@@ -10,7 +10,7 @@ The example uses two sites on one host. If you only need the application, the fi
 | --- | --- | --- |
 | `https://tealisle.com/` | Forum, PWA, `/admin/`, `/api/` and attachments | `127.0.0.1:8000` |
 | `wss://tealisle.com/app/{key}` | Live connections from browsers, apps and WeChat | `127.0.0.1:8080` |
-| `https://go.tealisle.com/` | Optional documentation site | `docs/.vitepress/dist/` |
+| `https://docs.tealisle.com/` | Optional documentation site | `public/docs/` |
 
 ```mermaid
 flowchart TD
@@ -24,7 +24,7 @@ flowchart TD
     G[Documentation site] --> H[VitePress static files]
 ```
 
-To build the docs for a separate domain, run `npm ci` and `npm --prefix docs ci` at the root of a [full Simple checkout](./quickstart.md#github), then run `DOCS_BASE=/ npm --prefix docs run build:pages`. To serve them under `/docs/` on the main site, see [Publishing the docs](./docs.md). Vite uses port `5173` only during development.
+Build the [documentation](./docs.md#domain) locally or in CI. From the full repository root, run `npm ci`, `npm --prefix docs ci` and `npm --prefix docs run build`. Point the documentation domain at `public/docs/`. Port `5173` is for local development only.
 
 ## Build and install
 
@@ -132,7 +132,16 @@ Let Go render routes such as `/t/{id}`. A catch-all rewrite to `index.html` woul
 ./app admin:start
 ```
 
-`admin:start` runs in the foreground and manages HTTP, WebSocket, queue and scheduler processes. It automatically starts the command listener when you enable the [Telegram bot](./telegram.md#listen). For production, adapt the [systemd unit](https://github.com/dawnim/laravel-simple/blob/main/deploy/laravel-app.service) to your service account and working directory. Let systemd start the command once. From a separate terminal in the same directory and environment, run these checks.
+`admin:start` runs in the foreground and manages HTTP, WebSocket, queue and scheduler processes. It automatically starts the command listener when you enable the [Telegram bot](./telegram.md#listen).
+
+When using systemd, enable only one unit from `deploy/` per instance. Both units run `admin:start` and would compete for the same ports.
+
+| Deployment | Unit | Command |
+| --- | --- | --- |
+| Run a compiled binary | [`laravel-app.service`](https://github.com/dawnim/laravel-simple/blob/main/deploy/laravel-app.service), also included in CLI templates | `./app admin:start` |
+| [Run from source](#source) using the full repository | [`tealisle.service`](https://github.com/dawnim/laravel-simple/blob/main/deploy/tealisle.service) | `go run . admin:start` |
+
+Adjust the service account and paths in the unit file. After startup, run these checks from a separate terminal in the same directory and environment.
 
 ```sh
 ./app admin:status --wait=30s --json
@@ -149,7 +158,7 @@ For subsequent releases, run `./app migrate --force --seeder=admin:defaults` on 
 
 ## Run from source on one host {#source}
 
-This setup uses `deploy.sh` and `deploy/tealisle.service` from the full repository. For CLI projects, see the binary deployment steps above.
+The full repository includes `deploy.sh` for source deployments. By default it updates the application managed by the installed `tealisle.service` unit. If you edit the unit file in the repository, reinstall it and run `systemctl daemon-reload`.
 
 Keep the source code, `.env` and `storage/` together. Set the web root to `public/` only. After the initial installation, edit `WorkingDirectory` and the absolute path to Go in `ExecStart` in the [systemd example](https://github.com/dawnim/laravel-simple/blob/main/deploy/tealisle.service). The service account needs read access to the source and `.env`, and write access to `storage/`.
 
@@ -158,6 +167,15 @@ Install the unit as `/etc/systemd/system/tealisle.service`, then run `systemctl 
 For subsequent releases, run `sudo ./deploy.sh` from the project root. The script fetches `origin/main` and Git tags, then checks Go compilation in a temporary directory. It builds the frontend with npm only if the asset manifest is missing or the frontend source, dependencies or translations changed. It then fast-forwards the local branch, updates static assets, restarts the service and checks the processes.
 
 To build off the server, run `npm ci && npm run build` at the same commit locally or in CI. Upload the contents of `public/build/` to a separate directory, then run `sudo PREBUILT_DIR=/var/tmp/tealisle-build ./deploy.sh` to use those assets and skip npm on the server.
+
+To update the docs, upload the contents of `public/docs/`, including `manifest.json`, to a fresh directory on the server. Use the first command to deploy the application and docs together or the second to publish the docs without restarting the application.
+
+```sh
+sudo PREBUILT_DOCS_DIR=/var/tmp/tealisle-docs ./deploy.sh
+sudo PREBUILT_DOCS_DIR=/var/tmp/tealisle-docs ./deploy.sh --docs-only
+```
+
+The script requires Node.js 22.12+ for asset checks. It verifies the upload and the CLI entry before publishing. After a successful deployment, it keeps the current and previous sets of hashed assets. It removes older unused assets on a subsequent deployment at least 48 hours after they were first seen as unused. Uploaded files and APKs are outside the cleanup scope.
 
 At startup, the service sets `APP_VERSION` from the checked-out Git commit. No `.env` changes are needed. A tagged release shows its tag, such as `v1.2.0`. Three commits later, the version looks like `v1.2.0-3-gabc1234`. With no matching release tag, the service uses the short commit ID.
 

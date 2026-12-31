@@ -23,7 +23,7 @@ Open **System management → System settings → Basic settings** in Admin. Ente
 
 The links point to the Simple repository and TealIsle documentation by default. Enter your own HTTPS URLs or hide both links. Hiding them preserves the saved URLs.
 
-The footer appears below the content and wraps on phones. You can also find it at the bottom of Settings. In WeChat, tap a link to copy its address.
+The GitHub icon opens the source repository and the book icon opens the documentation. On phones, the footer stays on one line. Swipe across long registration details to read them in full. In the WeChat Mini Program, tap an icon to copy the link.
 
 ## Browse and publish topics {#publish}
 
@@ -44,7 +44,9 @@ On desktop, the emoji and [photo](./media.md#library) pickers open beside their 
 - **Posts** accept up to 512 characters and nine photos. A single image or a text-only update is enough. For short posts and replies, preview or remove selected images before tapping the submit button.
 - **Articles** combine text and inline images. Select **Write article**, enter a title of 1–200 characters, and write the body in Markdown. Paste an image or choose one from [My photos](./media.md). The feed extracts an excerpt and thumbnails. The article displays each image where you placed it.
 
-When a topic is created, the server looks up the region associated with the request IP and displays the region name when available.
+On a phone, open a photo and swipe to browse. Double-tap or pinch to zoom, drag to inspect details and tap once to close. In the app, use the download button at the top left to save the current photo.
+
+Profiles show the location of the last successful sign-in. Topics keep the location recorded when published. Both show the city when available, then the province or state, then the country. Unknown locations are hidden. IP addresses remain private.
 
 Opening an article or post counts as one view. Browsing the feed, previewing edits, paging through replies and signing in on the same page do not add views. The count also appears in **Community → Topics** in the admin panel.
 

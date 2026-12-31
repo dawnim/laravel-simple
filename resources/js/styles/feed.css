@@ -437,6 +437,15 @@ aside.stack {
   overflow-wrap: anywhere;
   min-width: 0;
 }
+.profile h2,
+.profile small {
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+.profile .region {
+  font-weight: 400;
+  white-space: normal;
+}
 .profile .avatar,
 .settings .avatar {
   width: 58px;
@@ -703,6 +712,8 @@ aside.stack {
     font-size: 17px;
   }
   .profile {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) minmax(77px, max-content);
     gap: 10px;
     padding: 18px 15px;
   }

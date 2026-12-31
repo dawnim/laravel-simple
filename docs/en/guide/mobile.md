@@ -174,6 +174,7 @@ VITE_PUSH_ENABLED=false
 ```
 
 - `VITE_SITE_URL` provides the scheme, host, and port for API calls, attachments, and shared links. Omitting `VITE_REVERB_URL` makes the realtime connection use the same origin. For a separate gateway, set it to an address such as `https://ws.example.com`.
+- Before building, set `VITE_REVERB_APP_KEY` to the server’s public `REVERB_APP_KEY`. Without it, the app polls every 12 seconds after sign-in. Open Chat Plaza in the installed app and check the WebSocket connection.
 - The bundle includes these values. Keep application secrets, `REVERB_APP_SECRET`, gateway tokens, and signing credentials out of the client.
 - The API and WebSocket gateway check origins independently. If the proxy or middleware restricts cross-origin access to `/api/*`, allow `capacitor://localhost` for iOS and `https://localhost` for Android. Allow `OPTIONS` preflight requests and the `Authorization` and `Content-Type` headers.
 

@@ -22,13 +22,17 @@ Choose one command and a new directory name. By default, the CLI creates the pro
 
 ```sh
 # Admin panel, community website, PWA, apps and WeChat Mini Program
-go run go.tealisle.com/create@latest my-app --template=bbs
+go run docs.tealisle.com/create@latest my-app --template=bbs
 
 # Admin panel only
-go run go.tealisle.com/create@latest my-admin
+go run docs.tealisle.com/create@latest my-admin
 ```
 
-By default, the CLI downloads `bbs.zip` or `admin.zip` from the [latest stable Simple release](https://github.com/dawnim/laravel-simple/releases/latest). Each template pins the Server and Admin package versions.
+The first command runs these steps on your computer.
+
+1. **Run the CLI.** Go fetches the `docs.tealisle.com/create` module and runs it locally. When fetching directly from source, Go reads the domain’s [`go-import` tag](./docs.md#domain) to locate the [`create` directory in the Server repository](https://github.com/dawnim/laravel-go-server/tree/main/create).
+2. **Download the template.** The CLI downloads `bbs.zip` from the [latest stable Simple release](https://github.com/dawnim/laravel-simple/releases/latest). Omit `--template=bbs` to get `admin.zip`. Each template pins the Server and Admin package versions.
+3. **Set up the project.** The CLI extracts the template, runs `go mod tidy` and `admin:rename`, then moves the project into `my-app/`. It runs [`admin:install`](#first-run) there to install the application and start the development servers.
 
 The CLI and Simple ship independently. Pin both versions for a repeatable setup.
 

@@ -1,6 +1,6 @@
 # TealIsle Admin developer guide
 
-[TealIsle Docs](https://go.tealisle.com/en/) · [GitHub Pages](https://dawnim.github.io/laravel-simple/en/)
+[TealIsle Docs](https://docs.tealisle.com/en/) · [GitHub Pages](https://dawnim.github.io/laravel-simple/en/)
 
 TealIsle Admin pairs a Laravel Go package with a Vue 3 admin library. **Laravel Simple** uses both to build TealIsle Community. The project includes the admin panel, the community website, an installable web app (PWA), native projects for iOS and Android, and a WeChat Mini Program.
 

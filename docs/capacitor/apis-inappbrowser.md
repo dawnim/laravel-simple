@@ -16,7 +16,7 @@ npx cap sync
 ```ts
 import { InAppBrowser } from '@capacitor/inappbrowser'
 
-await InAppBrowser.openInExternalBrowser({ url: 'https://go.tealisle.com/' })
+await InAppBrowser.openInExternalBrowser({ url: 'https://docs.tealisle.com/' })
 ```
 
 ## 方法签名

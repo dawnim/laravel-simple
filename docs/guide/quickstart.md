@@ -14,7 +14,7 @@
 
 准备 Git、Go 1.27+ 和 Node.js 22.12 或更高版本。移动工程需要 Node.js 24 或更高版本。以下示例使用 npm，也支持 pnpm 10。
 
-新建项目可用青屿 CLI，阅读完整示例或跟踪源码更新可直接克隆 GitHub 仓库。也可以在[文档首页](../index.md)选择「Agent」，复制安装指令交给编程助手。默认会在新目录 `my-app` 安装后台和社区，并检查两个首页。
+新建项目可用青屿 CLI，阅读完整示例或跟踪源码更新可直接克隆 GitHub 仓库。也可以在[文档首页](../index.md)选择「Agent」，复制安装指令交给编程助手。助手会在新目录 `my-app` 安装后台和社区，并检查两个首页。
 
 ### 使用青屿 CLI {#cli}
 
@@ -22,13 +22,17 @@
 
 ```sh
 # 管理后台、青屿社区、PWA、App 和微信小程序
-go run go.tealisle.com/create@latest my-app --template=bbs
+go run docs.tealisle.com/create@latest my-app --template=bbs
 
 # 仅管理后台
-go run go.tealisle.com/create@latest my-admin
+go run docs.tealisle.com/create@latest my-admin
 ```
 
-CLI 默认从 [Simple 最新正式版](https://github.com/dawnim/laravel-simple/releases/latest)下载 `bbs.zip` 或 `admin.zip`。每个模板都锁定了 Server 和 Admin 的依赖版本。
+以第一条命令为例，整个安装过程在你的电脑上完成。
+
+1. **运行创建工具**　Go 获取 `docs.tealisle.com/create` 模块并在本地运行。直接从源码仓库下载时，Go 通过域名下的 [`go-import` 标记](./docs.md#domain)找到 [Server 仓库的 `create` 目录](https://github.com/dawnim/laravel-go-server/tree/main/create)。
+2. **下载项目模板**　创建工具从 [Simple 最新正式版](https://github.com/dawnim/laravel-simple/releases/latest)下载 `bbs.zip`。省略 `--template=bbs` 时下载 `admin.zip`。模板已锁定 Server 和 Admin 的依赖版本。
+3. **初始化项目**　工具解压模板，运行 `go mod tidy` 和 `admin:rename`，将项目移入 `my-app/`，再执行 [`admin:install`](#first-run) 安装并启动开发服务。
 
 CLI 与模板独立发版。团队需要复现同一套环境时，分别指定两个版本。
 

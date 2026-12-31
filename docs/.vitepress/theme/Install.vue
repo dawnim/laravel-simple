@@ -12,7 +12,7 @@
   ]
   const active = ref('CLI')
   const command = computed(() => active.value === 'CLI'
-    ? 'go run go.tealisle.com/create@latest my-app --template=bbs'
+    ? 'go run docs.tealisle.com/create@latest my-app --template=bbs'
     : 'git clone https://github.com/dawnim/laravel-simple.git my-app &&\ncd my-app && go run . admin:install')
   const origin = ref('')
   onMounted(() => { origin.value = location.origin })

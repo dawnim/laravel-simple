@@ -46,7 +46,7 @@ func Profile(ctx context.Context, id string) (models.Profile, error) {
 	} else {
 		q = q.WhereEq("id", id)
 	}
-	return q.First[models.Profile](ctx)
+	return q.Select("login_region").First[models.Profile](ctx)
 }
 
 type Input struct {

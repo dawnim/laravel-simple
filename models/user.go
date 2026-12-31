@@ -13,6 +13,7 @@ type User struct {
 	ID               int64  `json:"id"`
 	UniqueID         string `json:"unique_id"`
 	Username         string `json:"username"`
+	LoginRegion      string `json:"login_region,omitempty"`
 	Avatar           string `json:"avatar"`
 	AvatarID         int64  `json:"avatar_id"`
 	Status           int64  `db:",default" json:"status"`
@@ -36,12 +37,13 @@ func (u User) AuthRememberToken() string { return "" }
 func CurrentUser(ctx context.Context) *User { return auth.User[User](ctx) }
 
 type Profile struct {
-	Moderator int64  `json:"moderator"`
-	ID        int64  `json:"id"`
-	UniqueID  string `json:"unique_id"`
-	Username  string `json:"username"`
-	Name      string `json:"name"`
-	Avatar    string `json:"avatar"`
+	Moderator   int64  `json:"moderator"`
+	ID          int64  `json:"id"`
+	UniqueID    string `json:"unique_id"`
+	Username    string `json:"username"`
+	Name        string `json:"name"`
+	LoginRegion string `json:"login_region,omitempty"`
+	Avatar      string `json:"avatar"`
 }
 
 func Profiles() *db.Query {

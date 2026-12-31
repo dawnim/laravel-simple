@@ -278,7 +278,9 @@ func TestForumActivityOrder(t *testing.T) {
 func TestForumFooter(t *testing.T) {
 	c, admin := communityAdmin(t)
 	const path = "/api/bbs/footer"
-	c.Get("/").AssertOK().AssertSeeHTML(`href="https://github.com/dawnim/laravel-simple"`).AssertSeeHTML(`href="https://go.tealisle.com/"`)
+	c.Get("/").AssertOK().
+		AssertSeeHTML(`href="https://github.com/dawnim/laravel-simple"`).AssertSeeHTML(`aria-label="项目源码"`).
+		AssertSeeHTML(`href="https://docs.tealisle.com/"`).AssertSeeHTML(`aria-label="使用文档"`)
 	c.GetJSON(path).AssertOK().AssertJSONCount("links", 2).AssertJSONMissingPath("records")
 	settings := map[string]any{
 		"title": "管理中心", "captcha": true, "copyright": "青屿工作室", "icp": "京ICP备12345678号",

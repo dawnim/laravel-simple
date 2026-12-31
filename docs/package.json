@@ -3,9 +3,7 @@
   "type": "module",
   "scripts": {
     "dev": "vitepress dev . --host 127.0.0.1",
-    "build": "vitepress build . --outDir ../public/docs",
-    "build:pages": "vitepress build .",
-    "build:all": "npm run build && npm run build:pages"
+    "build": "vitepress build ."
   },
   "devDependencies": {
     "github-slugger": "2.0.0",

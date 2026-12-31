@@ -1,6 +1,6 @@
 # 文档维护与发布
 
-中英文手册、技术参考和首页共用一个 VitePress 站点。文档可以随应用发布到 `/docs/`，也可以独立部署到域名根目录或 GitHub Pages。三种方式使用相同的 Markdown 文件。
+中英文手册、技术参考和首页都在 `docs/` 中维护。VitePress 统一输出到 `public/docs/`。独立域名和 GitHub Pages 共用构建命令，按各自的访问路径发布。
 
 ## 本地预览
 
@@ -12,7 +12,7 @@ npm --prefix docs ci
 npm --prefix docs run dev
 ```
 
-打开终端显示的地址，在 `/docs/` 预览中文站点，在 `/docs/en/` 预览英文站点。修改 Markdown 后页面会自动更新。
+打开终端显示的地址，在 `/` 预览中文站点，在 `/en/` 预览英文站点。修改 Markdown 后页面会自动更新。
 
 ## 维护双语内容
 
@@ -31,26 +31,45 @@ npm --prefix docs run dev
 
 流程图和时序图使用 `mermaid` 代码块。读者可用图表右下角的工具栏缩放、重置、复制源码、下载 PNG 或切换全屏。
 
+点击截图可放大查看。首页按社区和后台分组，手册按当前文章切换图片。电脑上可用左右方向键切换、鼠标滚轮缩放，按 Esc 关闭。手机上左右滑动切换，双击或双指缩放，放大后按住拖动，轻点关闭。
+
 ## 使用独立域名或 GitHub Pages
 
-[青屿文档](https://go.tealisle.com/)和 [GitHub Pages](https://dawnim.github.io/laravel-simple/) 可以从同一份源码分别发布。前者从域名根目录 `/` 访问，后者从项目路径 `/laravel-simple/` 访问。
+[青屿文档](https://docs.tealisle.com/)和 [GitHub Pages](https://dawnim.github.io/laravel-simple/) 可以从同一份源码分别发布。前者从域名根目录 `/` 访问，后者从项目路径 `/laravel-simple/` 访问。
 
 ### 独立域名 {#domain}
 
-以 `https://go.tealisle.com/` 为例。将域名解析到文档服务器并启用 HTTPS。安装依赖后，在项目根目录构建。
+以 `https://docs.tealisle.com/` 为例。将域名解析到文档服务器并启用 HTTPS。安装依赖后，在项目根目录构建。
 
 ```sh
-DOCS_BASE=/ DOCS_ORIGIN=https://go.tealisle.com npm --prefix docs run build:pages
+npm --prefix docs run build
 ```
 
-将 `docs/.vitepress/dist/` 中的文件发布到站点根目录。源码目录保留在公开目录之外。直接访问 `/guide/mobile.html` 和 `/install.md`，检查正文与安装指南。
+在宝塔中，将 `docs.tealisle.com` 的网站根目录指向项目下的 `public/docs/`，主站仍指向 `public/`。请在本机或 CI 构建，再通过独立的临时目录[发布静态文件](./operations.md#source)。构建会先清空输出目录，避免直接在运行中的站点构建。
 
-`DOCS_BASE` 是以斜线开头和结尾的访问路径。`DOCS_ORIGIN` 是协议和域名，用于生成 `llms.txt` 中的绝对地址。首页的 Agent 安装指令会采用当前站点和语言。
+`DOCS_BASE` 默认是 `/`。`DOCS_ORIGIN` 默认是 `https://docs.tealisle.com`，用于生成 `llms.txt` 中的绝对地址。首页的 Agent 安装指令会采用当前站点和语言。
 
-青屿 CLI 使用 `/create/` 下的 `go-import` 标记定位创建工具。部署时保留 `create/index.html`，让 `/create` 能够重定向到 `/create/`。用以下命令确认返回的仓库和子目录分别为 `laravel-go-server` 和 `create`。
+#### Go 如何找到安装程序
+
+运行 `go run docs.tealisle.com/create@latest my-app --template=bbs` 时，`@latest` 指定创建工具的版本。直接获取源码时，Go 请求 `/create?go-get=1`。文档构建会将 `docs/public/create/index.html` 原样复制到 `public/docs/create/index.html`，里面有一行仓库信息。
+
+```html
+<meta name="go-import" content="docs.tealisle.com/create git https://github.com/dawnim/laravel-go-server create">
+```
+
+Go 据此到 [Server 仓库的 create 子目录](https://github.com/dawnim/laravel-go-server/tree/main/create) 查找模块，按 `create/v1.0.1` 这样的标签选择版本。模块代理或本地缓存也可以提供源码。创建工具在用户电脑上运行，从 [Simple 最新正式版](https://github.com/dawnim/laravel-simple/releases/latest) 下载 `bbs.zip`。[创建工具和模板](./quickstart.md#cli)可以分别指定版本。
+
+在文档站的 Nginx 配置中添加以下规则，让 Go 直接拿到入口文件。发布对应的 CLI 标签后，检查模块发现和命令执行。
+
+```nginx
+location = /create {
+    try_files /create/index.html =404;
+}
+```
 
 ```sh
-curl -fsSL 'https://go.tealisle.com/create?go-get=1' | grep 'name="go-import"'
+curl -fsSL 'https://docs.tealisle.com/create?go-get=1' | grep 'name="go-import"'
+go run docs.tealisle.com/create@latest --help
 ```
 
 ### GitHub Pages {#github-pages}
@@ -59,19 +78,15 @@ curl -fsSL 'https://go.tealisle.com/create?go-get=1' | grep 'name="go-import"'
 2. 默认路径为 `/<仓库名>/`。如需自定义路径，在 **Settings → Secrets and variables → Actions → Variables** 中新增仓库变量 `DOCS_BASE`。自定义域名使用根目录时填 `/`。
 3. 在 **Actions → Docs → Run workflow** 选择 `main`，部署完成后从 `github-pages` 环境打开站点。
 
-[Docs 工作流](https://github.com/dawnim/laravel-simple/blob/main/.github/workflows/docs.yml)使用 Node.js 24。只有 `docs/` 下的文件变更才会自动触发构建。拉取请求只检查构建，推送到 `main` 后发布到 GitHub Pages。
+[Docs 工作流](https://github.com/dawnim/laravel-simple/blob/main/.github/workflows/docs.yml)使用 Node.js 24。修改 `docs/` 或与论坛共用的 `resources/js/components/ImagePreview.vue` 时才会自动构建。拉取请求只检查构建，推送到 `main` 后发布到 GitHub Pages。
 
 在本地复现项目站点时，使用与工作流相同的路径和域名。若在 Pages 上绑定自定义域名，同时将仓库变量 `DOCS_ORIGIN` 设为自己的域名，包含协议。
 
 ```sh
-DOCS_BASE=/laravel-simple/ DOCS_ORIGIN=https://dawnim.github.io npm --prefix docs run build:pages
+DOCS_BASE=/laravel-simple/ DOCS_ORIGIN=https://dawnim.github.io npm --prefix docs run build
 ```
 
-两条命令都会写入 `docs/.vitepress/dist/`。同时维护两个站点时，先发布一份构建结果，再构建另一份。若希望随社区一起发布，可运行 `npm --prefix docs run build`，将生成的 `public/docs/` 部署到主站的 `/docs/`。
-
-### 验证发布结果
-
-运行 `npm --prefix docs run build:all` 检查两种构建。发布后直接打开移动开发章节，切换语言、刷新子页面并展开图表。若首页能打开但子页面或样式加载失败，先检查 `DOCS_BASE` 与实际访问路径是否一致。参阅 [VitePress 部署指南](https://vitepress.dev/guide/deploy)和 [GitHub Pages 工作流](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)。
+每次构建都会重写 `public/docs/`。GitHub Actions 在独立工作目录中构建并上传该目录。本地验证 Pages 时，将产物挂载到 `/laravel-simple/`，打开移动开发章节，切换语言、刷新子页面并展开图表。
 
 ## 更新技术参考
 

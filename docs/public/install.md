@@ -9,7 +9,7 @@
 以下两种方式任选其一。CLI 默认从 [Simple 最新正式版](https://github.com/dawnim/laravel-simple/releases/latest)下载模板。以下命令使用社区模板 `bbs.zip`，仅需后台时省略 `--template=bbs`，使用 `admin.zip`。
 
 ```sh
-go run go.tealisle.com/create@latest my-app --template=bbs --no-install
+go run docs.tealisle.com/create@latest my-app --template=bbs --no-install
 cd my-app
 go run . admin:install --no-dev --no-interaction
 npm run dev

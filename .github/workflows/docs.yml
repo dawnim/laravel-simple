@@ -3,9 +3,9 @@ name: Docs
 on:
   push:
     branches: [main]
-    paths: ['docs/**']
+    paths: ['docs/**', 'resources/js/components/ImagePreview.vue']
   pull_request:
-    paths: ['docs/**']
+    paths: ['docs/**', 'resources/js/components/ImagePreview.vue']
   workflow_dispatch:
 
 permissions:
@@ -29,7 +29,9 @@ jobs:
             docs/package-lock.json
       - run: npm ci --omit=dev --ignore-scripts
       - run: npm --prefix docs ci
-      - run: npm --prefix docs run build:pages
+      - run: |
+          npm --prefix docs run build
+          cmp docs/public/create/index.html public/docs/create/index.html
         env:
           DOCS_BASE: ${{ vars.DOCS_BASE || format('/{0}/', github.event.repository.name) }}
           DOCS_ORIGIN: ${{ vars.DOCS_ORIGIN || format('https://{0}.github.io', github.repository_owner) }}
@@ -37,7 +39,7 @@ jobs:
       - uses: actions/upload-pages-artifact@v4
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
-          path: docs/.vitepress/dist
+          path: public/docs
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (github.event.repository.has_pages || github.event_name == 'workflow_dispatch')

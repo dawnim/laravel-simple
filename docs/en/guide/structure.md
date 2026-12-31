@@ -91,10 +91,12 @@ laravel-simple/
 ├── scripts/templates/       # Build admin.zip and bbs.zip for the CLI
 ├── docs/                    # Bilingual guides, Laravel and Capacitor references
 ├── public/                  # Static files and build output
+│   ├── build/               # Forum and admin assets
+│   └── docs/                # Static documentation site
 │   ├── pwa/                 # App icons and offline page
 │   └── sw.js                # PWA service worker
 ├── storage/                 # Local files, sessions and logs
-└── deploy/                  # Sample systemd service
+└── deploy/                  # Deployment tools and systemd examples
 ```
 
 ### Where to add a route

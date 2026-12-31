@@ -4361,6 +4361,14 @@
           "Comment": "公开用户名"
         },
         {
+          "Name": "login_region",
+          "Type": "varchar(80)",
+          "Nullable": false,
+          "Default": "",
+          "AutoIncrement": false,
+          "Comment": "最近登录地区"
+        },
+        {
           "Name": "avatar",
           "Type": "varchar(1024)",
           "Nullable": false,
@@ -4507,8 +4515,8 @@
           "Primary": false
         }
       ],
-      "create": "CREATE TABLE `users` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `unique_id` varchar(32) NOT NULL DEFAULT '' COMMENT '用户编号',\n  `username` varchar(30) NOT NULL DEFAULT '' COMMENT '公开用户名',\n  `avatar` varchar(1024) NOT NULL DEFAULT '' COMMENT '头像链接',\n  `avatar_id` bigint NOT NULL DEFAULT '0' COMMENT '头像附件',\n  `status` tinyint NOT NULL DEFAULT '1' COMMENT '状态 1正常 2停用',\n  `balance` bigint NOT NULL DEFAULT '0' COMMENT '可用积分',\n  `moderator` tinyint NOT NULL DEFAULT '0' COMMENT '社区管理员',\n  `muted_until` bigint DEFAULT NULL COMMENT '禁言截止时间',\n  `lobby_mute` tinyint NOT NULL DEFAULT '1' COMMENT '聊天广场普通消息免打扰',\n  `lobby_mention_mute` tinyint NOT NULL DEFAULT '0' COMMENT '聊天广场提及、回复和引用免打扰',\n  `name` varchar(255) NOT NULL COMMENT '姓名',\n  `email` varchar(255) NOT NULL COMMENT '登录邮箱',\n  `email_verified_at` bigint DEFAULT NULL COMMENT '邮箱验证时间',\n  `password` varchar(255) NOT NULL COMMENT '密码哈希',\n  `created_at` bigint NOT NULL COMMENT '创建时间',\n  `updated_at` bigint NOT NULL COMMENT '修改时间',\n  PRIMARY KEY (`id`),\n  KEY `users_unique_id_index` (`unique_id`),\n  KEY `users_username_index` (`username`),\n  KEY `users_email_index` (`email`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='业务用户表'"
+      "create": "CREATE TABLE `users` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `unique_id` varchar(32) NOT NULL DEFAULT '' COMMENT '用户编号',\n  `username` varchar(30) NOT NULL DEFAULT '' COMMENT '公开用户名',\n  `login_region` varchar(80) NOT NULL DEFAULT '' COMMENT '最近登录地区',\n  `avatar` varchar(1024) NOT NULL DEFAULT '' COMMENT '头像链接',\n  `avatar_id` bigint NOT NULL DEFAULT '0' COMMENT '头像附件',\n  `status` tinyint NOT NULL DEFAULT '1' COMMENT '状态 1正常 2停用',\n  `balance` bigint NOT NULL DEFAULT '0' COMMENT '可用积分',\n  `moderator` tinyint NOT NULL DEFAULT '0' COMMENT '社区管理员',\n  `muted_until` bigint DEFAULT NULL COMMENT '禁言截止时间',\n  `lobby_mute` tinyint NOT NULL DEFAULT '1' COMMENT '聊天广场普通消息免打扰',\n  `lobby_mention_mute` tinyint NOT NULL DEFAULT '0' COMMENT '聊天广场提及、回复和引用免打扰',\n  `name` varchar(255) NOT NULL COMMENT '姓名',\n  `email` varchar(255) NOT NULL COMMENT '登录邮箱',\n  `email_verified_at` bigint DEFAULT NULL COMMENT '邮箱验证时间',\n  `password` varchar(255) NOT NULL COMMENT '密码哈希',\n  `created_at` bigint NOT NULL COMMENT '创建时间',\n  `updated_at` bigint NOT NULL COMMENT '修改时间',\n  PRIMARY KEY (`id`),\n  KEY `users_unique_id_index` (`unique_id`),\n  KEY `users_username_index` (`username`),\n  KEY `users_email_index` (`email`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='业务用户表'"
     }
   },
-  "checksum": "f5f69967c2ca6def0ad07b4502bbab7a9ce3e5502d3fa3862f24535049861566"
+  "checksum": "9aafb26af5ec4279d0dcf5aa692c396ce5554fd5dd7f596d79ebafd574805df6"
 }

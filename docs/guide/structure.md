@@ -91,10 +91,12 @@ laravel-simple/
 ├── scripts/templates/       # 打包 admin.zip 和 bbs.zip，供 CLI 创建项目
 ├── docs/                    # 双语手册、Laravel 与 Capacitor 参考
 ├── public/                  # 静态资源与构建产物
+│   ├── build/               # 论坛与后台构建产物
+│   └── docs/                # 文档静态站点
 │   ├── pwa/                 # 应用图标与离线页
 │   └── sw.js                # PWA 的 Service Worker
 ├── storage/                 # 本地文件、会话和日志
-└── deploy/                  # systemd 服务示例
+└── deploy/                  # 部署工具和 systemd 服务示例
 ```
 
 ### 新接口放在哪里

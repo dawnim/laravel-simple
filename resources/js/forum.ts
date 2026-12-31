@@ -26,14 +26,13 @@ export const galleryMode = computed(() =>
 )
 narrow.onchange = (e) => (mobile.value = e.matches)
 export const toast = ref('')
-export const photos = shallowRef<string[]>([])
-export const current = ref(0)
+export const gallery = shallowRef<{ images: string[]; index: number }>()
 watch(viewer, (user) => {
   if (user) return
   Object.assign(unread, emptyUnread)
   localStorage.removeItem('bbs.viewer')
   layout.value = 'auto'
-  photos.value = []
+  gallery.value = undefined
 })
 let timer: number
 export function notice(message: string) {
@@ -42,8 +41,7 @@ export function notice(message: string) {
   timer = window.setTimeout(() => (toast.value = ''), 2800)
 }
 export function openImages(images: string[], index = 0) {
-  photos.value = images
-  current.value = index
+  gallery.value = { images, index }
 }
 export const moderator = computed(() => viewer.value?.moderator === 1 && !muteNotice.value)
 export async function ban(user: Profile) {

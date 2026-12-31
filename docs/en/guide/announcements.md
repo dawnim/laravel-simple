@@ -74,7 +74,7 @@ This exercise creates a standalone `admin` project where you can list, add, edit
 Create an admin-only project with the [TealIsle CLI](./quickstart.md#cli). Use an empty database for the exercise.
 
 ```sh
-go run go.tealisle.com/create@latest bulletin --template=admin --no-dev
+go run docs.tealisle.com/create@latest bulletin --template=admin --no-dev
 cd bulletin
 ```
 

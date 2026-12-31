@@ -33,7 +33,7 @@ func siteFooter(r *web.Request) (footer, error) {
 	if !s.HideProjectLinks {
 		f.Links = []footerLink{
 			{"项目源码", cmp.Or(s.SourceURL, "https://github.com/dawnim/laravel-simple")},
-			{"使用文档", cmp.Or(s.DocsURL, "https://go.tealisle.com/")},
+			{"使用文档", cmp.Or(s.DocsURL, "https://docs.tealisle.com/")},
 		}
 	}
 	if s.ICP != "" {

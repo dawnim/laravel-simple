@@ -43,7 +43,13 @@
           <Avatar :user="profile" :size="56" />
           <view class="grow">
             <view class="title ellipsis">{{ profile.name }}</view>
-            <view class="small muted ellipsis">@{{ profile.username }}</view>
+            <view class="row small muted">
+              <text class="ellipsis">@{{ profile.username }}</text>
+              <view v-if="profile.login_region" class="row">
+                <Glyph name="location" :size="14" />
+                <text class="ellipsis">{{ profile.login_region }}</text>
+              </view>
+            </view>
           </view>
         </template>
         <button v-else-if="own" id="sign-in" class="primary" @tap="auth">

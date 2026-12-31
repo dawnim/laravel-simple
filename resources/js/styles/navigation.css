@@ -13,33 +13,57 @@ main.shell:has(+ .site-footer) {
 .site-footer {
   margin-top: auto;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
   align-items: center;
-  gap: 8px 24px;
+  gap: 16px;
   border-top: 1px solid var(--line);
   padding: 18px 0 24px;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
-.site-footer h3 {
-  flex-basis: 100%;
-  color: var(--ink);
-  font-size: 14px;
+.footer-info {
+  flex: 1;
+  gap: 20px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
-.site-footer div {
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px 20px;
+.footer-info a {
+  padding-block: 10px;
 }
-.site-footer a {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  min-height: 32px;
+.footer-info a:first-of-type {
+  margin-left: auto;
 }
-.site-footer .lucide {
-  width: 14px;
-  height: 14px;
+.footer-info a:last-child {
+  margin-right: auto;
+}
+.footer-info a:focus-visible {
+  outline-offset: -2px;
+}
+.footer-links {
+  gap: 0;
+  flex: none;
+}
+.footer-links a {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+.footer-links a:hover {
+  background: var(--wash);
+}
+.footer-links a::before {
+  content: '';
+  width: 22px;
+  height: 22px;
+  background: currentColor;
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+}
+.footer-links a:first-child {
+  --icon: url('../images/github.svg');
+}
+.footer-links a:last-child {
+  --icon: url('../images/book-open.svg');
 }
 .top {
   position: sticky;
@@ -248,14 +272,24 @@ summary::-webkit-details-marker {
 }
 @media (max-width: 720px), (pointer: coarse) and (max-height: 520px) {
   .site-footer {
-    flex-direction: column;
+    justify-content: center;
     border: 0;
-    padding: 0 16px calc(20px + var(--nav-space, env(safe-area-inset-bottom)));
-    gap: 5px;
-    text-align: center;
+    padding: 0 14px calc(12px + var(--nav-space, env(safe-area-inset-bottom))) 4px;
+    gap: 2px;
   }
-  .site-footer a {
-    min-height: 38px;
+  .footer-info {
+    flex: 0 1 auto;
+    gap: 12px;
+    font-size: 12px;
+    padding-inline: 10px;
+    mask-image: linear-gradient(to right, transparent, black 10px, black calc(100% - 10px), transparent);
+  }
+  .footer-links::before {
+    content: '';
+    height: 16px;
+    width: 1px;
+    margin-right: 4px;
+    background: var(--line);
   }
   #forum {
     --bar-height: calc(57px + env(safe-area-inset-top));

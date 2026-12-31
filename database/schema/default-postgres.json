@@ -5005,6 +5005,7 @@
         "COMMENT ON TABLE \"users\" IS '业务用户表'",
         "COMMENT ON COLUMN \"users\".\"unique_id\" IS '用户编号'",
         "COMMENT ON COLUMN \"users\".\"username\" IS '公开用户名'",
+        "COMMENT ON COLUMN \"users\".\"login_region\" IS '最近登录地区'",
         "COMMENT ON COLUMN \"users\".\"avatar\" IS '头像链接'",
         "COMMENT ON COLUMN \"users\".\"avatar_id\" IS '头像附件'",
         "COMMENT ON COLUMN \"users\".\"status\" IS '状态 1正常 2停用'",
@@ -5048,6 +5049,14 @@
           "Default": "''::character varying",
           "AutoIncrement": false,
           "Comment": "公开用户名"
+        },
+        {
+          "Name": "login_region",
+          "Type": "character varying(80)",
+          "Nullable": false,
+          "Default": "''::character varying",
+          "AutoIncrement": false,
+          "Comment": "最近登录地区"
         },
         {
           "Name": "avatar",
@@ -5196,7 +5205,7 @@
           "Primary": false
         }
       ],
-      "create": "CREATE TABLE \"users\" (\"id\" bigserial NOT NULL, \"unique_id\" character varying(32) NOT NULL DEFAULT ''::character varying, \"username\" character varying(30) NOT NULL DEFAULT ''::character varying, \"avatar\" character varying(1024) NOT NULL DEFAULT ''::character varying, \"avatar_id\" bigint NOT NULL DEFAULT '0'::bigint, \"status\" smallint NOT NULL DEFAULT '1'::smallint, \"balance\" bigint NOT NULL DEFAULT '0'::bigint, \"moderator\" smallint NOT NULL DEFAULT '0'::smallint, \"muted_until\" bigint, \"lobby_mute\" smallint NOT NULL DEFAULT '1'::smallint, \"lobby_mention_mute\" smallint NOT NULL DEFAULT '0'::smallint, \"name\" character varying(255) NOT NULL, \"email\" character varying(255) NOT NULL, \"email_verified_at\" bigint, \"password\" character varying(255) NOT NULL, \"created_at\" bigint NOT NULL, \"updated_at\" bigint NOT NULL, CONSTRAINT \"users_pkey\" PRIMARY KEY (id))",
+      "create": "CREATE TABLE \"users\" (\"id\" bigserial NOT NULL, \"unique_id\" character varying(32) NOT NULL DEFAULT ''::character varying, \"username\" character varying(30) NOT NULL DEFAULT ''::character varying, \"login_region\" character varying(80) NOT NULL DEFAULT ''::character varying, \"avatar\" character varying(1024) NOT NULL DEFAULT ''::character varying, \"avatar_id\" bigint NOT NULL DEFAULT '0'::bigint, \"status\" smallint NOT NULL DEFAULT '1'::smallint, \"balance\" bigint NOT NULL DEFAULT '0'::bigint, \"moderator\" smallint NOT NULL DEFAULT '0'::smallint, \"muted_until\" bigint, \"lobby_mute\" smallint NOT NULL DEFAULT '1'::smallint, \"lobby_mention_mute\" smallint NOT NULL DEFAULT '0'::smallint, \"name\" character varying(255) NOT NULL, \"email\" character varying(255) NOT NULL, \"email_verified_at\" bigint, \"password\" character varying(255) NOT NULL, \"created_at\" bigint NOT NULL, \"updated_at\" bigint NOT NULL, CONSTRAINT \"users_pkey\" PRIMARY KEY (id))",
       "index_sql": {
         "users_email_index": "CREATE INDEX users_email_index ON public.users USING btree (email)",
         "users_unique_id_index": "CREATE INDEX users_unique_id_index ON public.users USING btree (unique_id)",
@@ -5204,5 +5213,5 @@
       }
     }
   },
-  "checksum": "5899afa3365be04721b6c0ae97ca20aa494ccfb41ed9f9d9ac0cde2795a8c0ba"
+  "checksum": "ac825fe209ddb8945d042113f63572ace7c39821e5395f050b8bc324c67070bd"
 }

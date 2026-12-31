@@ -16,7 +16,7 @@ npx cap sync
 ```ts
 import { Browser } from '@capacitor/browser'
 
-await Browser.open({ url: 'https://go.tealisle.com/' })
+await Browser.open({ url: 'https://docs.tealisle.com/' })
 ```
 
 ## 方法签名

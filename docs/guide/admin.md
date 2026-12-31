@@ -52,11 +52,12 @@ const fields: Field[] = [
 
 ## 接入已有 Vue 3 项目
 
-Simple 已完成接入。独立项目使用 Node.js 22.12 或更高版本，在 Vite 项目根目录安装扩展。
+Simple 已完成接入。在已有的 Vue 3 + Vite 项目根目录执行。需要 Node.js 22.12+、curl 和 jq。命令从 [GitHub Releases](https://github.com/dawnim/laravel-admin/releases/latest) 获取最新正式版，项目锁文件记录本次安装的版本。
 
 ```sh
-npm install vue@^3.5 \
-  https://github.com/dawnim/laravel-admin/releases/download/v1.0.4/dawnim-laravel-admin-1.0.4.tgz
+pkg=$(curl -fsSL https://api.github.com/repos/dawnim/laravel-admin/releases/latest |
+  jq -er '.assets[].browser_download_url | select(endswith(".tgz"))') &&
+npm install 'vue@^3.5' "$pkg"
 ```
 
 在入口文件中注册页面。下例假设已有 `views/bbs/boards.vue`，且服务端提供对应菜单和接口。

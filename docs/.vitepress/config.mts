@@ -1,12 +1,10 @@
-import { readFileSync, writeFileSync } from 'node:fs'
-import { posix } from 'node:path'
+import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { posix, relative } from 'node:path'
 import { slug } from 'github-slugger'
 import { defineConfig, type DefaultTheme } from 'vitepress'
 
-const standalone = process.env.npm_lifecycle_event === 'build:pages'
-const base = standalone ? process.env.DOCS_BASE || '/laravel-simple/' : '/docs/'
-const origin = standalone && base === '/' ? 'https://go.tealisle.com' : 'https://dawnim.github.io'
-const baseURL = standalone ? new URL(base, process.env.DOCS_ORIGIN || origin).href : 'https://tealisle.com/docs/'
+const base = process.env.DOCS_BASE || '/'
+const baseURL = new URL(base, process.env.DOCS_ORIGIN || 'https://docs.tealisle.com').href
 const frameworks: Record<string, string> = {
   'laravel-go': 'Laravel Go',
   'laravel-php': 'Laravel PHP',
@@ -86,8 +84,10 @@ export default defineConfig({
   title: '青屿Admin',
   description: '使用 Laravel Go 和 Vue 3 开发管理后台与社区网站，通过 Capacitor 构建 iOS 和 Android 应用，用 Taro 4 开发微信小程序。',
   base,
+  outDir: '../public/docs',
   srcExclude: ['public/**'],
   buildConcurrency: 6,
+  metaChunk: true,
   buildEnd({ outDir }) {
     const index = ['# TealIsle Admin']
     const full: string[] = []
@@ -103,13 +103,25 @@ export default defineConfig({
     }
     writeFileSync(outDir + '/llms.txt', index.join('\n') + '\n')
     writeFileSync(outDir + '/llms-full.txt', full.join('\n\n'))
+
+    // 发布时核对上传是否完整，并区分文档产物和站点自行维护的文件。
+    const files: Record<string, number> = {}
+    for (const entry of readdirSync(outDir, { recursive: true, withFileTypes: true })) {
+      if (!entry.isFile()) continue
+      const path = posix.join(relative(outDir, entry.parentPath).replaceAll('\\', '/'), entry.name)
+      files[path] = statSync(outDir + '/' + path).size
+    }
+    writeFileSync(outDir + '/manifest.json', JSON.stringify({ base, files }))
   },
   // 首页优先加载预览图。
   shouldPreload(link, page) {
     if (page !== 'index.md' && page !== 'en/index.md') return true
     return /\/(framework|theme)\.|\.lean\.js$/.test(link)
   },
-  vite: { optimizeDeps: { include: ['mermaid'] } },
+  vite: {
+    resolve: { dedupe: ['vue'] },
+    optimizeDeps: { include: ['mermaid', 'vant/es/image-preview', 'element-plus/es/components/image-viewer/index.mjs'] }
+  },
   ignoreDeadLinks: ['http://localhost:8000', 'http://localhost:8025', 'http://localhost:3550'],
   transformPageData(page) {
     const path = page.relativePath.replace(/^en\//, '')

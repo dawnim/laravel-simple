@@ -1,6 +1,6 @@
 # 青屿Admin 开发手册
 
-[青屿文档](https://go.tealisle.com/) · [GitHub Pages](https://dawnim.github.io/laravel-simple/)
+[青屿文档](https://docs.tealisle.com/) · [GitHub Pages](https://dawnim.github.io/laravel-simple/)
 
 青屿Admin 由 Laravel Go 服务端扩展和 Vue 3 后台组件库组成。示例项目 **Laravel Simple** 使用这两个扩展实现青屿社区，包含管理后台、社区网站、PWA、iOS、Android 和微信小程序。
 
