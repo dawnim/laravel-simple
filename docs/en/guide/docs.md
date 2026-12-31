@@ -57,9 +57,9 @@ In `go run docs.tealisle.com/create@latest my-app --template=bbs`, `@latest` sel
 <meta name="go-import" content="docs.tealisle.com/create git https://github.com/dawnim/laravel-go-server create">
 ```
 
-Go looks in the [Server repository](https://github.com/dawnim/laravel-go-server/tree/main/create) under `create/` for the module and uses tags such as `create/v1.0.1`. A module proxy or cache can serve the code too. The CLI runs on the user's machine and downloads `bbs.zip` from the [latest Simple release](https://github.com/dawnim/laravel-simple/releases/latest). [CLI and template versions](./quickstart.md#cli) are independent.
+Go loads the CLI from the [Server repository](https://github.com/dawnim/laravel-go-server/tree/main/create). The CLI runs locally and downloads the [selected Simple template](./quickstart.md#cli).
 
-To serve the module entry directly with Nginx, add this location to the docs virtual host. After publishing a matching CLI tag, check both discovery and execution.
+Add this rule to the docs site's Nginx configuration, then verify the module entry and run the help command.
 
 ```nginx
 location = /create {

@@ -1,21 +1,32 @@
 <script setup lang="ts">
-  import { defineAsyncComponent, onMounted, ref } from 'vue'
+  import { onMounted, ref, shallowRef } from 'vue'
   import { ChevronLeft, ChevronRight, X } from 'lucide-vue-next'
-  import type { ImagePreviewInstance } from 'vant/es/image-preview'
+  import type { ElImageViewer } from 'element-plus/es/components/image-viewer/index.mjs'
+  import type { ImagePreview, ImagePreviewInstance } from 'vant/es/image-preview'
 
   const props = defineProps<{ images: string[]; index: number }>()
   const emit = defineEmits<{ close: []; change: [index: number] }>()
-  const DesktopViewer = defineAsyncComponent(
-    () => import('element-plus/es/components/image-viewer/index.mjs')
-  )
-  const TouchViewer = defineAsyncComponent(() => import('vant/es/image-preview'))
-  const touch = matchMedia('(pointer: coarse)').matches
+  const DesktopViewer = shallowRef<typeof ElImageViewer>()
+  const TouchViewer = shallowRef<typeof ImagePreview>()
   const english = document.documentElement.lang.startsWith('en')
   const dialog = ref<HTMLDialogElement>()
   const swipe = ref<ImagePreviewInstance>()
   const show = ref(false)
   const active = ref(props.index)
-  onMounted(() => dialog.value!.showModal())
+
+  onMounted(async () => {
+    dialog.value!.showModal()
+    // 加载预览组件期间或旧版本分包失效时，仍可看图和关闭。
+    try {
+      if (matchMedia('(pointer: coarse)').matches) {
+        TouchViewer.value = (await import('vant/es/image-preview')).default
+      } else {
+        DesktopViewer.value = (await import('element-plus/es/components/image-viewer/index.mjs')).default
+      }
+    } catch (error) {
+      console.warn(error)
+    }
+  })
 
   function change(index: number) {
     active.value = index
@@ -26,7 +37,7 @@
 <template>
   <dialog ref="dialog" class="image-preview" @close="emit('close')">
     <TouchViewer
-      v-if="touch"
+      v-if="TouchViewer"
       ref="swipe"
       v-model:show="show"
       :images="images"
@@ -52,17 +63,9 @@
           ><ChevronRight
         /></button>
       </template>
-      <template #cover>
-        <button
-          class="close-image"
-          :aria-label="english ? 'Close' : '关闭大图'"
-          @click="show = false"
-          ><X
-        /></button>
-      </template>
     </TouchViewer>
     <DesktopViewer
-      v-else
+      v-else-if="DesktopViewer"
       :url-list="images"
       :initial-index="index"
       :show-progress="images.length > 1"
@@ -71,6 +74,15 @@
       @switch="change"
       @close="dialog?.close()"
     />
+    <img v-else class="preview-original" :src="images[index]" alt="" @click="dialog?.close()" />
+    <button
+      v-if="!DesktopViewer"
+      class="close-image"
+      :aria-label="english ? 'Close' : '关闭大图'"
+      @click="dialog?.close()"
+    >
+      <X />
+    </button>
     <slot :src="images[active]" />
   </dialog>
 </template>
@@ -104,6 +116,11 @@
     background: #080f14;
     backdrop-filter: none;
   }
+  .image-preview .preview-original {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
   .image-preview .van-image-preview__index {
     display: flex;
     align-items: center;
@@ -126,13 +143,13 @@
   .image-preview .close-image,
   .image-preview .save-image {
     position: fixed;
+    z-index: 9999;
     top: calc(12px + env(safe-area-inset-top));
     right: 16px;
     background: #20313bf2;
   }
   .image-preview .save-image {
     left: 16px;
-    z-index: 9999;
   }
   .el-image-viewer__wrapper {
     --el-text-color-regular: #20313bf2;

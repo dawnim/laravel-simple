@@ -34,10 +34,9 @@
       event.preventDefault()
       router.push(el.getAttribute('href')!)
     }
-    if (el instanceof HTMLImageElement) {
-      const images = Array.from(
-        new Set(Array.from(root.value!.querySelectorAll('img'), (img) => img.src))
-      )
+    if (el instanceof HTMLImageElement && !el.closest('a')) {
+      const photos = root.value!.querySelectorAll<HTMLImageElement>('img:not(a img)')
+      const images = [...new Set(Array.from(photos, (img) => img.src))]
       openImages(images, images.indexOf(el.src))
     }
   }

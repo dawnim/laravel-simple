@@ -76,7 +76,7 @@ The installer sets up Vue, Vite and the shared editor at the project root. To re
 
 ### Connect to a local server {#local}
 
-The example points to `https://tealisle.com`. **Edit `mobile/.env.local` before testing locally.** Copy the public key from `REVERB_APP_KEY` in the server’s `.env`.
+`npm run mobile:dev` defaults to `http://127.0.0.1:8000`. Before building the app, set `VITE_SITE_URL` in `mobile/.env.local` and copy the public key from `REVERB_APP_KEY` in the server’s `.env`.
 
 ```dotenv
 VITE_SITE_URL=http://127.0.0.1:8000
@@ -167,8 +167,8 @@ After changing Vue pages, styles or `mobile/.env.local`, run `npm run mobile:bui
 The website and app can use one domain for the API and WebSocket gateway. Set these values in `mobile/.env.local`, replacing the example domain and public key, then rebuild.
 
 ```dotenv
-VITE_SITE_URL=https://tealisle.com
-VITE_REVERB_URL=https://tealisle.com
+VITE_SITE_URL=https://forum.example.com
+VITE_REVERB_URL=
 VITE_REVERB_APP_KEY=replace-with-production-public-key
 VITE_PUSH_ENABLED=false
 ```
@@ -181,7 +181,7 @@ VITE_PUSH_ENABLED=false
 Configure the gateway in the **server’s** `.env` and restart it. When using `mobile:dev`, include the actual development server origin as well.
 
 ```dotenv
-REVERB_APP_ALLOWED_ORIGINS=tealisle.com,capacitor://localhost,https://localhost
+REVERB_APP_ALLOWED_ORIGINS=forum.example.com,capacitor://localhost,https://localhost
 ```
 
 ## Native features {#native}
@@ -208,8 +208,8 @@ Set `VITE_SITE_URL` to your site. To open a topic link in the installed app, ass
 Create both files using the [deep link examples](../capacitor/guides-deep-links.md). Replace the hostname below and confirm both URLs return HTTP 200 and JSON without redirecting. Rebuild and install, then [test shared links](./sharing.md) with and without the app.
 
 ```sh
-curl -i https://tealisle.com/.well-known/apple-app-site-association
-curl -i https://tealisle.com/.well-known/assetlinks.json
+curl -i https://forum.example.com/.well-known/apple-app-site-association
+curl -i https://forum.example.com/.well-known/assetlinks.json
 ```
 
 ## Push notifications {#push}
@@ -352,7 +352,7 @@ Use the `bbs` template or the full repository. The [Mini Program](https://github
    cp mini/.env.example mini/.env.local
    ```
 
-3. The example points to the public site. Edit `mini/.env.local` before starting a local session. Replace the key with `REVERB_APP_KEY` from the server's `.env`.
+3. Edit `mini/.env.local` as shown below. Replace the key with `REVERB_APP_KEY` from the server's `.env`.
 
    ```dotenv
    TARO_APP_SITE_URL=http://127.0.0.1:8000
@@ -363,7 +363,7 @@ Use the `bbs` template or the full repository. The [Mini Program](https://github
 4. Run `npm run wechat:dev`. Import **`mini/`** into WeChat DevTools. [project.config.json](https://github.com/dawnim/laravel-simple/blob/main/mini/project.config.json) points DevTools to `dist/`. The default `touristappid` is for local development. If DevTools blocks loopback requests, turn off domain checks for this local session.
 5. Open a topic published on the website. Sign in, post a reply with a photo, and check it on the website. Send a direct message from a second account and verify [channel authorization](./realtime.md#channels) and the unread count. [Share a topic card](./sharing.md) and confirm the recipient opens the same topic.
 
-The [build configuration](https://github.com/dawnim/laravel-simple/blob/main/mini/config/index.js) reads these values at compile time. Restart the watcher after changes. Without overrides the site defaults to `http://127.0.0.1:8000` for development and `https://tealisle.com` for production. HTTP is accepted only for `127.0.0.1` and `localhost`.
+The [build configuration](https://github.com/dawnim/laravel-simple/blob/main/mini/config/index.js) reads these values at compile time. Restart the watcher after changes. Development defaults to `http://127.0.0.1:8000`. Set `TARO_APP_SITE_URL` before running `npm run wechat:build`. Only `127.0.0.1` and `localhost` support HTTP.
 
 The socket uses the site host and port by default. If Reverb uses another port, set `TARO_APP_REVERB_URL` to the gateway address without the `/app/` path. Without a public key the client syncs every 12 seconds in the foreground. The Mini Program stops syncing and closes the socket in the background, then reconnects on return. Keep `REVERB_APP_SECRET` on the server.
 

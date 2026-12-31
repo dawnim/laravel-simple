@@ -76,7 +76,7 @@ cp mobile/.env.example mobile/.env.local
 
 ### 连接本机服务 {#local}
 
-示例文件默认连接 `https://tealisle.com`。**本机调试前先修改 `mobile/.env.local`**，将下方公钥替换为服务端 `.env` 的 `REVERB_APP_KEY`。
+`npm run mobile:dev` 默认连接 `http://127.0.0.1:8000`。构建 App 前，在 `mobile/.env.local` 中填写 `VITE_SITE_URL`，并将下方公钥替换为服务端 `.env` 的 `REVERB_APP_KEY`。
 
 ```dotenv
 VITE_SITE_URL=http://127.0.0.1:8000
@@ -167,8 +167,8 @@ npx cap run android --target emulator-5554 --no-sync
 同域部署时，网站和 App 通过同一域名访问接口与 WebSocket。以下配置写入 `mobile/.env.local`，替换示例域名和公钥后重新构建。
 
 ```dotenv
-VITE_SITE_URL=https://tealisle.com
-VITE_REVERB_URL=https://tealisle.com
+VITE_SITE_URL=https://forum.example.com
+VITE_REVERB_URL=
 VITE_REVERB_APP_KEY=替换为线上公钥
 VITE_PUSH_ENABLED=false
 ```
@@ -181,7 +181,7 @@ VITE_PUSH_ENABLED=false
 在**服务端** `.env` 中配置网关允许的来源，然后重启网关。使用 `mobile:dev` 时还需允许实际的开发服务器来源。
 
 ```dotenv
-REVERB_APP_ALLOWED_ORIGINS=tealisle.com,capacitor://localhost,https://localhost
+REVERB_APP_ALLOWED_ORIGINS=forum.example.com,capacitor://localhost,https://localhost
 ```
 
 ## 原生能力 {#native}
@@ -208,8 +208,8 @@ REVERB_APP_ALLOWED_ORIGINS=tealisle.com,capacitor://localhost,https://localhost
 按[应用链接示例](../capacitor/guides-deep-links.md)生成两个关联文件。替换示例域名，确认以下地址直接返回 HTTP 200 和 JSON。重新打包安装后，按[分享链接与 App 跳转](./sharing.md)验证已安装和未安装两种情况。
 
 ```sh
-curl -i https://tealisle.com/.well-known/apple-app-site-association
-curl -i https://tealisle.com/.well-known/assetlinks.json
+curl -i https://forum.example.com/.well-known/apple-app-site-association
+curl -i https://forum.example.com/.well-known/assetlinks.json
 ```
 
 ## 系统通知 {#push}
@@ -352,7 +352,7 @@ IOS_EXPORT_METHOD=debugging
    cp mini/.env.example mini/.env.local
    ```
 
-3. 示例文件指向正式站。本机调试前，按下方配置修改 `mini/.env.local`。公钥取自服务端 `.env` 的 `REVERB_APP_KEY`。
+3. 按下方配置修改 `mini/.env.local`。公钥取自服务端 `.env` 的 `REVERB_APP_KEY`。
 
    ```dotenv
    TARO_APP_SITE_URL=http://127.0.0.1:8000
@@ -363,7 +363,7 @@ IOS_EXPORT_METHOD=debugging
 4. 运行 `npm run wechat:dev`，用微信开发者工具导入 **`mini/`**。[project.config.json](https://github.com/dawnim/laravel-simple/blob/main/mini/project.config.json) 已将小程序根目录指向 `dist/`。默认 `touristappid` 供本地调试。如果开发者工具拦截本机请求，仅在这次本地调试中关闭域名校验。
 5. 打开网站发布的帖子，登录后回复一张图片，回到网站核对。再用另一个账号发私信，核对[频道授权](./realtime.md#channels)和未读数。转发[帖子卡片](./sharing.md)后，确认接收者能打开同一篇帖子。
 
-[构建配置](https://github.com/dawnim/laravel-simple/blob/main/mini/config/index.js)在编译时读取环境变量，改动后需重启监听。未指定站点时，开发模式默认连接 `http://127.0.0.1:8000`，生产构建默认连接 `https://tealisle.com`。只有 `127.0.0.1` 和 `localhost` 可以使用 HTTP。
+[构建配置](https://github.com/dawnim/laravel-simple/blob/main/mini/config/index.js)在编译时读取环境变量，改动后需重启监听。开发模式默认连接 `http://127.0.0.1:8000`。运行 `npm run wechat:build` 前必须设置 `TARO_APP_SITE_URL`。只有 `127.0.0.1` 和 `localhost` 可以使用 HTTP。
 
 WebSocket 默认沿用站点的主机和端口。若 Reverb 使用独立端口，在 `TARO_APP_REVERB_URL` 填入网关地址，无需追加 `/app/` 路径。未配置公钥时，小程序在前台每 12 秒同步一次。切入后台时停止同步并断开连接，返回前台后重新连接。`REVERB_APP_SECRET` 只保留在服务端。
 

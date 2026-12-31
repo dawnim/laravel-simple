@@ -18,7 +18,7 @@ Use the CLI to start a new application or clone the repository to follow the ful
 
 ### TealIsle CLI {#cli}
 
-Choose one command and a new directory name. By default, the CLI creates the project, runs `admin:install` and starts the development servers.
+Choose one command and a new directory name. By default, the CLI creates the project, runs [`admin:install`](#first-run) and starts the development servers.
 
 ```sh
 # Admin panel, community website, PWA, apps and WeChat Mini Program
@@ -28,25 +28,18 @@ go run docs.tealisle.com/create@latest my-app --template=bbs
 go run docs.tealisle.com/create@latest my-admin
 ```
 
-The first command runs these steps on your computer.
+`@latest` runs the latest CLI. By default, it downloads the [latest stable Simple template](https://github.com/dawnim/laravel-simple/releases/latest) with Server and Admin versions already pinned.
 
-1. **Run the CLI.** Go fetches the `docs.tealisle.com/create` module and runs it locally. When fetching directly from source, Go reads the domain’s [`go-import` tag](./docs.md#domain) to locate the [`create` directory in the Server repository](https://github.com/dawnim/laravel-go-server/tree/main/create).
-2. **Download the template.** The CLI downloads `bbs.zip` from the [latest stable Simple release](https://github.com/dawnim/laravel-simple/releases/latest). Omit `--template=bbs` to get `admin.zip`. Each template pins the Server and Admin package versions.
-3. **Set up the project.** The CLI extracts the template, runs `go mod tidy` and `admin:rename`, then moves the project into `my-app/`. It runs [`admin:install`](#first-run) there to install the application and start the development servers.
-
-The CLI and Simple ship independently. Pin both versions for a repeatable setup.
+The CLI [renames the project](#rename) before installation. In the community example, the Go module, frontend package and `APP_NAME` all use `my-app`. For a GitHub project, append `--module=github.com/your-org/my-app` to update the module path and local Go imports together.
 
 | Option | Purpose |
 | --- | --- |
-| `create@latest` | Use the latest CLI. To pin the tool itself, use `create@vX.Y.Z` |
-| `--version=vX.Y.Z` | Select a Simple release tag. Check [Releases](https://github.com/dawnim/laravel-simple/releases) for the ZIP that matches your template |
-
-Replace each `vX.Y.Z` with the corresponding version. The directory name is the default Go module name. Set `--module=example.com/my-app` to use another module path.
-
-You can also specify `--pm=pnpm` and `--database=mariadb`. To stop early, choose one option.
-
-- `--no-install` resolves Go dependencies and sets the module name, then exits. Run `go run . admin:install` from the project root when ready.
-- `--no-dev` exits after installation. Start the servers later with `npm run dev` or `pnpm dev`.
+| `--version=vX.Y.Z` | Choose a [Simple release](https://github.com/dawnim/laravel-simple/releases) that includes the selected template |
+| `--module=example.com/my-app` | Set the Go module path. The default is the directory name |
+| `--pm=pnpm` | Install dependencies with pnpm |
+| `--database=mariadb` | Use MariaDB. The default is SQLite |
+| `--no-install` | Create the project and exit. Run `go run . admin:install` from the project root when ready |
+| `--no-dev` | Exit after installation. Start the servers later with `npm run dev` or `pnpm dev` |
 
 ### Clone from GitHub {#github}
 
@@ -126,7 +119,7 @@ After cloning the repository, run this command at the project root before instal
 go run . admin:rename example.com/my-app
 ```
 
-The command updates the Go module path and local imports. It uses `my-app` for the project name and updates the root npm package and lockfile, default cache prefix, Reverb identifiers and systemd service description. It preserves the directory name, database connection and keys. Configure [mobile app identifiers](./mobile.md#app-links) separately and set the WeChat AppID in `mini/project.config.json`.
+The command updates the Go module path and local imports. It uses the lowercase final path segment (`my-app`) for the project name and updates the root npm package and lockfile, default cache prefix, Reverb identifiers and systemd service description. It preserves the directory name, database connection and keys. Configure [mobile app identifiers](./mobile.md#app-links) separately and set the WeChat AppID in `mini/project.config.json`.
 
 ### Use a separate database {#database}
 
@@ -182,4 +175,4 @@ go run ./scripts/templates admin > admin.zip
 go run ./scripts/templates bbs > bbs.zip
 ```
 
-When you push a stable Simple tag, the installation workflow tests both templates and attaches the ZIPs to the GitHub release once the checks pass. Template updates do not require a new CLI release.
+When you push a stable Simple tag, the installation workflow tests both templates and attaches the ZIPs to the GitHub release once the checks pass.

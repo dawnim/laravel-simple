@@ -57,9 +57,9 @@ npm --prefix docs run build
 <meta name="go-import" content="docs.tealisle.com/create git https://github.com/dawnim/laravel-go-server create">
 ```
 
-Go 据此到 [Server 仓库的 create 子目录](https://github.com/dawnim/laravel-go-server/tree/main/create) 查找模块，按 `create/v1.0.1` 这样的标签选择版本。模块代理或本地缓存也可以提供源码。创建工具在用户电脑上运行，从 [Simple 最新正式版](https://github.com/dawnim/laravel-simple/releases/latest) 下载 `bbs.zip`。[创建工具和模板](./quickstart.md#cli)可以分别指定版本。
+Go 根据这行信息从 [Server 仓库](https://github.com/dawnim/laravel-go-server/tree/main/create)获取创建工具。工具在本机运行，下载[所选的 Simple 模板](./quickstart.md#cli)。
 
-在文档站的 Nginx 配置中添加以下规则，让 Go 直接拿到入口文件。发布对应的 CLI 标签后，检查模块发现和命令执行。
+在文档站的 Nginx 配置中添加以下规则，然后检查入口文件和帮助命令。
 
 ```nginx
 location = /create {

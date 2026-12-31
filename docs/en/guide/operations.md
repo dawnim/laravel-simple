@@ -30,7 +30,7 @@ Build the [documentation](./docs.md#domain) locally or in CI. From the full repo
 
 These steps run the Go binary directly. For containers, see [Docker deployment](#docker).
 
-Build for the target operating system and architecture. If you edited a table creation migration, update the [schema snapshots](./data.md) first.
+Before the first deployment of the admin-only template or after editing a table creation migration, run `go run . admin:schema snapshot` in development with the same database engine as production. This generates the [schema snapshot](./data.md). Then build for the target operating system and architecture.
 
 ```sh
 npm ci
@@ -94,7 +94,7 @@ REVERB_APP_ALLOWED_ORIGINS=tealisle.com,capacitor://localhost,https://localhost
 | [Capacitor](./mobile.md#production) | `VITE_SITE_URL=https://tealisle.com` | `VITE_REVERB_URL=https://tealisle.com` |
 | [WeChat Mini Program](./mobile.md#wechat) | `TARO_APP_SITE_URL=https://tealisle.com` | `TARO_APP_REVERB_URL=wss://tealisle.com` |
 
-Both clients read these settings at build time. Register the HTTPS and WSS domains in the WeChat console as well. After a domain change, rebuild and publish each affected client.
+Replace the TealIsle domains with your own. Both clients read these settings at build time. Register the HTTPS and WSS domains in the WeChat console as well. After a domain change, rebuild and publish each affected client.
 
 ### Nginx reverse proxy
 
@@ -175,7 +175,7 @@ sudo PREBUILT_DOCS_DIR=/var/tmp/tealisle-docs ./deploy.sh
 sudo PREBUILT_DOCS_DIR=/var/tmp/tealisle-docs ./deploy.sh --docs-only
 ```
 
-The script requires Node.js 22.12+ for asset checks. It verifies the upload and the CLI entry before publishing. After a successful deployment, it keeps the current and previous sets of hashed assets. It removes older unused assets on a subsequent deployment at least 48 hours after they were first seen as unused. Uploaded files and APKs are outside the cleanup scope.
+The script requires Node.js 22.12+ for asset checks. It verifies the upload and the CLI entry before publishing. The application and documentation each keep their current and previous sets of hashed assets. Older unused files remain for at least 48 hours after detection and are removed the next time that set is deployed. Cleanup excludes uploads and APKs.
 
 At startup, the service sets `APP_VERSION` from the checked-out Git commit. No `.env` changes are needed. A tagged release shows its tag, such as `v1.2.0`. Three commits later, the version looks like `v1.2.0-3-gabc1234`. With no matching release tag, the service uses the short commit ID.
 

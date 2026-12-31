@@ -1,6 +1,7 @@
 const cacheName = 'tealisle-offline-v3'
 const offline = '/pwa/offline.html'
 const icon = '/pwa/icon-192.png'
+const forumPath = /^\/(?:$|download$|(?:u|t|announcements|compose|settings|messages)(?:\/|$))/
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -29,10 +30,7 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || url.origin !== location.origin) return
   if (url.pathname === icon) {
     event.respondWith(caches.match(request, { cacheName }).then((hit) => hit || fetch(request)))
-  } else if (
-    request.mode === 'navigate' &&
-    /^\/(?:$|download$|(?:u|t|announcements|compose|settings|messages)(?:\/|$))/.test(url.pathname)
-  ) {
+  } else if (request.mode === 'navigate' && forumPath.test(url.pathname)) {
     event.respondWith(fetch(request).catch(() => caches.match(offline, { cacheName })))
   }
 })
@@ -49,7 +47,7 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(
     (async () => {
       const pages = await self.clients.matchAll({ type: 'window' })
-      const page = pages.find((client) => !new URL(client.url).pathname.startsWith('/admin'))
+      const page = pages.find((client) => forumPath.test(new URL(client.url).pathname))
       if (!page) return self.clients.openWindow(url.href)
       page.postMessage({ type: 'bbs.open', path: url.pathname + url.search + url.hash })
       if (!page.focused) await page.focus()

@@ -30,7 +30,7 @@ flowchart TD
 
 以下命令适用于直接运行 Go 程序的部署方式。使用容器时，转到 [Docker 部署](#docker)。
 
-在与目标系统匹配的构建环境执行以下命令。修改过建表迁移时，先更新[数据库结构快照](./data.md)。
+纯后台模板首次部署前，或修改建表迁移后，在开发环境使用与生产环境相同的数据库类型，运行 `go run . admin:schema snapshot` 生成[数据库结构快照](./data.md)。然后在与目标系统匹配的构建环境执行以下命令。
 
 ```sh
 npm ci
@@ -94,7 +94,7 @@ REVERB_APP_ALLOWED_ORIGINS=tealisle.com,capacitor://localhost,https://localhost
 | [Capacitor](./mobile.md#production) | `VITE_SITE_URL=https://tealisle.com` | `VITE_REVERB_URL=https://tealisle.com` |
 | [微信小程序](./mobile.md#wechat) | `TARO_APP_SITE_URL=https://tealisle.com` | `TARO_APP_REVERB_URL=wss://tealisle.com` |
 
-以上配置在构建时生效。微信后台还需登记 HTTPS 和 WSS 合法域名。更换域名后，重新构建并发布对应客户端。
+将示例中的青屿域名替换为自己的域名。以上配置在构建时生效。微信后台还需登记 HTTPS 和 WSS 合法域名。更换域名后，重新构建并发布对应客户端。
 
 ### Nginx 反向代理
 
@@ -175,7 +175,7 @@ sudo PREBUILT_DOCS_DIR=/var/tmp/tealisle-docs ./deploy.sh
 sudo PREBUILT_DOCS_DIR=/var/tmp/tealisle-docs ./deploy.sh --docs-only
 ```
 
-脚本使用 Node.js 22.12+ 检查静态文件，发布前核对上传清单和 CLI 入口。发布成功后保留当前和上一版带哈希的资源。首次发现不再引用的文件至少保留 48 小时，之后在下次发布时清理。上传文件和 APK 不参与清理。
+脚本使用 Node.js 22.12+ 检查静态文件，发布前核对上传清单和 CLI 入口。应用和文档分别保留当前和上一版带哈希的资源。首次发现不再引用的文件至少保留 48 小时，之后在下次发布同类资源时清理。上传文件和 APK 不参与清理。
 
 服务每次启动时从当前 Git 提交读取 `APP_VERSION`，无需修改 `.env`。发布标签上的提交显示标签名，如 `v1.2.0`。此后有 3 次提交时显示 `v1.2.0-3-gabc1234`。没有可用的版本标签时显示短提交号。
 

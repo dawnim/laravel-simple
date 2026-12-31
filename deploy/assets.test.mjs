@@ -6,13 +6,36 @@ import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
+const script = fileURLToPath(new URL('./assets.mjs', import.meta.url))
+
+test('发布前拒绝空入口和缺少静态或动态依赖的构建包', t => {
+  const cwd = mkdtempSync(join(tmpdir(), 'tealisle-prebuilt-'))
+  t.after(() => rmSync(cwd, { recursive: true, force: true }))
+  mkdirSync(join(cwd, 'assets'))
+  const file = 'assets/main-11111111.js'
+  const check = entry => {
+    writeFileSync(join(cwd, 'manifest.json'), JSON.stringify({
+      'admin/src/main.ts': { file }, 'resources/js/main.ts': entry, 'resources/js/style.css': { file }
+    }))
+    return spawnSync(process.execPath, [script, 'build', cwd], { cwd, encoding: 'utf8' })
+  }
+  writeFileSync(join(cwd, file), '')
+  assert.notEqual(check({ file }).status, 0)
+  writeFileSync(join(cwd, file), 'main')
+  for (const key of ['imports', 'dynamicImports']) {
+    assert.notEqual(check({ file, [key]: ['missing'] }).status, 0)
+  }
+  const valid = check({ file })
+  assert.equal(valid.status, 0, valid.stderr)
+  assert.equal(valid.stdout, file + '\n')
+})
+
 test('仅清理超过宽限期、当前和上一版都未引用的构建资源', t => {
   const cwd = mkdtempSync(join(tmpdir(), 'tealisle-deploy-'))
   t.after(() => rmSync(cwd, { recursive: true, force: true }))
   const build = join(cwd, 'public/build')
   const assets = join(build, 'assets')
   const history = join(cwd, 'build.json')
-  const script = fileURLToPath(new URL('./assets.mjs', import.meta.url))
   mkdirSync(assets, { recursive: true })
   for (const name of ['main-00000000.js', 'manual-20260101.js']) {
     writeFileSync(join(assets, name), name)

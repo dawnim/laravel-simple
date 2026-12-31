@@ -1,9 +1,11 @@
 import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd())
-  const site = new URL(env.VITE_SITE_URL || 'https://tealisle.com')
+  if (command === 'build' && !env.VITE_SITE_URL)
+    throw new Error('请在 mobile/.env.local 中设置 VITE_SITE_URL')
+  const site = new URL(env.VITE_SITE_URL || 'http://127.0.0.1:8000')
   if (site.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(site.hostname))
     throw new Error('VITE_SITE_URL 请使用 HTTPS')
 

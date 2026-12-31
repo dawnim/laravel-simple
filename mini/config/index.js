@@ -65,9 +65,9 @@ const boards = [
 ]
 const selected = { ...actions, ...Object.fromEntries(boards.map((name) => ['ri:' + name, name])) }
 
-const site =
-  process.env.TARO_APP_SITE_URL ||
-  (process.env.NODE_ENV === 'production' ? 'https://tealisle.com' : 'http://127.0.0.1:8000')
+if (process.env.NODE_ENV === 'production' && !process.env.TARO_APP_SITE_URL)
+  throw new Error('请在 mini/.env.local 中设置 TARO_APP_SITE_URL')
+const site = process.env.TARO_APP_SITE_URL || 'http://127.0.0.1:8000'
 if (!/^https:\/\//.test(site) && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(site))
   throw new Error('TARO_APP_SITE_URL 请使用 HTTPS')
 

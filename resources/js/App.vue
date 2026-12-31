@@ -92,6 +92,7 @@
     () => route.fullPath,
     () => {
       query.value = String(route.query.keyword || '')
+      gallery.value = undefined
       closeMenus()
       if (!viewer.value && restricted.value) login.value = true
     },

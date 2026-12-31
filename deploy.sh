@@ -16,7 +16,9 @@ publish() {
   local sync=(rsync -rcp --chmod=Du=rwx,Dgo=rx,Fu=rw,Fgo=r --files-from=-)
   mkdir -p "$dst"
   if [[ -s $dst/manifest.json && ! -e $state/$kind.json ]]; then
-    node deploy/assets.mjs "$kind" "$dst" "$state/$kind.json"
+    # 首次接管时尽量保留上一版，残缺的旧资源不能阻止新版本修复。
+    node deploy/assets.mjs "$kind" "$dst" "$state/$kind.json" ||
+      echo "旧 $kind 清单无法接管，将从本次发布开始记录" >&2
   fi
   grep '^assets/' "$stage/$kind.list" | "${sync[@]}" "$src/" "$dst/"
   if [[ $kind == docs ]]; then
@@ -26,6 +28,7 @@ publish() {
   manifest=$(mktemp "$dst/.manifest-XXXXXX")
   install -m 644 "$src/manifest.json" "$manifest"
   mv -f "$manifest" "$dst/manifest.json"
+  node deploy/assets.mjs "$kind" "$dst" "$state/$kind.json"
 }
 
 docs=${PREBUILT_DOCS_DIR:-}
@@ -35,7 +38,6 @@ fi
 if [[ ${1:-} == --docs-only ]]; then
   [[ -n $docs ]] || { echo "请指定 PREBUILT_DOCS_DIR" >&2; exit 1; }
   publish docs "$docs"
-  node deploy/assets.mjs docs public/docs "$state/docs.json"
   exit
 fi
 
@@ -80,18 +82,11 @@ fi
 git merge --ff-only "$revision"
 if [[ -n $build ]]; then
   publish build "$build"
+  rm "$state/build.pending"
 fi
 systemctl restart "$service"
 "${run_go[@]}" run . admin:status --wait=45s
-if [[ -n $build ]]; then
-  rm "$state/build.pending"
-fi
 if [[ -n $docs ]]; then
   publish docs "$docs"
 fi
-for kind in build docs; do
-  if [[ -s public/$kind/manifest.json ]]; then
-    node deploy/assets.mjs "$kind" "public/$kind" "$state/$kind.json"
-  fi
-done
 git log -1 --oneline

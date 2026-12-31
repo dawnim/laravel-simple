@@ -9,11 +9,13 @@ const read = file => JSON.parse(readFileSync(file, 'utf8'))
 const manifest = read(join(source, 'manifest.json'))
 const files = new Set()
 if (kind === 'build') {
-  for (const key of ['admin/src/main.ts', 'resources/js/main.ts', 'resources/js/style.css']) {
-    if (!manifest[key]?.file) throw new Error('前端入口缺失：' + key)
-  }
-  for (const { file, css = [], assets = [] } of Object.values(manifest)) {
+  const required = new Set(['admin/src/main.ts', 'resources/js/main.ts', 'resources/js/style.css'])
+  for (const { file, css = [], assets = [], imports = [], dynamicImports = [] } of Object.values(manifest)) {
+    for (const key of [...imports, ...dynamicImports]) required.add(key)
     for (const path of [file, ...css, ...assets]) files.add(path)
+  }
+  for (const key of required) {
+    if (!manifest[key]?.file) throw new Error('前端入口或依赖缺失：' + key)
   }
 } else {
   if (manifest.base !== '/') throw new Error('独立文档站要求 DOCS_BASE=/')
@@ -33,7 +35,7 @@ for (const path of files) {
   }
   const file = join(root, path)
   const stat = lstatSync(file)
-  if (!stat.isFile() || realpathSync(file) !== file || (kind === 'docs' && stat.size !== manifest.files[path])) {
+  if (!stat.isFile() || realpathSync(file) !== file || (kind === 'docs' ? stat.size !== manifest.files[path] : !stat.size)) {
     throw new Error('构建文件不完整：' + path)
   }
   for (let dir = dirname(join(dest, path)); !dirs.has(dir); dir = dirname(dir)) dirs.add(dir)

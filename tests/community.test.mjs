@@ -1,9 +1,37 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { runInNewContext } from 'node:vm'
 import { community } from '../resources/js/api/community.ts'
 import { emojiOnly, mergeMessages } from '../resources/js/api/messages.ts'
 import { createSubmission } from '../resources/js/api/submission.ts'
 import { useList } from '../resources/js/composables/list.ts'
+
+test('点击推送只复用论坛窗口，只有文档和后台时新开帖子', async () => {
+  const origin = 'https://example.com'
+  const path = '/t/12?reply=34#reply-34'
+  const events = {}
+  const calls = []
+  const pages = ['/docs/', '/admin/', '/messages/chat'].map((route) => ({
+    url: origin + route,
+    focused: true,
+    postMessage: (message) => calls.push([route, message.type, message.path])
+  }))
+  const self = {
+    location: new URL(origin),
+    addEventListener: (type, handler) => (events[type] = handler),
+    clients: { matchAll: async () => pages, openWindow: (url) => calls.push(url) }
+  }
+  runInNewContext(readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8'), { self, URL })
+  let done
+  const event = { notification: { close() {}, data: path }, waitUntil: (task) => (done = task) }
+  events.notificationclick(event)
+  await done
+  pages.pop()
+  events.notificationclick(event)
+  await done
+  assert.deepEqual(calls, [['/messages/chat', 'bbs.open', path], origin + path])
+})
 
 test('连续切换通知筛选时，旧请求不会覆盖新结果或提前结束加载', async () => {
   const calls = []

@@ -18,7 +18,7 @@
 
 ### 使用青屿 CLI {#cli}
 
-选择一条命令，指定一个尚未创建的目录。CLI 默认创建项目、执行 `admin:install` 并启动开发服务。
+选择一条命令，指定一个尚未创建的目录。CLI 默认创建项目、执行 [`admin:install`](#first-run) 并启动开发服务。
 
 ```sh
 # 管理后台、青屿社区、PWA、App 和微信小程序
@@ -28,25 +28,18 @@ go run docs.tealisle.com/create@latest my-app --template=bbs
 go run docs.tealisle.com/create@latest my-admin
 ```
 
-以第一条命令为例，整个安装过程在你的电脑上完成。
+`@latest` 运行最新版 CLI，默认从 [Simple 最新正式版](https://github.com/dawnim/laravel-simple/releases/latest)下载模板。模板已锁定 Server 和 Admin 的版本。
 
-1. **运行创建工具**　Go 获取 `docs.tealisle.com/create` 模块并在本地运行。直接从源码仓库下载时，Go 通过域名下的 [`go-import` 标记](./docs.md#domain)找到 [Server 仓库的 `create` 目录](https://github.com/dawnim/laravel-go-server/tree/main/create)。
-2. **下载项目模板**　创建工具从 [Simple 最新正式版](https://github.com/dawnim/laravel-simple/releases/latest)下载 `bbs.zip`。省略 `--template=bbs` 时下载 `admin.zip`。模板已锁定 Server 和 Admin 的依赖版本。
-3. **初始化项目**　工具解压模板，运行 `go mod tidy` 和 `admin:rename`，将项目移入 `my-app/`，再执行 [`admin:install`](#first-run) 安装并启动开发服务。
-
-CLI 与模板独立发版。团队需要复现同一套环境时，分别指定两个版本。
+CLI 会在安装前[自动改名](#rename)。社区示例的 Go 模块名、前端包名和 `APP_NAME` 都是 `my-app`。如果项目托管在 GitHub，可在命令末尾加 `--module=github.com/your-org/my-app`，项目内的 Go 导入路径会一起更新。
 
 | 选项 | 用途 |
 | --- | --- |
-| `create@latest` | 使用最新 CLI。改用 `create@vX.Y.Z` 可固定创建工具的版本 |
-| `--version=vX.Y.Z` | 指定 Simple 的发布标签。请在 [Releases](https://github.com/dawnim/laravel-simple/releases) 中确认该版本包含所选模板的 ZIP |
-
-将 `vX.Y.Z` 替换为实际版本号。默认以目录名作为 Go 模块名，可用 `--module=example.com/my-app` 指定模块路径。
-
-创建时可选 `--pm=pnpm` 和 `--database=mariadb`。如需手动安装或启动，可加以下选项之一。
-
-- `--no-install` 整理 Go 依赖并设置模块名后退出。稍后在项目根目录运行 `go run . admin:install`。
-- `--no-dev` 完成安装后退出。稍后运行 `npm run dev` 或 `pnpm dev`。
+| `--version=vX.Y.Z` | 指定 [Simple 正式版](https://github.com/dawnim/laravel-simple/releases)，请确认该版本包含所选模板 |
+| `--module=example.com/my-app` | 指定 Go 模块路径，默认使用目录名 |
+| `--pm=pnpm` | 使用 pnpm 安装依赖 |
+| `--database=mariadb` | 使用 MariaDB，默认使用 SQLite |
+| `--no-install` | 只创建项目，稍后在项目根目录运行 `go run . admin:install` |
+| `--no-dev` | 安装后退出，稍后运行 `npm run dev` 或 `pnpm dev` |
 
 ### 从 GitHub 克隆 {#github}
 
@@ -126,7 +119,7 @@ docker compose up --build
 go run . admin:rename example.com/my-app
 ```
 
-命令更新 Go 模块路径和项目内导入，使用 `my-app` 作为项目名，并调整根目录的前端包名、npm 锁文件、默认缓存前缀、Reverb 标识和 systemd 服务说明。目录名、数据库连接和密钥保持原值。iOS 和 Android 的应用标识需在[移动工程](./mobile.md#app-links)中单独设置。微信 AppID 在 `mini/project.config.json` 中设置。
+命令更新 Go 模块路径和项目内导入，取路径末段并转为小写作为项目名（本例为 `my-app`），并调整根目录的前端包名、npm 锁文件、默认缓存前缀、Reverb 标识和 systemd 服务说明。目录名、数据库连接和密钥保持原值。iOS 和 Android 的应用标识需在[移动工程](./mobile.md#app-links)中单独设置。微信 AppID 在 `mini/project.config.json` 中设置。
 
 ### 独立数据库 {#database}
 
@@ -182,4 +175,4 @@ go run ./scripts/templates admin > admin.zip
 go run ./scripts/templates bbs > bbs.zip
 ```
 
-推送 Simple 正式版标签后，安装工作流验证两套模板，测试通过后将两个 ZIP 附到 GitHub Release。只更新模板时，无需重新发布 CLI。
+推送 Simple 正式版标签后，安装工作流验证两套模板，测试通过后将两个 ZIP 附到 GitHub Release。

@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   install:
+    if: ${{ !github.event.deleted }}
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -27,8 +28,11 @@ jobs:
         with:
           node-version: 24
           cache: ${{ matrix.pm }}
-      - run: go test ./scripts/templates
+      - name: Test templates and deployment assets
         if: matrix.pm == 'npm'
+        run: |
+          go test ./scripts/templates
+          node --test deploy/assets.test.mjs
       - name: Package and install both templates
         run: |
           for template in admin bbs; do
@@ -73,6 +77,7 @@ jobs:
           if-no-files-found: error
 
   docker:
+    if: ${{ !github.event.deleted }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
