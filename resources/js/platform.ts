@@ -1,4 +1,4 @@
-// App 内的页面来自安装包，业务链接始终指向网站。
+// App 在本地加载页面，业务链接始终指向网站。
 export const site = import.meta.env.VITE_SITE_URL || location.origin
 
 export function mediaURL(path: string) {
@@ -7,6 +7,10 @@ export function mediaURL(path: string) {
 
 export interface MobileApp {
   platform: 'ios' | 'android'
+  version: string
+  resourceVersion: string
+  releaseNotes?: string
+  checkUpdate(): Promise<string>
   saveToken(token: string): Promise<void>
   share(url: string): Promise<void>
   save(url: string, name: string): Promise<void>

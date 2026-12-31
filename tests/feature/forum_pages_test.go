@@ -3,6 +3,8 @@ package feature_test
 import (
 	"fmt"
 	"image/png"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -67,6 +69,40 @@ func TestForumDownloadRejectsUnsafeLinks(t *testing.T) {
 		AssertDontSee("other.example").AssertDontSee("javascript:alert")
 }
 
+func TestAppUpdate(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("APP_BASE_PATH", root)
+	t.Setenv("BBS_ANDROID_URL", "/downloads/forum.apk")
+	t.Setenv("BBS_IOS_URL", "https://apps.apple.com/app/id1234")
+	c, admin := communityAdmin(t)
+	const path, settings = "/api/bbs/app-update", "/admin/settings/options"
+	c.GetJSON(path).AssertOK().AssertHeader("Cache-Control", "no-store").
+		AssertJSONPath("enabled", true).AssertJSONPath("force", false).AssertJSONMissingPath("bundle").
+		AssertJSONPath("android_url", "/downloads/forum.apk").AssertJSONPath("ios_url", "https://apps.apple.com/app/id1234")
+	dir := filepath.Join(root, "public", "updates")
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	for name, data := range map[string]string{"manifest.json": `{"version":"1.0.8"}`, "1.0.8.zip": "bundle"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(data), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	c.Get("/updates/1.0.8.zip").AssertOK().AssertSee("bundle")
+	c.GetJSON(path).AssertOK().AssertJSONPath("bundle.version", "1.0.8")
+
+	update := map[string]any{"values": map[string]any{
+		"app_update.enabled": false, "app_update.force": true,
+		"app_update.android_min": "1.0.7", "app_update.ios_min": "1.0.6",
+	}}
+	c.PutJSON(settings, update).AssertStatus(401)
+	admin.PutJSON(settings, update).AssertOK()
+	c.GetJSON(path).AssertOK().AssertJSONPath("enabled", false).AssertJSONPath("force", true).
+		AssertJSONPath("android_min", "1.0.7").AssertJSONPath("ios_min", "1.0.6").AssertJSONMissingPath("bundle")
+	admin.PutJSON(settings, map[string]any{"values": map[string]bool{"app_update.enabled": true}}).AssertOK()
+	c.GetJSON(path).AssertOK().AssertJSONPath("bundle.version", "1.0.8").AssertJSONPath("force", true)
+}
+
 func TestForumSource(t *testing.T) {
 	c, admin := communityAdmin(t)
 	writer, uid := forumUser(c, "alice")
@@ -91,7 +127,8 @@ func TestForumSource(t *testing.T) {
 		AssertSeeHTML(`class="page-bar source-bar"`).AssertDontSeeHTML(`class="bottom-nav skeleton"`)
 	c.Get("/?tab=boards").AssertOK().AssertSeeHTML(`class="stack browse"`).AssertSeeHTML(`class="panel intro"`).AssertSeeHTML(`viewBox="0 0 320 106"`)
 	c.Get(fmt.Sprintf("/u/%d", uid)).AssertOK().AssertSee("清晨的风").AssertDontSee("@example.com").
-		AssertSeeHTML(`class="panel row profile"`).AssertDontSeeHTML(`class="panel row invite"`).AssertDontSeeHTML(`class="row strips"`)
+		AssertSeeHTML(`class="panel row profile"`).AssertSeeHTML(`id="bay-air"`).
+		AssertDontSeeHTML(`class="panel row invite"`).AssertDontSeeHTML(`class="row strips"`)
 	c.Get(fmt.Sprintf("/t/%d", moment.ID)).AssertOK().AssertDontSeeHTML(`class="excerpt"`).AssertSeeHTML("清晨的风 &lt;script&gt;bad()&lt;/script&gt;")
 	c.Get(link+"?notice=7&keyword=test&board_id=2&page=1").AssertOK().AssertTitle("潮汐笔记 · 青屿社区").
 		AssertSeeHTML(`class="round page-back" href="`+boardPath+`"`).AssertSeeHTML(`<h3>`+board.Name+`</h3>`).

@@ -5,14 +5,15 @@ dialog::backdrop {
   background: #10272d69;
   backdrop-filter: blur(4px);
 }
-.auth {
+.auth,
+.versions {
   padding: 0;
   width: min(390px, 94vw);
 }
-.auth form {
+:is(.auth, .versions) form {
   padding: 26px;
 }
-.auth header {
+:is(.auth, .versions) header {
   justify-content: space-between;
 }
 .auth label,

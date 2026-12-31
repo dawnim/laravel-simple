@@ -27,7 +27,7 @@ flowchart TD
 | Client | Where to start |
 | --- | --- |
 | Website and PWA | [main.ts](https://github.com/dawnim/laravel-simple/blob/main/resources/js/main.ts) registers the download route and the production service worker. [router.ts](https://github.com/dawnim/laravel-simple/blob/main/resources/js/router.ts) maps URLs to Vue pages. |
-| iOS and Android | [mobile/main.ts](https://github.com/dawnim/laravel-simple/blob/main/mobile/main.ts) configures the camera, photo library, sharing and credential storage, then starts the same router. Pages ship inside the app. |
+| iOS and Android | [mobile/main.ts](https://github.com/dawnim/laravel-simple/blob/main/mobile/main.ts) configures the camera, photo library, sharing and credential storage, then starts the same router. The app starts with built-in pages and can load a verified [live update](./mobile.md#live-updates). |
 | WeChat | [app.config.ts](https://github.com/dawnim/laravel-simple/blob/main/mini/src/app.config.ts) registers pages. [app.ts](https://github.com/dawnim/laravel-simple/blob/main/mini/src/app.ts) restores the viewer and starts real-time subscriptions. |
 | Admin panel | [admin/src/main.ts](https://github.com/dawnim/laravel-simple/blob/main/admin/src/main.ts) loads the admin extension and project pages. Administrators manage content through `/admin/`. |
 
@@ -88,6 +88,7 @@ The web and native apps use [Composer.vue](https://github.com/dawnim/laravel-sim
 | --- | --- |
 | Add a palette | Define light and dark colors in `resources/js/palettes.json` and [translate the name](./forum.md#languages). All clients read the same list. |
 | Change a post field | Compare the [publish request](./forum.md#publish) in `resources/js/pages/Write.vue` and `mini/src/pages/publish.vue`, then update Go validation and response types. |
+| Edit the profile card | The website and apps share `resources/js/pages/Feed.vue` and `resources/js/images/bay.svg`. Your points come from `viewer.balance`. Native app versions come from `mobile/updates.ts`. |
 | Change the avatar picker | See `resources/js/pages/Settings.vue` and `mini/src/pages/settings.vue`. Submit the selected attachment ID as described in [file references](./media.md#inventory). |
 | Change Chat Plaza preferences and the online list | The website and apps use `resources/js/pages/messages/LobbySettings.vue`. WeChat uses `mini/src/pages/lobby.vue`. Both share `resources/js/composables/lobby.ts`. |
 | Change chat | The web and apps use `resources/js/pages/messages/`. WeChat uses `mini/src/pages/chat.vue`. Both use `resources/js/api/messages.ts` to merge messages and detect emoji-only text. |
@@ -107,4 +108,4 @@ npm run mobile:build
 npm run wechat:build
 ```
 
-`npm run build` generates website and admin assets. The PWA updates with the website. `mobile:build` syncs pages to the native projects. `wechat:build` writes `mini/dist/` for WeChat DevTools. Changes to shared code require [separate builds and releases](./mobile.md#release) for installed apps and the Mini Program.
+`npm run build` generates website and admin assets. The PWA updates with the website. `mobile:build` syncs pages to the native projects. `wechat:build` writes `mini/dist/` for WeChat DevTools. Upload the Mini Program in WeChat DevTools. App page fixes can ship as [live updates](./mobile.md#live-updates). Native changes require a [full build](./mobile.md#release).

@@ -37,6 +37,15 @@ func Options() laravel.Options {
 				a.Application = Options
 				a.Resources = routes.Resources
 				a.Menus = routes.Menus
+				a.Options = []adminservices.OptionGroup{{
+					Name: "应用更新",
+					Options: []adminservices.Option{
+						{Key: "app_update.enabled", Label: "开启热更新", Type: "boolean", Default: true},
+						{Key: "app_update.android_min", Label: "Android 最低版本", Type: "text"},
+						{Key: "app_update.ios_min", Label: "iOS 最低版本", Type: "text"},
+						{Key: "app_update.force", Label: "强制整包升级", Type: "boolean"},
+					},
+				}}
 				a.TelegramGroups = []adminservices.TelegramGroup{{
 					Key: "bbs", Label: "社区通知群",
 					Events: []adminservices.Choice{{Value: "topic", Label: "新增长帖"}},

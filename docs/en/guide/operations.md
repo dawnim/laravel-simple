@@ -166,7 +166,7 @@ Install the unit as `/etc/systemd/system/tealisle.service`, then run `systemctl 
 
 For subsequent releases, run `sudo ./deploy.sh` from the project root. The script fetches `origin/main` and Git tags, then checks Go compilation in a temporary directory. It builds the frontend with npm only if the asset manifest is missing or the frontend source, dependencies or translations changed. It then fast-forwards the local branch, updates static assets, restarts the service and checks the processes.
 
-To build off the server, run `npm ci && npm run build` at the same commit locally or in CI. Upload the contents of `public/build/` to a separate directory, then run `sudo PREBUILT_DIR=/var/tmp/tealisle-build ./deploy.sh` to use those assets and skip npm on the server.
+To build off the server, run `npm ci && npm run build` at the same commit locally or in CI. Upload the contents of `public/build/` to a separate directory, then run `sudo PREBUILT_DIR=/var/tmp/tealisle-build ./deploy.sh` to use those assets and skip the website and admin build.
 
 To update the docs, upload the contents of `public/docs/`, including `manifest.json`, to a fresh directory on the server. Use the first command to deploy the application and docs together or the second to publish the docs without restarting the application.
 
@@ -180,6 +180,24 @@ The script requires Node.js 22.12+ for asset checks. It verifies the upload and 
 At startup, the service sets `APP_VERSION` from the checked-out Git commit. No `.env` changes are needed. A tagged release shows its tag, such as `v1.2.0`. Three commits later, the version looks like `v1.2.0-3-gabc1234`. With no matching release tag, the service uses the short commit ID.
 
 The deployment script lets Go and npm manage build resources without extra CPU, memory or disk I/O limits. Run migrations separately. Build the documentation locally or in CI and upload only the static files.
+
+### Deploy an app live update {#hot}
+
+**Sign locally or in CI** to keep the private key off the server. Follow the [mobile guide](./mobile.md#live-updates) to build a signed bundle. Place the matching public key at `mobile/keys/public.pem` on the server. Upload the new ZIP and `manifest.json` to a separate directory. Run one of these commands from the full repository root.
+
+```sh
+# Publish assets only, without fetching code or restarting services
+sudo PREBUILT_HOT_DIR=/var/tmp/tealisle-hot ./deploy.sh --hot-only
+
+# Deploy with the application. PREBUILT_DIR and PREBUILT_DOCS_DIR can also be set
+sudo PREBUILT_HOT_DIR=/var/tmp/tealisle-hot ./deploy.sh
+```
+
+**To build on the server**, also provision `mobile/keys/private.pem` and [`mobile/.env.local`](./mobile.md#production). When mobile or shared frontend files change, `sudo ./deploy.sh` uses the release tag on the target commit, such as `v1.0.8`. Without a tag it defers the update. To select the version explicitly, run `sudo HOT_VERSION=1.0.8 ./deploy.sh`. When native projects, Capacitor configuration or mobile dependencies change, increment both native versions together and ship a full app build.
+
+The script checks the native version, signature and ZIP’s SHA-256 digest, installs the ZIP in `public/updates/`, then replaces `manifest.json` atomically. It keeps the latest three versions. You can republish an identical ZIP under the same version. Downgrades are rejected. The CLI’s `bbs` template omits `deploy.sh`. Publish these two files in the same order in your deployment pipeline.
+
+With live updates enabled, check `bundle.native` and `bundle.version` in `GET /api/bbs/app-update` and confirm that `/updates/1.0.8.zip` downloads successfully. All nodes must serve the same manifest and bundle.
 
 ## Docker deployment {#docker}
 

@@ -63,6 +63,7 @@ func Localize(r *web.Request, next web.Next) *web.Response {
 	r = view.Share(r, "footer", info)
 	r = view.Share(r, "palettes", resources.Palettes)
 	r = view.Share(r, "intro", resources.Intro)
+	r = view.Share(r, "bay", resources.Bay)
 	if links := services.From(r).Downloads; links.IOS != "" || links.Android != "" {
 		r = view.Share(r, "downloads", links)
 	}

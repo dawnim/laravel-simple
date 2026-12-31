@@ -28,6 +28,7 @@ func TestAPICategories(t *testing.T) {
 		"POST /admin/positions/exports":    "后台管理 / 系统管理 / 岗位管理",
 		"GET /admin/bbs/boards":            "后台管理 / 社区管理 / 版块管理",
 		"PATCH /admin/bbs/lobby":           "后台管理 / 社区管理 / 聊天广场",
+		"GET /api/bbs/app-update":          "前台应用 / 通用服务 / 应用更新",
 		"GET /api/bbs/topics/{id}":         "前台应用 / 社区内容 / 主题与动态",
 		"GET /api/bbs/topics/{id}/replies": "前台应用 / 社区内容 / 帖子回复",
 		"POST /api/attachments":            "前台应用 / 通用服务 / 附件管理",

@@ -74,7 +74,7 @@ func pack(template string, out io.Writer) error {
 			scripts, _ := pkg["scripts"].(map[string]any)
 			delete(scripts, "docs:sync")
 			if template == "admin" {
-				for _, key := range []string{"wechat:dev", "wechat:build", "wechat:check", "mobile:dev", "mobile:build", "ios", "android", "build:ios", "build:android", "build:apk", "build:ipa"} {
+				for _, key := range []string{"wechat:dev", "wechat:build", "wechat:check", "mobile:dev", "mobile:build", "ios", "android", "build:ios", "build:android", "build:apk", "build:ipa", "hot:keys", "build:hot"} {
 					delete(scripts, key)
 				}
 			}

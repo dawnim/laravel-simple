@@ -128,11 +128,12 @@
           {{else}}
           {{with .Profile}}
           <div class="panel row profile">
+            <div class="profile-art">{{shared "bay"}}</div>
             {{template "forum.avatar" .}}
             <div>
-              <h2 class="row">{{.Name}}{{with .LoginRegion}}{{template "forum.region" .}}{{end}}</h2>
+              <h2 class="row"><span title="{{.Name}}">{{.Name}}</span>{{with .LoginRegion}}{{template "forum.region" .}}{{end}}</h2>
               <small class="row">
-                <span>@{{.Username}}</span>
+                <span title="@{{.Username}}">@{{.Username}}</span>
                 {{with .UniqueID}}<span>UID {{.}}</span>{{end}}
               </small>
             </div>

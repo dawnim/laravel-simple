@@ -1,6 +1,8 @@
 package forum
 
 import (
+	"encoding/json/jsontext"
+	"errors"
 	"image"
 	"image/png"
 	"io"
@@ -9,11 +11,42 @@ import (
 
 	"github.com/skip2/go-qrcode"
 	"go.laravel.com/config"
+	"go.laravel.com/db"
 	"go.laravel.com/head"
 	"go.laravel.com/lang"
 	"go.laravel.com/web"
 	"golang.org/x/image/draw"
+
+	"app/services"
 )
+
+type appUpdate struct {
+	Enabled    bool           `json:"enabled"`
+	AndroidMin string         `json:"android_min"`
+	IOSMin     string         `json:"ios_min"`
+	Force      bool           `json:"force"`
+	AndroidURL string         `json:"android_url"`
+	IOSURL     string         `json:"ios_url"`
+	Bundle     jsontext.Value `json:"bundle,omitempty"`
+}
+
+func AppUpdate(r *web.Request) *web.Response {
+	row, err := db.Table("admin_settings").WhereEq("key", "app_update").Value[db.JSON[appUpdate]](r, "val")
+	if db.IsNotFound(err) {
+		row.V.Enabled = true
+	} else if err != nil {
+		return web.Fail(err)
+	}
+	links := services.From(r).Downloads
+	row.V.AndroidURL, row.V.IOSURL = links.Android, links.IOS
+	if row.V.Enabled {
+		row.V.Bundle, err = os.ReadFile(config.From(r).App.PublicPath("updates", "manifest.json"))
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			return web.Fail(err)
+		}
+	}
+	return web.JSON(row.V).WithHeader("Cache-Control", "no-store")
+}
 
 func Download(r *web.Request) *web.Response {
 	const title = "App"

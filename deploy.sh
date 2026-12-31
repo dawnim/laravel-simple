@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# sudo [PREBUILT_DIR=...] [PREBUILT_DOCS_DIR=...] ./deploy.sh [服务名|--docs-only]
+# sudo [PREBUILT_DIR=...] [PREBUILT_DOCS_DIR=...] [PREBUILT_HOT_DIR=...] ./deploy.sh [服务名|--docs-only|--hot-only]
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -31,6 +31,14 @@ publish() {
   node deploy/assets.mjs "$kind" "$dst" "$state/$kind.json"
 }
 
+hot=${PREBUILT_HOT_DIR:-}
+if [[ ${1:-} == --hot-only ]]; then
+  [[ -n $hot ]] || { echo "请指定 PREBUILT_HOT_DIR" >&2; exit 1; }
+  node deploy/hot.mjs "$hot"
+  if [[ -e $state/hot.pending ]]; then rm "$state/hot.pending"; fi
+  exit
+fi
+
 docs=${PREBUILT_DOCS_DIR:-}
 if [[ -n $docs ]]; then
   node deploy/assets.mjs docs "$docs" > "$stage/docs.list"
@@ -58,20 +66,49 @@ git merge-base --is-ancestor HEAD "$revision" || { echo "当前分支无法快�
 cache="/var/cache/$service"
 as_user=(runuser -u "$user" -- env -u GOROOT HOME="$cache")
 run_go=("${as_user[@]}" CGO_ENABLED=0 GOFLAGS="-mod=readonly -buildvcs=false -trimpath" "$go")
+npm=("${as_user[@]}" npm_config_cache="$cache/npm" npm_config_allow_remote=root npm)
 chmod 711 "$stage"
 install -d -m 700 -o "$user" "$stage/app"
-git archive "$revision" -- . ':(exclude)docs' ':(exclude)mobile' ':(exclude)mini' | runuser -u "$user" -- tar -x -C "$stage/app"
+git archive "$revision" -- . ':(exclude)docs' ':(exclude)mini' | runuser -u "$user" -- tar -x -C "$stage/app"
 (cd "$stage/app" && "${run_go[@]}" build -o /dev/null .)
 
 build=${PREBUILT_DIR:-}
-if [[ -z $build ]] && { [[ -e $state/build.pending || ! -s public/build/manifest.json ]] || ! git diff --quiet HEAD "$revision" -- admin resources/js resources/css lang public/pwa public/sw.js package.json package-lock.json; }; then
+shared=(admin/src/reverb.ts resources/js lang public/pwa package.json package-lock.json)
+if [[ -z $build ]] && { [[ -e $state/build.pending || ! -s public/build/manifest.json ]] || ! git diff --quiet HEAD "$revision" -- admin resources/css public/sw.js "${shared[@]}"; }; then
+  build="$stage/app/public/build"
+fi
+
+# 原生层变更需要重新分发安装包。普通后端发布不触发移动端构建。
+version=
+if ! git diff --quiet HEAD "$revision" -- mobile/android mobile/ios mobile/capacitor.config.ts mobile/package{,-lock}.json; then
+  echo "App 原生工程或依赖已变更，请发布完整安装包" >&2
+  [[ -z $hot ]] || exit 1
+  if [[ -e $state/hot.pending ]]; then rm "$state/hot.pending"; fi
+elif [[ -z $hot && -f mobile/keys/private.pem ]] && { [[ -e $state/hot.pending ]] || ! git diff --quiet HEAD "$revision" -- mobile "${shared[@]}"; }; then
+  version=${HOT_VERSION:-$(git tag --points-at "$revision" --sort=-v:refname | awk '/^v[0-9]+\.[0-9]+\.[0-9]+$/ {print substr($0,2); exit}')}
+  if [[ -z $version ]]; then
+    echo "尚无正式版本标签，暂缓 App 热更新。也可指定 HOT_VERSION" >&2
+    touch "$state/hot.pending"
+  fi
+fi
+if [[ $build == "$stage/app/public/build" || -n $version ]]; then
   (
     cd "$stage/app"
-    npm=("${as_user[@]}" npm_config_cache="$cache/npm" npm_config_allow_remote=root npm)
     "${npm[@]}" ci --no-audit --no-fund --ignore-scripts
-    "${npm[@]}" run build
+    if [[ $build == "$PWD/public/build" ]]; then "${npm[@]}" run build; fi
   )
-  build="$stage/app/public/build"
+fi
+if [[ -n $version ]]; then
+  (cd "$stage/app" && "${npm[@]}" --prefix mobile ci --no-audit --no-fund --ignore-scripts)
+  install -d -m 700 -o "$user" "$stage/app/mobile/keys"
+  install -m 600 -o "$user" mobile/keys/{public,private}.pem "$stage/app/mobile/keys/"
+  if [[ -f mobile/.env.local ]]; then install -m 600 -o "$user" mobile/.env.local "$stage/app/mobile/"; fi
+  (cd "$stage/app" && HOT_VERSION="${version#v}" "${npm[@]}" run build:hot)
+  hot="$stage/app/mobile/build/hot"
+fi
+if [[ -n $hot ]]; then
+  node deploy/hot.mjs "$hot" --check
+  touch "$state/hot.pending"
 fi
 if [[ -n $build ]]; then
   node deploy/assets.mjs build "$build" > "$stage/build.list"
@@ -86,6 +123,10 @@ if [[ -n $build ]]; then
 fi
 systemctl restart "$service"
 "${run_go[@]}" run . admin:status --wait=45s
+if [[ -n $hot ]]; then
+  node deploy/hot.mjs "$hot"
+  rm "$state/hot.pending"
+fi
 if [[ -n $docs ]]; then
   publish docs "$docs"
 fi

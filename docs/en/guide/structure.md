@@ -64,6 +64,8 @@ laravel-simple/
 │   └── src/components/      # Navigation, editor and gallery
 ├── mobile/
 │   ├── main.ts              # App entry and native features
+│   ├── updates.ts           # Check and apply updates, confirm startup
+│   ├── hot.mjs              # Generate keys and sign resource bundles
 │   ├── vite.config.ts       # Build web assets for the app
 │   ├── capacitor.config.ts  # App identity and web build directory
 │   ├── ios/                 # Xcode project
@@ -92,7 +94,8 @@ laravel-simple/
 ├── docs/                    # Bilingual guides, Laravel and Capacitor references
 ├── public/                  # Static files and build output
 │   ├── build/               # Forum and admin assets
-│   └── docs/                # Static documentation site
+│   ├── docs/                # Static documentation site
+│   ├── updates/             # Published app bundles and live update manifest
 │   ├── pwa/                 # App icons and offline page
 │   └── sw.js                # PWA service worker
 ├── storage/                 # Local files, sessions and logs
@@ -158,7 +161,7 @@ laravel-admin/
 1. `npm run dev` starts Air and Vite. Air compiles the Go application and runs `admin:start`. Vite serves the admin and forum entry points.
 2. [main.go](https://github.com/dawnim/laravel-simple/blob/main/main.go) passes [bootstrap.Options()](https://github.com/dawnim/laravel-simple/blob/main/bootstrap/app.go) to `laravel.Run`. The package loads `routes.Resources` and `routes.Menus`. The application mounts `routes.Admin(catalog)` through `Routes.Bare`.
 3. At `/admin/`, the [admin entry point](https://github.com/dawnim/laravel-simple/blob/main/admin/src/main.ts) maps `src/views/bbs/boards.vue` to the menu path `/bbs/boards`. On the forum home page, Go renders the initial HTML and `resources/js/main.ts` takes over browser interactions.
-4. The app starts from `mobile/main.ts` and shares its Vue pages and router with the website. `npm run mobile:build` produces `mobile/dist/` and copies the assets into both native projects. Deploying the website does not update an installed app.
+4. The app starts from `mobile/main.ts` and shares its Vue pages and router with the website. `npm run mobile:build` produces `mobile/dist/` and copies the assets into both native projects. To change pages on installed apps, publish a [live update or full build](./mobile.md#release).
 5. [WeChat development](./mobile.md#wechat) uses `npm run wechat:dev`. Taro reads `mini/src/app.config.ts` and writes `mini/dist/`. The site and apps use `resources/js/api/request.ts` to send requests. The Mini Program uses `mini/src/forum.ts`. Both pass their request function to `community()`.
 
 ## Change a board icon {#board-icon}

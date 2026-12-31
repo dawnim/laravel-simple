@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import { ref, watch } from 'vue'
+  import { useRoute } from 'vue-router'
   import { Camera, Eye, Upload, Check, Images, X } from 'lucide-vue-next'
   import { imageAccept } from '@dawnim/laravel-admin/media'
   import { api, upload, bbs } from '../api/request'
@@ -25,6 +26,12 @@
     },
     { immediate: true }
   )
+  // 等明细替换骨架后再定位，避免页面过短时只滚到半途。
+  if (useRoute().hash === '#points')
+    watch(bills, () => document.getElementById('points')?.scrollIntoView(), {
+      once: true,
+      flush: 'post'
+    })
   const profile = ref({ ...viewer.value! })
   const avatar = ref(viewer.value?.avatar || '')
   const chosenLayout = ref(layout.value)
@@ -191,7 +198,7 @@
       </button>
     </div>
     <WebPush v-if="!device.app" />
-    <section class="points">
+    <section id="points" class="points">
       <h3 class="row">
         {{ t('积分明细') }}
         <strong v-if="bills" class="push accent">{{ t('可用积分') }} {{ bills.balance }}</strong>

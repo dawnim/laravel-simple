@@ -12,7 +12,7 @@ The mobile website, progressive web app (PWA) and Capacitor apps share Vue pages
 
 - **[Mobile website](#web)**　Deploy the Go service and website assets. Readers can open a shared link without installing anything.
 - **[PWA](#web)**　Serve the site over HTTPS so readers can add it to their home screen. The PWA updates with the website.
-- **[iOS and Android apps](#run-app)**　Build a package for each platform to use native features such as the camera and system share sheet. Changes to bundled pages or plugins require a new app build.
+- **[iOS and Android apps](#run-app)**　Build a package for each platform to use native features such as the camera and system share sheet. Use [live updates](#live-updates) for page fixes and rebuild the app for native plugin changes.
 - **[WeChat Mini Program](#wechat)**　Use Taro 4 and Vue 3 to build the pages in `mini/`. The Mini Program shares the community API, data types, and [color palettes](./forum.md#appearance) with the website and apps.
 
 [Push notifications](#push) · [Download page](#download) · [Command reference](#build) · [Run on a simulator](#simulator) · [Build an APK](#debug-apk) · [Export an IPA](#ipa)
@@ -72,6 +72,8 @@ npm --prefix mobile ci
 cp mobile/.env.example mobile/.env.local
 ```
 
+To enable [live updates](#live-updates), run `npm run hot:keys` once before the first native build so it includes the verification key. Reuse your existing keys if you already have them.
+
 The installer sets up Vue, Vite and the shared editor at the project root. To restore missing root dependencies, run `npm ci` for npm or `pnpm install --frozen-lockfile` for pnpm.
 
 ### Connect to a local server {#local}
@@ -115,6 +117,8 @@ Run these commands in the **project root**. The IDE and packaging commands build
 | `npm run wechat:build` | Build the Mini Program once for preview or upload |
 | `npm run mobile:dev` | Start a separate Vite preview of the app in a browser. Open the URL in the terminal. A running API is required |
 | `npm run mobile:build` | Build `mobile/dist/`, then run `cap sync` to update web assets and plugins in both native projects |
+| `npm run hot:keys` | Generate the live update signing keys in `mobile/keys/` once |
+| `npm run build:hot` | Build and sign a [live update](#live-updates) with `HOT_VERSION` and write the files to `mobile/build/hot/` |
 | `npm run ios` | Sync and open Xcode. Select the App scheme and a simulator, then press ⌘R |
 | `npm run android` | Sync and open Android Studio. Wait for Gradle sync, choose a device and click Run |
 | `npm run build:apk` | Build an [installable APK](#debug-apk). Uses debug signing by default or creates a signed Release APK when you configure a keystore |
@@ -269,9 +273,49 @@ flowchart TD
     I[Taro 4 pages] -->|npm run wechat:build| K["mini/dist/"]
     B -->|Deploy with Go| E[Website and PWA]
     C -->|Sign and package| G[iOS and Android]
+    A -->|npm run build:hot| L["mobile/build/hot/"]
+    L -->|deploy.sh| G
     K -->|Upload in WeChat DevTools| J[WeChat Mini Program]
     E & G & J --> H[Forum API and WebSocket]
 ```
+
+### App live updates {#live-updates}
+
+Open **Me** and tap `app v1.0.7 · res v1.0.8` at the bottom right of your profile card to read release notes or check for updates. The first number is the native app version. The second identifies the web assets currently in use. Both match when the app uses its built-in assets.
+
+**Before the first build**, run `npm run hot:keys` once in the project root. Keep `mobile/keys/private.pem` in a trusted signing environment with a secure backup. Never commit it or place it in the web root. Build the APK or IPA with the matching `public.pem`. Older apps without a verification key need a full upgrade first.
+
+**To ship a page fix**, suppose Android’s `versionName` and iOS’s `MARKETING_VERSION` both equal `1.0.7`. Use the same [`mobile/.env.local`](#production) as the native build and run this command in the project root.
+
+```sh
+HOT_VERSION=1.0.8 HOT_NOTES='Fix the comment layout' npm run build:hot
+```
+
+[Deploy](./operations.md#hot) both `1.0.8.zip` and `manifest.json` from `mobile/build/hot/`. Release notes are optional. Use three numeric components for the resource version and increment it beyond both the native version and the last published resource version. The signature binds the bundle to the site and native version. This example only runs on the same site and native version `1.0.7`.
+
+```mermaid
+flowchart TD
+    A[Check after launch] --> B{Compatible update?}
+    B -->|No| C[Keep current version]
+    B -->|Yes| D[Verify signature, download and check SHA-256]
+    D -->|Failure| C
+    D -->|Success| E[Load on the next cold start]
+    E --> F{Ready in time?}
+    F -->|Yes| G[Keep the update]
+    F -->|No| H[Roll back and skip the failed version]
+```
+
+A download leaves the current screen undisturbed. Returning from the background keeps the same assets. To test, sign in and save a draft. After the download finishes, quit the app completely, reopen it and check the version, session and draft. [Capacitor Updater](https://capgo.app/docs/plugins/updater/self-hosted/manual-update/) restores the previous working assets if startup times out. Publish the fix under a higher version.
+
+In the admin panel, open **System settings → App updates**.
+
+| Setting | Behavior |
+| --- | --- |
+| Enable live updates | On by default. Turning it off stops new downloads. Pending assets still activate on the next cold start. Full upgrade prompts remain active. |
+| Min. Android app, Min. iOS app | Blank by default. Set a version such as `1.0.7` and a [download URL](#download) for that platform to prompt users on older versions to upgrade. |
+| Force upgrade | Off by default. Turn it on to prevent users below the minimum version from dismissing the upgrade prompt. Verify the download URL first. |
+
+Ship native code, permission or plugin changes in a full build. Review [App Store guideline 2.5.2](https://developer.apple.com/app-store/review/guidelines/#software-requirements) before distributing iOS builds. Do not download code that introduces or changes app functionality.
 
 ### Build and install an Android APK {#debug-apk}
 
@@ -333,7 +377,7 @@ Restore the [production endpoints](#production) and verify the app ID. Set Versi
 | The shell cannot find `adb` | Install Android SDK Platform Tools and add the SDK’s `platform-tools/` directory to `PATH` |
 | Gradle reports `languageVersion=21` | The camera plugin requires JDK 21. Point `JAVA_HOME` and Android Studio’s Gradle JDK to JDK 21. Run `./gradlew -q javaToolchains` in `mobile/android/` to verify discovery |
 | The app opens but the feed fails to load | Open the site on the device. Check HTTPS, API cross-origin settings, and the WebView origin |
-| The website changed but the app still shows old pages | Check that `mobile/dist/` was rebuilt and synced and that the new build is installed |
+| The website changed but the app still shows old pages | Check the version under **Me** against the [live update manifest](./operations.md#hot). For a full release, confirm the new app is installed |
 | Messages arrive late | Check the Reverb public key, allowed origins, and WebSocket proxy. The client refreshes unread counts on reconnection |
 | Chat works but push does not | Check permission, session expiry, unread status and the queue. Inspect the [Web Push subscription](#web-push) in a browser or [GoRush logs and provider responses](#native-push) for a native app |
 | Swift packages or Gradle dependencies are missing | Install dependencies in `mobile/` and sync. See the [iOS](../capacitor/ios-troubleshooting.md) or [Android](../capacitor/android-troubleshooting.md) troubleshooting guide |

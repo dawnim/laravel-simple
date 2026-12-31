@@ -166,7 +166,7 @@ curl -fsS https://tealisle.com/up
 
 后续发布在项目根目录执行 `sudo ./deploy.sh`。脚本拉取 `origin/main` 和 Git 标签，在临时目录检查 Go 编译。缺少构建清单，或前端源码、依赖、语言包有变化时，才会运行 npm 构建。检查通过后，脚本快进本地分支、更新静态资源、重启服务并检查进程状态。
 
-在本地或 CI 用同一提交运行 `npm ci && npm run build`，将 `public/build/` 上传到服务器的独立目录。执行 `sudo PREBUILT_DIR=/var/tmp/tealisle-build ./deploy.sh` 可直接使用该目录，跳过服务器上的 npm 安装与构建。
+在本地或 CI 用同一提交运行 `npm ci && npm run build`，将 `public/build/` 上传到服务器的独立目录。执行 `sudo PREBUILT_DIR=/var/tmp/tealisle-build ./deploy.sh` 可直接使用该目录，跳过网站和后台的构建。
 
 发布文档时，把本机构建的 `public/docs/` 内所有文件（含 `manifest.json`）上传到服务器的空目录。以下命令任选一条，第一条同时更新应用和文档，第二条只更新文档，不重启应用。
 
@@ -180,6 +180,24 @@ sudo PREBUILT_DOCS_DIR=/var/tmp/tealisle-docs ./deploy.sh --docs-only
 服务每次启动时从当前 Git 提交读取 `APP_VERSION`，无需修改 `.env`。发布标签上的提交显示标签名，如 `v1.2.0`。此后有 3 次提交时显示 `v1.2.0-3-gabc1234`。没有可用的版本标签时显示短提交号。
 
 Go 和 npm 使用默认并发度，发布脚本不额外限制 CPU、内存或磁盘 I/O。数据库迁移单独执行。文档在本地或 CI 构建，线上只同步静态文件。
+
+### 发布 App 热更新 {#hot}
+
+建议**在本地或 CI 签名**。按[移动端指南](./mobile.md#live-updates)生成资源包。服务器只需保存与安装包一致的 `mobile/keys/public.pem`。将本次构建的 ZIP 和 `manifest.json` 上传至独立目录，在完整仓库根目录任选一条命令。
+
+```sh
+# 只发资源，沿用当前代码，不重启服务
+sudo PREBUILT_HOT_DIR=/var/tmp/tealisle-hot ./deploy.sh --hot-only
+
+# 与应用一同发布，也可同时指定 PREBUILT_DIR 和 PREBUILT_DOCS_DIR
+sudo PREBUILT_HOT_DIR=/var/tmp/tealisle-hot ./deploy.sh
+```
+
+**在服务器自动构建**时，另需配置 `mobile/keys/private.pem` 和 [`mobile/.env.local`](./mobile.md#production)。执行 `sudo ./deploy.sh`，脚本检测到移动端或共享前端变更时，采用目标提交的正式标签（如 `v1.0.8`）。无标签时暂缓热更新，也可执行 `sudo HOT_VERSION=1.0.8 ./deploy.sh` 显式指定版本。原生工程、Capacitor 配置或移动端依赖变化时，请同步提高 Android 和 iOS 的原生版本号并发布完整安装包。
+
+脚本校验原生版本、签名和 ZIP 的 SHA-256，将 ZIP 放入 `public/updates/`，最后原子替换 `manifest.json`，保留最近三个版本。同一版本只允许重发相同的包，不能降级。CLI 的 `bbs` 模板不含 `deploy.sh`，可在自己的发布流程中按相同顺序部署这两个文件。
+
+开启热更新后，请检查 `GET /api/bbs/app-update` 中的 `bundle.native` 和 `bundle.version`，并确认 `/updates/1.0.8.zip` 可以下载。多节点部署时，每个节点应提供同一份清单和资源包。
 
 ## Docker 部署 {#docker}
 

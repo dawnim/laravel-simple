@@ -13,3 +13,6 @@ var Palettes json.RawMessage
 
 //go:embed js/images/intro.svg
 var Intro template.HTML
+
+//go:embed js/images/bay.svg
+var Bay template.HTML

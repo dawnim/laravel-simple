@@ -29,6 +29,7 @@ import (
 
 var apiCategories = map[string][]string{
 	"/api/bbs/footer":                      {"通用服务", "站点信息"},
+	"/api/bbs/app-update":                  {"通用服务", "应用更新"},
 	"/api/bbs/announcements":               {"社区内容", "社区公告"},
 	"/api/bbs/boards":                      {"社区内容", "社区版块"},
 	"/api/bbs/topics":                      {"社区内容", "主题与动态"},
@@ -76,6 +77,7 @@ func API(route *routing.Router, _ *config.Config) {
 	public.Get("/announcements", forum.Announcements)
 	public.Get("/announcements/{id}", forum.Announcement)
 	bbs.Get("/footer", forum.Footer)
+	bbs.Get("/app-update", forum.AppUpdate)
 	public.Get("/boards", boards.Index)
 	public.Get("/{resource}/{id}/attachments/{attachment}", media.Show)
 

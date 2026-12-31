@@ -1,4 +1,9 @@
 export const community = {
+  应用更新: 'App updates',
+  开启热更新: 'Enable live updates',
+  'Android 最低版本': 'Min. Android app',
+  'iOS 最低版本': 'Min. iOS app',
+  强制整包升级: 'Force upgrade',
   社区管理: 'Community',
   社区内容: 'Content',
   社区版块: 'Boards',

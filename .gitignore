@@ -15,6 +15,7 @@
 /bootstrap/ssr
 node_modules
 /public/build
+/public/updates/
 /public/downloads/*.apk
 /public/hot
 /storage/framework/air

@@ -64,6 +64,8 @@ laravel-simple/
 │   └── src/components/      # 导航、编辑器和图库
 ├── mobile/
 │   ├── main.ts              # App 入口与原生能力
+│   ├── updates.ts           # 资源检查、切换与启动确认
+│   ├── hot.mjs              # 生成密钥与签名资源包
 │   ├── vite.config.ts       # 构建 App 内置的网页资源
 │   ├── capacitor.config.ts  # 应用标识和 Web 构建目录
 │   ├── ios/                 # Xcode 工程
@@ -92,7 +94,8 @@ laravel-simple/
 ├── docs/                    # 双语手册、Laravel 与 Capacitor 参考
 ├── public/                  # 静态资源与构建产物
 │   ├── build/               # 论坛与后台构建产物
-│   └── docs/                # 文档静态站点
+│   ├── docs/                # 文档静态站点
+│   ├── updates/             # 已发布的 App 热更新清单和资源包
 │   ├── pwa/                 # 应用图标与离线页
 │   └── sw.js                # PWA 的 Service Worker
 ├── storage/                 # 本地文件、会话和日志
@@ -158,7 +161,7 @@ laravel-admin/
 1. `npm run dev` 同时启动 Air 和 Vite。Air 编译 Go 应用并执行 `admin:start`，Vite 加载后台和论坛两个入口。
 2. [main.go](https://github.com/dawnim/laravel-simple/blob/main/main.go) 将 [bootstrap.Options()](https://github.com/dawnim/laravel-simple/blob/main/bootstrap/app.go) 交给 `laravel.Run`。扩展加载 `routes.Resources` 和 `routes.Menus`，`Routes.Bare` 挂载 `routes.Admin(catalog)`。
 3. 访问 `/admin/` 时，[后台入口](https://github.com/dawnim/laravel-simple/blob/main/admin/src/main.ts) 把 `src/views/bbs/boards.vue` 映射到菜单路径 `/bbs/boards`。访问论坛首页时，Go 先渲染页面，`resources/js/main.ts` 再接管交互。
-4. App 从安装包加载 `mobile/main.ts`，与网站共用路由和 Vue 页面。`npm run mobile:build` 生成 `mobile/dist/` 并同步到两个原生工程。更新网站资源不会替换已经安装的 App 页面。
+4. App 从 `mobile/main.ts` 启动，与网站共用路由和 Vue 页面。`npm run mobile:build` 生成 `mobile/dist/` 并同步到两个原生工程。更新已安装的 App 页面，需单独[发布热更新或完整安装包](./mobile.md#release)。
 5. [开发微信小程序](./mobile.md#wechat)时，运行 `npm run wechat:dev`。Taro 读取 `mini/src/app.config.ts`，将页面编译到 `mini/dist/`。网站和 App 通过 `resources/js/api/request.ts` 发送请求，小程序通过 `mini/src/forum.ts` 发送请求，各端将请求函数传给同一个 `community()`。
 
 ## 从后台改一个版块图标 {#board-icon}

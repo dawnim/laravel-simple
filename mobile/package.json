@@ -21,7 +21,9 @@
     "@capacitor/keyboard": "^9.0.0",
     "@capacitor/push-notifications": "^9.0.3",
     "@capacitor/share": "^9.0.3",
+    "@capgo/capacitor-updater": "^9.1.9",
     "capacitor-secure-storage-plugin": "^0.15.0",
+    "fflate": "^0.8.2",
     "katex": "^0.16.40",
     "mermaid": "^11.17.2"
   },

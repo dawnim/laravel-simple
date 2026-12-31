@@ -12,7 +12,7 @@ pageClass: mobile-guide
 
 - **[手机网站](#web)**　部署 Go 服务和网站资源，读者打开链接即可浏览和发帖。
 - **[PWA](#web)**　网站启用 HTTPS 后，读者可将社区添加到主屏幕。PWA 随网站更新。
-- **[iOS 和 Android App](#run-app)**　分别构建安装包，可调用相机、系统分享和推送。更新内置页面或插件后，需要重新打包分发。
+- **[iOS 和 Android App](#run-app)**　分别构建安装包，可调用相机、系统分享和推送。页面修复可用[热更新](#live-updates)，原生插件变更需重新打包。
 - **[微信小程序](#wechat)**　Taro 4 和 Vue 3 编译 `mini/` 下的小程序页面。小程序与网站、App 共用社区接口、数据类型和[主题色](./forum.md#appearance)。
 
 [系统通知](#push) · [下载页](#download) · [开发命令速查](#build) · [模拟器运行](#simulator) · [打包 APK](#debug-apk) · [导出 IPA](#ipa)
@@ -72,6 +72,8 @@ npm --prefix mobile ci
 cp mobile/.env.example mobile/.env.local
 ```
 
+如果计划使用[热更新](#live-updates)，在首次构建安装包前执行一次 `npm run hot:keys`，让安装包内置验签公钥。已有密钥的项目沿用原密钥。
+
 安装程序会在根目录安装 Vue、Vite 和编辑器等共享依赖。若需要重新安装，npm 项目执行 `npm ci`，pnpm 项目执行 `pnpm install --frozen-lockfile`。
 
 ### 连接本机服务 {#local}
@@ -115,6 +117,8 @@ adb reverse --list
 | `npm run wechat:build` | 编译一次小程序，供预览或上传 |
 | `npm run mobile:dev` | 单独启动 App 的 Vite 浏览器预览，按终端地址访问。需要可用的 API 服务 |
 | `npm run mobile:build` | 构建 `mobile/dist/`，再执行 `cap sync`，同步网页资源和插件到两个原生工程 |
+| `npm run hot:keys` | 首次生成 App 热更新签名密钥，保存在 `mobile/keys/` |
+| `npm run build:hot` | 按 `HOT_VERSION` 构建并签名[热更新资源包](#live-updates)，输出到 `mobile/build/hot/` |
 | `npm run ios` | 同步后打开 Xcode。选择 App 和模拟器，按 ⌘R 运行 |
 | `npm run android` | 同步后打开 Android Studio。等待 Gradle 同步，选择设备并点击 Run |
 | `npm run build:apk` | 生成[可安装的 APK](#debug-apk)。默认使用调试签名，配置发布密钥后生成签名 Release 包 |
@@ -269,9 +273,49 @@ flowchart TD
     I[Taro 4 页面] -->|npm run wechat:build| K["mini/dist/"]
     B -->|随 Go 服务部署| E[网站和 PWA]
     C -->|签名打包| G[iOS 和 Android]
+    A -->|npm run build:hot| L["mobile/build/hot/"]
+    L -->|deploy.sh| G
     K -->|微信开发者工具上传| J[微信小程序]
     E & G & J --> H[论坛 API 与 WebSocket]
 ```
+
+### App 热更新 {#live-updates}
+
+打开「我的」，点个人卡片右下角的 `app v1.0.7 · res v1.0.8`，可查看更新说明或手动检查更新。前者是安装包版本，后者是正在运行的页面资源版本。使用内置资源时两者相同。
+
+**首次打包**时在项目根目录执行一次 `npm run hot:keys`。将 `mobile/keys/private.pem` 存放在可信的签名环境并安全备份，切勿提交或上传到站点公开目录。构建 APK 或 IPA 时需有对应的 `public.pem`。未内置公钥的旧包要先升级一次整包。
+
+**发布页面修复**时，假设 Android 的 `versionName` 和 iOS 的 `MARKETING_VERSION` 都是 `1.0.7`。沿用整包构建时的 [`mobile/.env.local`](#production)，在根目录执行以下命令。
+
+```sh
+HOT_VERSION=1.0.8 HOT_NOTES='修复评论区布局' npm run build:hot
+```
+
+把 `mobile/build/hot/` 下的 `1.0.8.zip` 和 `manifest.json` 一起[发布到站点](./operations.md#hot)。`HOT_NOTES` 可省略。资源版本使用三段数字，必须高于原生版本和已发布的资源版本。签名绑定站点和原生版本。此包只适用于同一站点、原生版本为 `1.0.7` 的设备。
+
+```mermaid
+flowchart TD
+    A[启动后检查更新] --> B{有兼容新版？}
+    B -->|否| C[继续使用当前版本]
+    B -->|是| D[验签、后台下载并核对 SHA-256]
+    D -->|失败| C
+    D -->|成功| E[下次冷启动加载新资源]
+    E --> F{按时就绪？}
+    F -->|是| G[保留新版]
+    F -->|否| H[回滚并跳过失败版本]
+```
+
+更新不会打断输入。切到后台再回来仍使用当前资源。测试时先登录并保存草稿，确认下载完成后彻底退出再打开，检查版本、登录状态与草稿。新资源启动超时会触发 [Capacitor Updater 回滚](https://capgo.app/docs/plugins/updater/self-hosted/manual-update/)。修复后用更高的版本号重新发布。
+
+在后台「系统设置 → 应用更新」调整策略。
+
+| 设置 | 行为 |
+| --- | --- |
+| 开启热更新 | 默认开启。关闭后停止新下载。已下载的资源仍在下次冷启动生效，整包升级提示不受影响 |
+| Android 最低版本、iOS 最低版本 | 默认留空。设为 `1.0.7` 等版本号并配置对应的[下载地址](#download)后，更低版本会收到整包升级提示 |
+| 强制整包升级 | 默认关闭。开启后，低于最低版本的用户无法跳过升级提示。先验证下载链接可用 |
+
+原生代码、权限或插件变化需发整包。iOS 发布前核对 [App Store 审核指南 2.5.2](https://developer.apple.com/app-store/review/guidelines/#software-requirements)，不得通过下载代码新增或改变应用功能。
 
 ### Android 打包与试装 {#debug-apk}
 
@@ -333,7 +377,7 @@ IOS_EXPORT_METHOD=debugging
 | 找不到 `adb` | 确认已安装 Android SDK Platform Tools，并将 SDK 下的 `platform-tools/` 加入 `PATH` |
 | Gradle 提示 `languageVersion=21` | 相机插件需要 JDK 21。将终端的 `JAVA_HOME` 和 Android Studio 的 Gradle JDK 指向 JDK 21，在 `mobile/android/` 运行 `./gradlew -q javaToolchains` 核对 |
 | App 能启动，主题列表为空或请求失败 | 从设备访问站点，核对 HTTPS 证书、API 跨域配置和 WebView 来源 |
-| 网站已更新，App 仍是旧页面 | 检查 `mobile/dist/` 是否已构建并同步，设备是否安装了新版本 |
+| 网站已更新，App 仍是旧页面 | 在「我的」查看版本，核对[热更新清单](./operations.md#hot)是否匹配原生版本。整包升级时确认已安装新包 |
 | 聊天有延迟 | 核对 Reverb 公钥、来源和代理的 WebSocket 转发。离线重连时客户端会重新同步未读状态 |
 | 私信正常，收不到系统通知 | 核对通知权限、登录有效期、未读状态和队列。网站检查 [Web Push 订阅](#web-push)，原生 App 检查 [GoRush 日志和平台回执](#native-push) |
 | 找不到 Swift 包或 Gradle 依赖 | 先安装 `mobile/` 的依赖并同步，再查看 [iOS](../capacitor/ios-troubleshooting.md) 或 [Android](../capacitor/android-troubleshooting.md) 排错指南 |

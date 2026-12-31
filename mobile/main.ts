@@ -13,6 +13,9 @@ import { device, site } from '../resources/js/platform'
 import { router, start } from '../resources/js/router'
 import '../resources/js/style.css'
 import { t } from '../resources/js/i18n'
+import { updates } from './updates'
+import { CapacitorUpdater } from '@capgo/capacitor-updater'
+import { loadProfile } from '../resources/js/forum'
 
 const splash = document.querySelector<HTMLElement>('.forum-start')!
 splash.setAttribute('aria-label', t('正在加载…'))
@@ -47,6 +50,7 @@ const key = 'bbs.token.' + site
 if (platform === 'ios' || platform === 'android') {
   device.app = {
     platform,
+    ...(await updates(platform)),
     async saveToken(value) {
       if (value) await SecureStoragePlugin.set({ key, value })
       else await SecureStoragePlugin.remove({ key })
@@ -109,6 +113,12 @@ router.addRoute({ path: '/download', redirect: '/' })
 await start(device.app ? session?.value || '' : undefined)
 
 if (device.app) {
+  if (document.querySelector('#forum main > *')) {
+    await CapacitorUpdater.notifyAppReady()
+    device.app.checkUpdate().catch(console.warn)
+  }
+  if (session?.value && !viewer.value)
+    window.addEventListener('online', () => loadProfile().catch(console.warn), { once: true })
   App.addListener('appUrlOpen', ({ url }) => openLink(url))
   const launch = await App.getLaunchUrl()
   if (launch?.url) openLink(launch.url)
@@ -121,7 +131,8 @@ if (device.app) {
       )
     const menu = document.querySelector<HTMLDetailsElement>('.page-menu[open], .top details[open]')
     const back = document.querySelector<HTMLButtonElement>('.page-back')
-    if (dialog) dialog.close()
+    if (dialog?.dataset.force) App.minimizeApp()
+    else if (dialog) dialog.close()
     else if (action) action.click()
     else if (menu) menu.open = false
     else if (back) back.click()

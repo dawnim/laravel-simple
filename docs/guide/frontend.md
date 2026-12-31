@@ -27,7 +27,7 @@ flowchart TD
 | 运行环境 | 入口与页面 |
 | --- | --- |
 | 网站、PWA | [main.ts](https://github.com/dawnim/laravel-simple/blob/main/resources/js/main.ts) 注册下载页和生产版 Service Worker。[router.ts](https://github.com/dawnim/laravel-simple/blob/main/resources/js/router.ts) 把网址映射到 Vue 页面 |
-| iOS、Android | [mobile/main.ts](https://github.com/dawnim/laravel-simple/blob/main/mobile/main.ts) 注册相机、相册、分享和凭据存储，再启动同一个路由器。界面来自安装包 |
+| iOS、Android | [mobile/main.ts](https://github.com/dawnim/laravel-simple/blob/main/mobile/main.ts) 注册相机、相册、分享和凭据存储，再启动同一个路由器。默认加载内置页面，可切换到已验签的[热更新资源](./mobile.md#live-updates) |
 | 微信小程序 | [app.config.ts](https://github.com/dawnim/laravel-simple/blob/main/mini/src/app.config.ts) 注册页面。[app.ts](https://github.com/dawnim/laravel-simple/blob/main/mini/src/app.ts) 在启动时恢复用户资料并初始化实时订阅 |
 | 管理后台 | [admin/src/main.ts](https://github.com/dawnim/laravel-simple/blob/main/admin/src/main.ts) 加载后台扩展和业务页面。后台账号通过 `/admin/` 管理社区内容 |
 
@@ -88,6 +88,7 @@ sequenceDiagram
 | --- | --- |
 | 添加主题色 | 在 `resources/js/palettes.json` 增加明暗色值，补充[名称翻译](./forum.md#languages)。各端从同一份列表读取 |
 | 修改发帖字段 | 对照[发布请求](./forum.md#publish)，核对 `resources/js/pages/Write.vue` 和 `mini/src/pages/publish.vue` 生成的请求体，再更新 Go 校验和返回类型 |
+| 调整个人卡片 | 网站和 App 共用 `resources/js/pages/Feed.vue` 和 `resources/js/images/bay.svg`。本人的积分取自 `viewer.balance`，原生端版本由 `mobile/updates.ts` 提供 |
 | 调整图库与头像 | 网站和 App 看 `resources/js/pages/Settings.vue`，微信看 `mini/src/pages/settings.vue`。选图后提交附件编号，见[文件引用](./media.md#inventory) |
 | 调整聊天 | 网站和 App 看 `resources/js/pages/messages/`，微信看 `mini/src/pages/chat.vue`。消息合并、纯表情识别共用 `resources/js/api/messages.ts` |
 | 调整广场提醒和在线成员 | 共享逻辑在 `resources/js/composables/lobby.ts`，网页和 App 使用 `resources/js/pages/messages/LobbySettings.vue`，微信使用 `mini/src/pages/lobby.vue` |
@@ -107,4 +108,4 @@ npm run mobile:build
 npm run wechat:build
 ```
 
-`npm run build` 生成网站和后台资源。PWA 随网站更新。`mobile:build` 把页面同步到原生工程，`wechat:build` 生成微信开发者工具使用的 `mini/dist/`。修改共用代码后，已安装的 App 和已发布的小程序需要[分别构建和发布](./mobile.md#release)。
+`npm run build` 生成网站和后台资源。PWA 随网站更新。`mobile:build` 把页面同步到原生工程，`wechat:build` 生成微信开发者工具使用的 `mini/dist/`。小程序通过微信开发者工具上传。App 页面修复可[发布热更新](./mobile.md#live-updates)，原生变更需要[重新打包](./mobile.md#release)。

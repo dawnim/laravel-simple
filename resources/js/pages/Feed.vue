@@ -2,9 +2,11 @@
   import { computed, onActivated, onDeactivated, ref, watch, watchEffect } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import intro from '../images/intro.svg?raw'
+  import bay from '../images/bay.svg?raw'
   import BoardIcon from '../components/BoardIcon.vue'
   import { boardVersion, topicChange } from '../live'
-  import { t } from '../i18n'
+  import { locale, t } from '../i18n'
+  import { device } from '../platform'
   import {
     ArrowUpRight,
     ImagePlus,
@@ -12,7 +14,9 @@
     Layers3,
     MapPin,
     MessageSquare,
-    Settings2,
+    SquarePen,
+    Coins,
+    X,
     PenLine,
     ChevronRight,
     SearchX,
@@ -48,6 +52,19 @@
     return selected.value ? boardName(selected.value.name) : t('全部主题')
   })
   const own = computed(() => viewer.value && viewer.value.id === user.value?.id)
+  const versions = ref<HTMLDialogElement>()
+  const checking = ref(false)
+  const updateResult = ref('')
+  async function checkUpdate() {
+    checking.value = true
+    try {
+      updateResult.value = await device.app!.checkUpdate()
+    } catch {
+      updateResult.value = t('检查更新失败，请稍后重试')
+    } finally {
+      checking.value = false
+    }
+  }
   const detail = computed(
     () =>
       mobile.value &&
@@ -163,25 +180,69 @@
     </PageBar>
     <section v-if="!browse" class="stack feed">
       <div v-if="user" class="panel row profile">
+        <div class="profile-art" v-html="bay" />
         <Avatar :user="user" />
         <div>
           <h2 class="row">
-            {{ user.name }}
+            <span :title="user.name">{{ user.name }}</span>
             <span v-if="user.login_region" class="region"><MapPin />{{ user.login_region }}</span>
           </h2>
           <small class="row">
-            <span>@{{ user.username }}</span>
+            <span :title="'@' + user.username">@{{ user.username }}</span>
             <span v-if="user.unique_id">UID {{ user.unique_id }}</span>
           </small>
         </div>
-        <RouterLink v-if="own" class="subtle push" to="/settings">
-          <Settings2 />
-          {{ t('编辑资料') }}
+        <RouterLink
+          class="row profile-action"
+          :to="own ? '/settings' : '/messages/chat?to=' + user.id"
+          :aria-label="t(own ? '编辑资料' : '私信')"
+        >
+          <SquarePen v-if="own" /><MessageSquare v-else />
+          <span>{{ t(own ? '编辑资料' : '私信') }}</span>
         </RouterLink>
-        <RouterLink v-else class="primary push" :to="'/messages/chat?to=' + user.id">
-          <MessageSquare />
-          {{ t('私信') }}
-        </RouterLink>
+        <div v-if="own && viewer" class="row profile-footer">
+          <RouterLink class="row accent" to="/settings#points">
+            <Coins />
+            <b>{{ viewer.balance?.toLocaleString(locale) }}</b>
+            {{ t('积分') }}
+            <ChevronRight />
+          </RouterLink>
+          <template v-if="device.app">
+            <button class="push" :aria-label="t('版本信息')" @click="versions?.showModal()">
+              app v{{ device.app.version }} · res v{{ device.app.resourceVersion }}
+            </button>
+            <dialog
+              ref="versions"
+              class="panel versions"
+              :aria-label="t('版本信息')"
+              @click.self="versions?.close()"
+              @close="updateResult = ''"
+            >
+              <form method="dialog" class="stack">
+                <header class="row">
+                  <h3>{{ t('版本信息') }}</h3>
+                  <button class="round" :aria-label="t('关闭')"><X /></button>
+                </header>
+                <p class="row"
+                  >{{ t('App 版本') }}<b class="push">v{{ device.app.version }}</b></p
+                >
+                <p class="row"
+                  >{{ t('资源版本') }}<b class="push">v{{ device.app.resourceVersion }}</b></p
+                >
+                <div v-if="device.app.releaseNotes">
+                  <h3>{{ t('更新说明') }}</h3>
+                  <p class="quiet">{{ device.app.releaseNotes }}</p>
+                </div>
+                <p v-if="updateResult && !checking" role="status" class="quiet">{{
+                  updateResult
+                }}</p>
+                <button type="button" class="subtle" :disabled="checking" @click="checkUpdate">
+                  {{ t(checking ? '正在检查…' : '检查更新') }}
+                </button>
+              </form>
+            </dialog>
+          </template>
+        </div>
       </div>
       <div v-else-if="route.params.user" class="panel row profile skeleton">
         <i class="avatar" /><i />

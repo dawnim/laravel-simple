@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import { existsSync, readFileSync } from 'node:fs'
 
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd())
@@ -12,6 +13,12 @@ export default defineConfig(({ command, mode }) => {
   return {
     plugins: [vue()],
     define: {
+      'import.meta.env.HOT_PUBLIC_KEY': JSON.stringify(
+        existsSync('keys/public.pem')
+          ? readFileSync('keys/public.pem', 'utf8').replace(/-----[^-]+-----|\s/g, '')
+          : ''
+      ),
+      'import.meta.env.HOT_NOTES': JSON.stringify(process.env.HOT_NOTES || ''),
       'import.meta.env.VITE_SITE_URL': JSON.stringify(site.origin),
       'import.meta.env.VITE_REVERB_URL': JSON.stringify(env.VITE_REVERB_URL || site.origin)
     },

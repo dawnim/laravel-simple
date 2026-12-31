@@ -187,6 +187,8 @@ Moderators can edit or delete other members’ topics and replies and ban accoun
 
 Publishing an article earns five points, a post earns two, and a reply earns one. Edits earn no additional points. Members can review **Settings → Points history**. The server locks the member record, updates the balance, and writes to `bills` in the same transaction. Each entry satisfies `before + value = after`. A debit cannot leave a negative balance.
 
+On the website and in the apps, open **Me** and tap your points on the profile card to see the history. In the apps, tap [Version details](./mobile.md#live-updates) at the bottom right to check for updates. Both controls are private to your own profile.
+
 ## Check the initial HTML and SEO {#seo}
 
 [Opening a topic](./frontend.md#first-paint) compares the requests on a direct visit and a client-side navigation.

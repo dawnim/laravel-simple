@@ -350,14 +350,17 @@ aside.stack {
   opacity: 0.85;
 }
 @supports not (color: color-mix(in srgb, red, blue)) {
-  :root .intro-art svg {
+  :root .intro-art svg,
+  :root .profile-art svg {
     --sky: #a3dfd8;
     --ridge: #92c7b4;
     --water: #53aa9e;
     --coast: #0b655b;
   }
-  :root[data-theme='dark'] .intro-art svg {
+  :root[data-theme='dark'] .intro-art svg,
+  :root[data-theme='dark'] .profile-art svg {
     --sky: #223453;
+    --dawn: #2c5a65;
     --ridge: #253552;
     --water: #20345e;
   }
@@ -428,9 +431,59 @@ aside.stack {
   background: var(--wash);
   color: var(--accent);
 }
-.profile {
-  padding: 23px;
-  gap: 14px;
+.columns .profile {
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr;
+  gap: 0 14px;
+  min-height: 183px;
+  padding: 24px 16px 3px 22px;
+  background: var(--wash);
+  border-radius: 18px;
+}
+.profile-art {
+  --sky: color-mix(in srgb, var(--fill) 26%, #eaffff);
+  --dawn: #fff8df;
+  --water: color-mix(in srgb, var(--fill) 46%, #edffff);
+  --coast: color-mix(in srgb, var(--fill) 70%, #143346);
+  --sun: #ffbc65;
+  --foam: white;
+  --star: transparent;
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 auto;
+  width: min(100%, 460px);
+  background: linear-gradient(var(--sky) 50%, var(--wash));
+}
+:root[data-theme='dark'] .profile-art {
+  --sky: color-mix(in srgb, var(--fill) 22%, #101d32);
+  --dawn: color-mix(in srgb, var(--fill) 50%, #35435f);
+  --water: color-mix(in srgb, var(--fill) 27%, #0e1d2f);
+  --coast: #081528;
+  --sun: #fff1bf;
+  --foam: #b0e3ed;
+  --star: #eaf7ff;
+}
+.profile-art svg {
+  position: absolute;
+  bottom: clamp(0px, 48px - 10vw, 22px);
+  width: 100%;
+}
+.profile-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(0deg, var(--wash) 6%, transparent 30%),
+    linear-gradient(90deg, var(--wash) 12%, var(--glass) 30%, transparent 67%);
+}
+.profile .avatar {
+  box-shadow:
+    0 0 0 3px var(--panel),
+    0 2px 10px #00373918;
 }
 .profile > div,
 .line-item {
@@ -442,9 +495,66 @@ aside.stack {
   flex-wrap: wrap;
   gap: 2px 10px;
 }
+.profile span[title] {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .profile .region {
   font-weight: 400;
   white-space: normal;
+}
+.profile small {
+  font-size: 12px;
+}
+.profile small span + span {
+  border-inline-start: 1px solid var(--line);
+  padding-left: 9px;
+}
+.profile-action {
+  position: relative;
+  align-self: start;
+  margin-top: -8px;
+  padding: 6px 11px;
+  border-radius: 20px;
+  background: var(--glass);
+  font-size: 12px;
+  gap: 5px;
+}
+.profile-action::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+.profile-action svg,
+.profile-footer .lucide-chevron-right {
+  width: 15px;
+  height: 15px;
+}
+.profile-footer {
+  grid-column: 1 / -1;
+  align-self: end;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  font-variant-numeric: tabular-nums;
+}
+.profile-footer a {
+  font-size: 13px;
+  min-height: 44px;
+  gap: 5px;
+}
+.profile-footer a b {
+  font-size: 22px;
+}
+.profile-footer > button {
+  min-height: 44px;
+  color: var(--muted);
+  font-size: 11px;
+  opacity: 0.8;
+  padding-top: 9px;
+}
+.profile-footer .quiet {
+  white-space: pre-line;
 }
 .profile .avatar,
 .settings .avatar {
@@ -711,18 +821,25 @@ aside.stack {
   .story-body > h2 {
     font-size: 17px;
   }
-  .profile {
-    display: grid;
-    grid-template-columns: 48px minmax(0, 1fr) minmax(77px, max-content);
-    gap: 10px;
-    padding: 18px 15px;
+  .columns .profile {
+    margin-inline: 10px;
+    column-gap: 10px;
+    padding: 18px 13px 3px 15px;
   }
   .profile .avatar {
     width: 48px;
     height: 48px;
   }
-  .profile .push {
-    padding-inline: 12px;
+  .profile h2,
+  .profile-footer a b {
+    font-size: 18px;
+  }
+  .profile small {
+    font-size: 11px;
+    column-gap: 6px;
+  }
+  .profile small span + span {
+    padding-left: 6px;
   }
   .story-body > h1 {
     font-size: 21px;
@@ -768,7 +885,22 @@ aside.stack {
     font-size: 11px;
   }
 }
+@media (max-width: 440px) {
+  .profile-art {
+    --flight: translate(82px, 9px) scale(0.94);
+  }
+  .profile small {
+    max-width: max(140px, 38vw);
+  }
+}
 @media (max-width: 380px) {
+  .profile-action span,
+  .profile-footer .lucide-coins {
+    display: none;
+  }
+  .profile-action {
+    padding: 10px;
+  }
   .actions {
     gap: 8px;
   }
