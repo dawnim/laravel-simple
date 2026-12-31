@@ -1,5 +1,5 @@
 <script setup lang="ts">
-  import { ref, watch, computed, reactive } from 'vue'
+  import { ref, watch, computed } from 'vue'
   import { useRouter, useRoute } from 'vue-router'
   import {
     CheckCheck,
@@ -9,16 +9,11 @@
     UsersRound,
     MessageCircleMore
   } from 'lucide-vue-next'
-  import { api, bbs } from '../../api/request'
+  import { bbs } from '../../api/request'
   import { mobile, refreshUnread, time, unread } from '../../forum'
   import { requireLogin, viewer } from '../../session'
-  import {
-    type Profile,
-    type Announcement,
-    type Page,
-    type Conversation,
-    type Message
-  } from '../../types'
+  import type { Profile, Conversation, Message, Notice } from '../../types'
+  import { useList } from '../../composables/list'
   import { t } from '../../i18n'
   import { conversationVersion, noticeVersion, online, resync } from '../../live'
   import Avatar from '../../components/Avatar.vue'
@@ -26,21 +21,8 @@
   import Chat from './Chat.vue'
   import Pager from '../../components/Pager.vue'
   import PageBar from '../../components/PageBar.vue'
-  interface Notice {
-    id: number
-    actor: Profile
-    reasons: string[]
-    source_type: string
-    source_id: number
-    topic_id: number
-    excerpt: string
-    read_at?: number
-    created_at: number
-  }
   const route = useRoute(),
     router = useRouter()
-  const notifications = ref<Page<Notice> & { through_id: number }>()
-  const conversations = ref<Conversation[]>()
   const pending = ref<Profile>()
   const reason = ref('')
   const page = ref(1)
@@ -48,20 +30,23 @@
   const detail = computed(() => chat.value !== 'chat' || !!route.query.to)
   const notices = computed(() => !chat.value)
   const bulletins = computed(() => chat.value === 'announcements')
-  const announcements = ref<Page<Announcement>>()
   const bulletinPage = ref(1)
-  const loading = reactive({ conversations: false, announcements: false, notices: false })
-  async function loadAnnouncements() {
-    if (!bulletins.value) return
-    loading.announcements = !announcements.value
-    try {
-      announcements.value = await bbs.announcements(bulletinPage.value)
-    } finally {
-      loading.announcements = false
-    }
-  }
-  watch([bulletins, bulletinPage, resync], loadAnnouncements, { immediate: true })
-  const selected = computed<Conversation | undefined>(() => {
+  const {
+    data: announcements,
+    loading: loadingNews,
+    load: loadAnnouncements
+  } = useList(() => bbs.announcements(bulletinPage.value))
+  const {
+    data: notifications,
+    loading: loadingNotices,
+    load: loadNotices
+  } = useList(() => bbs.notices(page.value, reason.value))
+  const {
+    data: conversations,
+    loading: loadingChats,
+    load: loadConversations
+  } = useList(bbs.conversations)
+  const selected = computed<Conversation | undefined>((previous) => {
     if (route.query.to)
       return (
         conversations.value?.find((c) => c.peer?.id === Number(route.query.to)) ||
@@ -76,41 +61,43 @@
             }
           : undefined)
       )
-    if (chat.value === 'chat' && !mobile.value) return conversations.value?.[0]
+    if (chat.value === 'chat' && !mobile.value)
+      return conversations.value?.find((c) => c.id === previous?.id) ?? conversations.value?.[0]
     return conversations.value?.find((c) => c.id === chat.value)
   })
-  async function loadConversations() {
-    if (!viewer.value) return
-    loading.conversations = true
-    try {
-      conversations.value = await bbs.conversations()
-      if (route.query.to && !selected.value) pending.value = await bbs.user(String(route.query.to))
-    } finally {
-      loading.conversations = false
-    }
-  }
-  async function loadNotices() {
-    if (!viewer.value || !notices.value) return
-    loading.notices = !notifications.value
-    try {
-      notifications.value = await api(
-        '/notifications?reason=' + reason.value + '&page=' + page.value
-      )
-    } finally {
-      loading.notices = false
-    }
-  }
-  watch([viewer, resync, conversationVersion, () => route.query.to], loadConversations, {
-    immediate: true
+  watch(
+    [bulletins, bulletinPage, resync],
+    () => {
+      if (bulletins.value) return loadAnnouncements()
+    },
+    { immediate: true }
+  )
+  watch(
+    [resync, noticeVersion, notices, reason, page],
+    () => {
+      if (viewer.value && notices.value) return loadNotices()
+    },
+    { immediate: true }
+  )
+  watch(
+    [resync, conversationVersion, () => route.query.to],
+    () => {
+      if (viewer.value) return loadConversations()
+    },
+    { immediate: true }
+  )
+  watch([conversations, () => route.query.to], async ([list, to]) => {
+    if (!list || !to || selected.value) return
+    const user = await bbs.user(String(to))
+    if (route.query.to === to) pending.value = user
   })
-  watch([viewer, resync, noticeVersion, notices, reason, page], loadNotices, { immediate: true })
   function excerpt(m?: Message) {
     if (!m) return t('来聊聊吧')
     if (m.recalled_at || m.hidden_at) return t('消息已不可见')
     return m.content || (m.attachments?.[0]?.mime.startsWith('image/') ? t('[图片]') : t('[文件]'))
   }
   async function readAll() {
-    await api('/notifications/read', 'PUT', { through_id: notifications.value!.through_id })
+    await bbs.readNotices(notifications.value!.through_id)
     await Promise.all([loadNotices(), refreshUnread()])
   }
   function open(item: Notice) {
@@ -168,7 +155,7 @@
           </div>
           <sup v-if="c.unread_count">{{ c.unread_count }}</sup>
         </RouterLink>
-        <ContentSkeleton v-if="loading.conversations && !conversations" :count="3" compact />
+        <ContentSkeleton v-if="loadingChats && !conversations" :count="3" compact />
         <div v-else-if="viewer && !conversations" class="empty">
           <button @click="loadConversations">{{ t('重新加载') }}</button>
         </div>
@@ -178,7 +165,7 @@
     <section v-if="bulletins" class="conversation notices">
       <PageBar fallback="/messages/chat">{{ t('社区公告') }}</PageBar>
       <div class="notice-list" :key="bulletinPage">
-        <ContentSkeleton v-if="loading.announcements" :count="4" compact />
+        <ContentSkeleton v-if="loadingNews && !announcements" :count="4" compact />
         <div v-else-if="!announcements" class="empty">
           <button @click="loadAnnouncements">{{ t('重新加载') }}</button>
         </div>
@@ -233,7 +220,7 @@
         </button>
       </div>
       <div class="notice-list" :key="reason + page">
-        <ContentSkeleton v-if="loading.notices" :count="4" compact />
+        <ContentSkeleton v-if="loadingNotices && !notifications" :count="4" compact />
         <div v-else-if="!notifications" class="empty">
           <button @click="loadNotices">{{ t('重新加载') }}</button>
         </div>
@@ -278,7 +265,7 @@
         {{ chat === 'lobby' ? t('聊天广场') : t('消息') }}
       </PageBar>
       <ContentSkeleton
-        v-if="loading.conversations && (detail || (!mobile && !conversations))"
+        v-if="loadingChats && (detail || (!mobile && !conversations))"
         :count="4"
         compact
       />

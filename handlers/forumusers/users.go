@@ -19,9 +19,10 @@ func Index(r *web.Request) *web.Response {
 	keyword := strings.TrimSpace(r.URL.Query().Get("keyword"))
 	q := models.Profiles().WhereEq("status", 1)
 	if keyword != "" {
+		username := strings.ToLower(keyword)
 		q = q.WhereGroup(func(q *db.Query) *db.Query {
-			return q.WhereEq("unique_id", keyword).OrWhere("username", "like", strings.ToLower(keyword)+"%").OrWhere("name", "like", "%"+keyword+"%")
-		}).OrderByRaw("case when username = ? then 0 when username like ? then 1 else 2 end", strings.ToLower(keyword), strings.ToLower(keyword)+"%")
+			return q.WhereEq("unique_id", keyword).OrWhere("username", "like", username+"%").OrWhere("name", "like", "%"+keyword+"%")
+		}).OrderByRaw("case when username = ? then 0 when username like ? then 1 else 2 end", username, username+"%")
 	}
 	users, err := q.OrderBy("id").Limit(8).Get[models.Profile](r)
 	if err != nil {

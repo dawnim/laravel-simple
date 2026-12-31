@@ -43,11 +43,11 @@ func Store(r *web.Request) *web.Response {
 	if strings.Contains(account, "@") {
 		column = "email"
 	}
-	user, err := model.Query[models.User]().WhereEq(column, account).First(r)
+	user, err := db.Table("users").Select("id", "password").WhereEq(column, account).WhereEq("status", 1).First[models.User](db.Writer(r))
 	if err != nil && !db.IsNotFound(err) {
 		return web.Fail(err)
 	}
-	if err != nil || user.Status != 1 || !hash.Check(f.Password, user.Password) {
+	if err != nil || !hash.Check(f.Password, user.Password) {
 		return web.Abortf(401, "账号或密码错误")
 	}
 	return issue(r, user.ID, f.Platform)

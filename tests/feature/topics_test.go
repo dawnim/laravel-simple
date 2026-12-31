@@ -62,6 +62,7 @@ func TestForumTopics(t *testing.T) {
 	alice.PatchJSON(path, map[string]string{"title": "改标题"}).AssertOK().AssertJSONPath("content", long)
 	alice.PatchJSON(path, map[string]string{"title": ""}).AssertStatus(422)
 	bob.GetJSON("/api/bbs/unread").AssertOK().AssertJSONPath("notifications", 1)
+	bob.GetJSON("/api/bbs/notifications").AssertOK().AssertJSONPath("items.0.topic_id", topic.ID).AssertJSONPath("items.0.actor.id", uid)
 	alice.PatchJSON(path, map[string]string{"content": "修改后"}).AssertOK()
 	bob.GetJSON("/api/bbs/unread").AssertOK().AssertJSONPath("notifications", 0)
 	alice.PatchJSON(path, map[string]string{"content": long}).AssertOK()
@@ -102,7 +103,8 @@ func TestForumReplies(t *testing.T) {
 	chris.PostJSON(replies, quoted).AssertOK().AssertJSONPath("id", second.ID)
 	c.AssertDatabaseCount("bbs_replies", 2).AssertDatabaseCount("bbs_notifications", 2)
 	for _, reason := range []string{"mention", "quote", "reply"} {
-		bob.GetJSON("/api/bbs/notifications?reason="+reason).AssertOK().AssertJSONPath("total", 1).AssertJSONPath("items.0.source_id", second.ID)
+		bob.GetJSON("/api/bbs/notifications?reason="+reason).AssertOK().AssertJSONPath("total", 1).
+			AssertJSONPath("items.0.source_id", second.ID).AssertJSONPath("items.0.topic_id", first.TopicID)
 	}
 	c.GetJSON(path).AssertOK().AssertJSONPath("reply_count", 2)
 	c.GetJSON(replies+"?author_only=1").AssertOK().AssertJSONPath("total", 0)
@@ -139,12 +141,16 @@ func TestForumTopicImages(t *testing.T) {
 	ref := topic.ImageIDs.V[0]
 	path := fmt.Sprintf("%s/%d", feed, topic.ID)
 	photo := fmt.Sprintf("%s/attachments/%d", path, ref)
-	c.Get(photo).AssertOK()
+	c.Get(photo).AssertOK().AssertHeader("Cache-Control", "private, no-cache")
+	thumb := photo + "?thumb=1"
+	tag := c.Get(thumb).AssertOK().AssertHeader("Cache-Control", "private, max-age=300, must-revalidate").AssertHeaderPresent("ETag").Header.Get("ETag")
+	reload := c.WithHeader("If-None-Match", tag)
+	reload.Get(thumb).AssertStatus(304)
 	alice.PatchJSON(path, map[string]string{"title": "海边", "content": fmt.Sprintf("![图](attachment:%d)\n![图](attachment:%d)", ref, file.ID)}).AssertOK().
 		AssertJSONPath("content", fmt.Sprintf("![图](attachment:%d)\n![图](attachment:%d)", ref, ref)).AssertJSONCount("image_ids", 1)
 	c.AssertDatabaseCount("admin_files", 1)
 	alice.PatchJSON(path, map[string]string{"content": "无图"}).AssertOK().AssertJSONCount("image_ids", 0)
-	c.GetJSON(photo).AssertStatus(404)
+	reload.Get(thumb).AssertStatus(404)
 	body["request_id"] = "b"
 	other := alice.PostJSON(feed, body).AssertOK().JSON[models.Topic]()
 	reply := alice.PostJSON(path+"/replies", map[string]any{"request_id": "reply", "image_ids": []int64{file.ID}}).AssertOK().JSON[*models.Reply]()

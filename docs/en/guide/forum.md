@@ -17,6 +17,14 @@ Select **Island teal** (default), **Bay blue**, **Iris**, **Rose**, or **Amber**
 
 All clients read [palettes.json](https://github.com/dawnim/laravel-simple/blob/main/resources/js/palettes.json). To add a color, give it a stable `name`, a translated `label`, and a value for both `light` and `dark`.
 
+## Site footer {#footer}
+
+Open **System management → System settings → Basic settings** in Admin. Enter the copyright holder. The year updates automatically. Leave the ICP and public security registration numbers blank to omit them.
+
+The links point to the Simple repository and TealIsle documentation by default. Enter your own HTTPS URLs or hide both links. Hiding them preserves the saved URLs.
+
+The footer appears below the content and wraps on phones. You can also find it at the bottom of Settings. In WeChat, tap a link to copy its address.
+
 ## Browse and publish topics {#publish}
 
 The feed opens on **Active**. Choose a board and a sort order. The website and apps keep this order when you switch boards in the feed. Pinned topics that match the current filters appear first.

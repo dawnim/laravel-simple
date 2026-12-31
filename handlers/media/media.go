@@ -1,6 +1,7 @@
 package media
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/dawnim/laravel-go-server/handlers"
@@ -18,19 +19,20 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if r.PathValue("resource") == "" {
+	resource := r.PathValue("resource")
+	if resource == "" {
 		fileID, err := model.Query[models.User]().WhereEq("id", id).WhereEq("status", 1).Value[int64](r, "avatar_id")
 		if err != nil {
 			return web.Fail(err)
 		}
-		return Serve(r, fileID)
+		return Serve(r, fileID, true)
 	}
 	fileID, err := r.PathInt("attachment")
 	if err != nil || fileID <= 0 {
 		return web.Abort(404)
 	}
 	var visible bool
-	switch r.PathValue("resource") {
+	switch resource {
 	case "announcements":
 		visible, err = models.VisibleAnnouncements(r).WhereEq("id", id).WhereJSONContains("image_ids", fileID).Exists(r)
 	case "topics":
@@ -51,17 +53,18 @@ func Show(r *web.Request) *web.Response {
 	if !visible {
 		return web.Abort(404)
 	}
-	return Serve(r, fileID)
+	return Serve(r, fileID, resource != "messages")
 }
 
 // Serve streams an attachment after the caller verifies its business record.
-func Serve(r *web.Request, fileID int64) *web.Response {
+func Serve(r *web.Request, fileID int64, public bool) *web.Response {
 	f, err := db.Table("admin_attachments as a").Join("admin_files as f", "f.id", "=", "a.file_id").
 		WhereGroup(func(q *db.Query) *db.Query {
 			return q.WhereEq("a.owner_type", "user").OrWhereEq("a.scope", "bbs_announcement")
 		}).WhereEq("a.id", fileID).
-		Select("a.name", "f.disk", "f.path", "f.thumbnail", "f.mime").First[struct {
-		Name, Disk, Path, Thumbnail, Mime string
+		Select("a.name", "a.scope", "f.sha256", "f.disk", "f.path", "f.thumbnail", "f.mime").First[struct {
+		Name, Scope, Disk, Path, Thumbnail, Mime string
+		SHA256                                   string `db:"sha256"`
 	}](r)
 	if err != nil {
 		return web.Fail(err)
@@ -70,13 +73,25 @@ func Serve(r *web.Request, fileID int64) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	var res *web.Response
-	if r.URL.Query().Get("thumb") == "1" && f.Thumbnail != "" {
-		res = web.DiskFile(disk, f.Thumbnail).WithHeader("Content-Type", "image/jpeg")
-	} else if strings.HasPrefix(f.Mime, "image/") && f.Mime != "image/svg+xml" {
-		res = web.DiskFile(disk, f.Path).WithHeader("Content-Type", f.Mime)
-	} else {
-		res = web.DiskDownload(disk, f.Path, f.Name)
+	if !strings.HasPrefix(f.Mime, "image/") || f.Mime == "image/svg+xml" {
+		return web.DiskDownload(disk, f.Path, f.Name).WithHeader("Cache-Control", "private, no-store")
 	}
-	return res.WithHeader("Cache-Control", "private, no-store").WithHeader("X-Content-Type-Options", "nosniff")
+	// 头像保留透明背景和动图，JPEG 照片优先使用预览。
+	query := r.URL.Query()
+	avatar := f.Scope == "bbs_avatar"
+	preview := query.Get("thumb") == "1" || avatar && f.Mime == "image/jpeg" && !query.Has("thumb")
+	thumb := preview && f.Thumbnail != ""
+	if thumb {
+		f.Path, f.Mime = f.Thumbnail, "image/jpeg"
+	}
+	res := web.DiskFile(disk, f.Path).WithHeader("Content-Type", f.Mime)
+	if !public {
+		return res.WithHeader("Cache-Control", "private, no-store")
+	}
+	// 列表图和带版本的头像可短暂复用，原图每次校验可见性。DiskFile 处理条件请求。
+	policy := "private, no-cache"
+	if !avatar && preview || avatar && query.Get("v") == fmt.Sprint(fileID) {
+		policy = "private, max-age=300, must-revalidate"
+	}
+	return res.WithHeader("Cache-Control", policy).WithHeader("ETag", fmt.Sprintf(`"%s-%t"`, f.SHA256, thumb))
 }

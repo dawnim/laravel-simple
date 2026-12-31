@@ -3,6 +3,25 @@ import test from 'node:test'
 import { community } from '../resources/js/api/community.ts'
 import { emojiOnly, mergeMessages } from '../resources/js/api/messages.ts'
 import { createSubmission } from '../resources/js/api/submission.ts'
+import { useList } from '../resources/js/composables/list.ts'
+
+test('连续切换通知筛选时，旧请求不会覆盖新结果或提前结束加载', async () => {
+  const calls = []
+  const list = useList(() => new Promise((resolve) => calls.push(resolve)))
+  const first = list.load()
+  const second = list.load()
+  const last = list.load()
+  calls[1]('回复')
+  await second
+  assert.equal(list.loading.value, true)
+  assert.equal(list.data.value, undefined)
+  calls[2]('引用')
+  await last
+  calls[0]('全部')
+  await first
+  assert.equal(list.loading.value, false)
+  assert.equal(list.data.value, '引用')
+})
 
 test('纯表情允许换行、组合表情和旗帜，输入文字或数字后隐藏快捷发送', () => {
   for (const text of ['🌊', ' 👍🏽 ❤️\n👨‍👩‍👧‍👦', '🇨🇳 1️⃣']) assert.ok(emojiOnly(text))

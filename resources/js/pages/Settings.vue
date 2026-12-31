@@ -5,9 +5,10 @@
   import { api, upload, bbs } from '../api/request'
   import { requireLogin, viewer } from '../session'
   import { mobile, notice, layout, openImages, time } from '../forum'
-  import { billReasons, type Bills } from '../types'
+  import { billReasons } from '../types'
   import { device, mediaURL, site } from '../platform'
   import { t } from '../i18n'
+  import { useList } from '../composables/list'
   import { useAttachments, type FileChip } from '../composables/attachments'
   import Avatar from '../components/Avatar.vue'
   import PalettePicker from '../components/PalettePicker.vue'
@@ -15,19 +16,15 @@
   import ContentSkeleton from '../components/ContentSkeleton.vue'
   import WebPush from '../components/WebPush.vue'
   import Pager from '../components/Pager.vue'
-  const bills = ref<Bills>()
-  const loading = ref(false)
   const page = ref(1)
-  async function loadBills() {
-    if (!viewer.value) return
-    loading.value = true
-    try {
-      bills.value = await bbs.bills(page.value)
-    } finally {
-      loading.value = false
-    }
-  }
-  watch([page, () => viewer.value?.balance], loadBills, { immediate: true })
+  const { data: bills, loading, load: loadBills } = useList(() => bbs.bills(page.value))
+  watch(
+    [page, () => viewer.value?.balance],
+    () => {
+      if (viewer.value) return loadBills()
+    },
+    { immediate: true }
+  )
   const profile = ref({ ...viewer.value! })
   const avatar = ref(viewer.value?.avatar || '')
   const chosenLayout = ref(layout.value)
@@ -136,7 +133,17 @@
         </div>
         <button class="row" @click="pickAvatar"><Upload />{{ t('上传图片') }}</button>
         <button class="row" @click="library?.open()"><Images />{{ t('个人图库') }}</button>
-        <button v-if="profile.avatar" class="row" @click="openImages([mediaURL(profile.avatar)])">
+        <button
+          v-if="profile.avatar"
+          class="row"
+          @click="
+            openImages([
+              mediaURL(
+                profile.avatar.startsWith('/') ? profile.avatar + '&thumb=0' : profile.avatar
+              )
+            ])
+          "
+        >
           <Eye />{{ t('预览头像') }}
         </button>
       </form>

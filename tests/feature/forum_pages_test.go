@@ -274,3 +274,23 @@ func TestForumActivityOrder(t *testing.T) {
 	c.GetJSON(feed+"?sort=latest").AssertOK().AssertJSONPath("items.0.text", "置顶").AssertJSONPath("items.1.text", "刚发布")
 	c.Get("/").AssertOK().AssertSeeInOrder("置顶", "刚回复", "刚发布")
 }
+
+func TestForumFooter(t *testing.T) {
+	c, admin := communityAdmin(t)
+	const path = "/api/bbs/footer"
+	c.Get("/").AssertOK().AssertSeeHTML(`href="https://github.com/dawnim/laravel-simple"`).AssertSeeHTML(`href="https://go.tealisle.com/"`)
+	c.GetJSON(path).AssertOK().AssertJSONCount("links", 2).AssertJSONMissingPath("records")
+	settings := map[string]any{
+		"title": "管理中心", "captcha": true, "copyright": "青屿工作室", "icp": "京ICP备12345678号",
+		"police": "京公网安备 12345678901234 号", "docs_url": "https://example.org/docs",
+	}
+	admin.PutJSON("/admin/settings", settings).AssertOK()
+	c.GetJSON(path).AssertOK().AssertJSONPath("links.1.url", settings["docs_url"]).
+		AssertJSONPath("records.0.label", settings["icp"]).AssertJSONMissingPath("captcha").AssertJSONMissingPath("title")
+	c.Get("/").AssertOK().AssertSee("青屿工作室").AssertSeeHTML(`href="https://beian.miit.gov.cn/"`).
+		AssertSeeHTML(`href="https://beian.mps.gov.cn/#/query/webSearch?code=12345678901234"`)
+	settings["hide_project_links"] = true
+	admin.PutJSON("/admin/settings", settings).AssertOK()
+	c.Get("/").AssertOK().AssertDontSee("https://example.org/docs").AssertSee("京ICP备12345678号")
+	c.GetJSON(path).AssertOK().AssertJSONMissingPath("links")
+}

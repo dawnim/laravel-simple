@@ -77,8 +77,14 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - run: docker compose up --build --wait --wait-timeout 90
-      - name: Verify HTTP and WebSocket services
+      - name: Verify runtime permissions, HTTP and WebSocket services
         run: |
+          docker compose exec -T app sh -ec '
+            test "$(id -u)" = 65532
+            test -w storage
+            test ! -w public
+            test -s /etc/ssl/certs/ca-certificates.crt
+          '
           curl -fsS http://127.0.0.1:8000/up
           curl -fsS http://127.0.0.1:8080/up
           curl -fsS http://127.0.0.1:8000/ | grep -q 'name="reverb"'

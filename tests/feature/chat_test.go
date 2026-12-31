@@ -82,6 +82,7 @@ func TestForumLobby(t *testing.T) {
 	a.PostJSON(lobby, body).AssertOK().AssertJSONPath("id", initial.ID).AssertJSONPath("conversation_id", "lobby")
 	a.PostJSON(lobby, map[string]string{"content": "too soon", "request_id": "second"}).AssertStatus(429).AssertHeaderPresent("Retry-After")
 	b.GetJSON(lobby).AssertOK().AssertJSONPath("mentions.bobby.id", bid)
+	b.GetJSON("/api/bbs/notifications").AssertOK().AssertJSONPath("items.0.excerpt", body["content"]).AssertJSONPath("items.0.topic_id", 0)
 	b.PostJSON(lobby, map[string]any{"content": "@alice", "reply_to_id": initial.ID, "is_quote": true, "request_id": "answer"}).AssertOK()
 	c.AssertDatabaseCount("bbs_conversation_users", 0).AssertDatabaseCount("bbs_notifications", 2)
 	a.PostJSON(conversations, map[string]any{"user_id": bid, "request_id": "cross", "content": "bad", "reply_to_id": initial.ID}).AssertStatus(404)

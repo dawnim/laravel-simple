@@ -4,7 +4,7 @@
   import type {
     Announcement,
     Conversation,
-    Profile,
+    Notice,
     Page,
     Message
   } from '../../../resources/js/types'
@@ -26,17 +26,6 @@
   import Navigation from '../components/Navigation.vue'
   import Glyph from '../components/Icon.vue'
 
-  interface Notice {
-    id: number
-    actor: Profile
-    reasons: string[]
-    source_type: string
-    source_id: number
-    topic_id: number
-    excerpt: string
-    read_at?: number
-    created_at: number
-  }
   usePage('消息')
   const tabs = { chat: '消息', notices: '互动通知', news: '社区公告' }
   const tab = ref('chat')
@@ -62,7 +51,7 @@
       const result = await bbs.conversations()
       if (task === latest) chats.value = result
     } else if (viewer.value) {
-      const result = await api<NonNullable<typeof notices.value>>('/notifications?page=' + page)
+      const result = await bbs.notices(page)
       if (task === latest) notices.value = result
     }
   }
@@ -79,7 +68,7 @@
   })
   async function read(item?: Notice) {
     if (!item) {
-      await api('/notifications/read', 'PUT', { through_id: notices.value!.through_id })
+      await bbs.readNotices(notices.value!.through_id)
       await load(pageInfo.value?.page)
     } else {
       if (!item.read_at) await api('/notifications/' + item.id + '/read', 'PUT')

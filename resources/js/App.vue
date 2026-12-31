@@ -3,6 +3,7 @@
   import { useRouter, useRoute } from 'vue-router'
   import {
     X,
+    ArrowUpRight,
     Languages,
     Check,
     Download,
@@ -25,6 +26,7 @@
     Monitor
   } from 'lucide-vue-next'
   import { bbs } from './api/request'
+  import type { SiteFooter } from './types'
   import { current, loadProfile, mobile, notice, photos, toast, unread } from './forum'
   import { login, setSession, viewer } from './session'
   import { languages, locale, t } from './i18n'
@@ -50,6 +52,14 @@
     { immediate: true }
   )
   const inMessages = computed(() => route.path.startsWith('/messages'))
+  const footer = ref<SiteFooter>(
+    JSON.parse(document.getElementById('site-footer')?.textContent || 'null')
+  )
+  if (device.app)
+    bbs
+      .footer()
+      .then((info) => (footer.value = info))
+      .catch(() => {})
   const showDownload = router.hasRoute('App')
   const inDownload = computed(() => route.name === 'App')
   const totalUnread = computed(() => unread.messages + unread.notifications)
@@ -275,6 +285,32 @@
       </KeepAlive>
     </RouterView>
   </main>
+  <footer v-if="footer && !inMessages && route.path !== '/compose'" class="shell site-footer quiet">
+    <h3 v-if="route.path === '/settings'">{{ t('关于我们') }}</h3>
+    <span class="row"
+      ><img :src="island" alt="" width="20" height="20" />{{ footer.copyright }}</span
+    >
+    <div v-if="footer.records" class="row">
+      <a
+        v-for="item in footer.records"
+        :key="item.url"
+        :href="item.url"
+        target="_blank"
+        rel="noopener noreferrer"
+        >{{ item.label }}</a
+      >
+    </div>
+    <div v-if="footer.links" class="row">
+      <a
+        v-for="item in footer.links"
+        :key="item.label"
+        :href="item.url"
+        target="_blank"
+        rel="noopener noreferrer"
+        >{{ t(item.label) }}<ArrowUpRight
+      /></a>
+    </div>
+  </footer>
   <nav v-if="tab" class="bottom-nav" :aria-label="t('主导航')">
     <button :aria-pressed="tab === 'home'" @click="router.push('/')">
       <Compass />{{ t('广场') }}

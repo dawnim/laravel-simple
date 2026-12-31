@@ -130,7 +130,7 @@ func Show(r *web.Request) *web.Response {
 		if err := recordView(r, id); err != nil {
 			return web.Fail(err)
 		}
-		ctx = db.From(r).Writer().Context(r)
+		ctx = db.Writer(r)
 	}
 	topic, err := models.VisibleTopics().Find(ctx, id)
 	if err != nil {
@@ -254,7 +254,7 @@ func View(r *web.Request) *web.Response {
 	if err := recordView(r, id); err != nil {
 		return web.Fail(err)
 	}
-	count, err := db.Table("bbs_topics").WhereEq("id", id).Value[int64](db.From(r).Writer().Context(r), "view_count")
+	count, err := db.Table("bbs_topics").WhereEq("id", id).Value[int64](db.Writer(r), "view_count")
 	if err != nil {
 		return web.Fail(err)
 	}

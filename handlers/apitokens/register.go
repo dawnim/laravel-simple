@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"go.laravel.com/cache"
+	"go.laravel.com/db"
 	"go.laravel.com/hash"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
@@ -53,6 +54,7 @@ func Register(r *web.Request) *web.Response {
 	}
 	// 邮箱与用户名都不可重复，只串行化最后的查重和创建。
 	err = cache.Lock("bbs:register", 15*time.Second).BlockRun(r, 5*time.Second, func(ctx context.Context) error {
+		ctx = db.Writer(ctx)
 		exists, err := model.Query[models.User]().WhereEq("email", user.Email).OrWhereEq("username", user.Username).Exists(ctx)
 		if err != nil {
 			return err

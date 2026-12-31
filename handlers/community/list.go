@@ -204,6 +204,6 @@ func Attachment(resource string) web.Handler {
 		if !ok {
 			return web.Abort(404)
 		}
-		return media.Serve(r, ref)
+		return media.Serve(r, ref, false)
 	}
 }

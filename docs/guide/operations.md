@@ -28,7 +28,7 @@ flowchart TD
 
 ## 构建与首次安装
 
-以下命令适用于直接运行 Go 程序的部署方式。使用容器时，转到 [Docker 端口映射](#docker)。
+以下命令适用于直接运行 Go 程序的部署方式。使用容器时，转到 [Docker 部署](#docker)。
 
 在与目标系统匹配的构建环境执行以下命令。修改过建表迁移时，先更新[数据库结构快照](./data.md)。
 
@@ -163,9 +163,13 @@ curl -fsS https://tealisle.com/up
 
 Go 和 npm 使用默认并发度，发布脚本不额外限制 CPU、内存或磁盘 I/O。数据库迁移单独执行。文档在本地或 CI 构建，线上只同步静态文件。
 
-## Docker 端口映射 {#docker}
+## Docker 部署 {#docker}
 
-[Compose 示例](https://github.com/dawnim/laravel-simple/blob/main/compose.yaml)由 `init` 完成初始化，`app` 启动各项服务。容器内监听 `0.0.0.0`，宿主机默认只在回环地址开放两个端口。若宿主机端口冲突，修改 `services.app.ports`。
+在项目根目录执行 `docker compose up --build --wait`。[Compose](https://github.com/dawnim/laravel-simple/blob/main/compose.yaml) 先运行 `init` 初始化数据库，成功后才启动 `app`。两者使用同一份 Alpine 镜像，以非 root 用户运行。Go 和 Node.js 只在构建时使用。
+
+`/app/.env` 指向 `storage` 卷中的 `.env`。更新镜像时保留该卷，里面有应用密钥、SQLite 数据和本地附件。使用外部数据库时，在 `x-runtime.environment` 统一设置 `DATABASE_URL`，确保初始化和运行连接同一个库。
+
+容器内监听 `0.0.0.0`，宿主机默认只在回环地址开放两个端口。若宿主机端口冲突，修改 `services.app.ports`。
 
 ```yaml
 ports:
@@ -173,9 +177,18 @@ ports:
   - "127.0.0.1:18080:8080"
 ```
 
-此时宿主机上的 Nginx 使用 `18000` 和 `18080`。容器内的监听和广播端口仍为 `8000` 和 `8080`。重新创建服务后，用 `docker compose exec app /app/server admin:status --json` 检查进程。
+此时宿主机上的 Nginx 使用 `18000` 和 `18080`。容器内的监听和广播端口仍为 `8000` 和 `8080`。将 `APP_URL` 和 `REVERB_PUBLIC_URL` 设为对外访问地址，让反向代理透传原始 `Host`。上线后用实际域名访问首页和后台，单独检查 `/up` 无法确认域名配置是否正确。
 
-镜像中的 `/app/.env` 指向 `storage` 卷里的 `.env`。部署域名、公开地址和允许来源可以通过 `services.app.environment` 传入。保留数据卷，避免更新镜像时丢失密钥、SQLite 数据和本地附件。
+排查问题时，先看各进程的就绪状态，再从容器内分别检查 HTTP 和 WebSocket 服务。需要交互排查时，运行 `docker compose exec app sh` 进入容器。
+
+```sh
+docker compose logs --tail=100 app
+docker compose exec app ./server admin:status --json
+docker compose exec app wget -qO- http://127.0.0.1:8000/up
+docker compose exec app wget -qO- http://127.0.0.1:8080/up
+```
+
+应用默认将日志写到标准错误，Compose 使用 `local` 驱动轮转日志。接入日志采集服务时可设置 `LOG_FORMAT=json`。
 
 ## 多机部署 {#multiple-hosts}
 

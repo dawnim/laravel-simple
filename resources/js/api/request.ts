@@ -26,12 +26,13 @@ export async function api<T>(path: string, method = 'GET', data?: unknown): Prom
     const error = await response.json().catch(() => ({}))
     throw new Error(error.message || t('请求失败，请稍后重试'))
   }
-  if (response.status === 204) return undefined as T
   const file =
     path.split('?', 1)[0].endsWith('/download') ||
     (path.startsWith('/messages/') && path.includes('/attachments/'))
-  const result = file ? await response.blob() : await response.json()
-  if (session && session !== token.value) throw new Error(t('请重新登录'))
+  const result =
+    response.status === 204 ? undefined : file ? await response.blob() : await response.json()
+  if (session !== token.value) throw new Error(t('请重新登录'))
+  if (result === undefined) return result
   if (file) return URL.createObjectURL(result) as T
   return url.startsWith('/api/attachments') ? result.data : result
 }

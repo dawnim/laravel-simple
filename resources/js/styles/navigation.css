@@ -2,6 +2,45 @@
 .source-bar {
   display: none;
 }
+#forum:has(> .site-footer) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+main.shell:has(+ .site-footer) {
+  padding-bottom: 28px;
+}
+.site-footer {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 24px;
+  border-top: 1px solid var(--line);
+  padding: 18px 0 24px;
+  overflow-wrap: anywhere;
+}
+.site-footer h3 {
+  flex-basis: 100%;
+  color: var(--ink);
+  font-size: 14px;
+}
+.site-footer div {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 20px;
+}
+.site-footer a {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 32px;
+}
+.site-footer .lucide {
+  width: 14px;
+  height: 14px;
+}
 .top {
   position: sticky;
   top: 0;
@@ -208,6 +247,16 @@ summary::-webkit-details-marker {
   }
 }
 @media (max-width: 720px), (pointer: coarse) and (max-height: 520px) {
+  .site-footer {
+    flex-direction: column;
+    border: 0;
+    padding: 0 16px calc(20px + var(--nav-space, env(safe-area-inset-bottom)));
+    gap: 5px;
+    text-align: center;
+  }
+  .site-footer a {
+    min-height: 38px;
+  }
   #forum {
     --bar-height: calc(57px + env(safe-area-inset-top));
   }

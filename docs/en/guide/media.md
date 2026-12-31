@@ -22,6 +22,12 @@ The [WeChat Mini Program](./mobile.md#wechat) uses [Taro for file selection and 
 
 Administrators share a library under **System → Attachments**. Those with site-wide **View** and **Download** permissions can also inspect member uploads and see who uploaded them. They cannot rename, move, or delete entries from a member’s library here.
 
+## Image caching {#cache}
+
+Browsers reuse public feed thumbnails and versioned avatars locally for up to five minutes. Replacing an avatar changes its URL. When a cached image expires, the server checks visibility and returns `304` if the image is unchanged. This policy excludes chat attachments, personal libraries and admin previews.
+
+Uploads get a proportional preview with a 640-pixel long edge. Preview generation supports JPEGs up to 25 megapixels and PNG, GIF and WebP files up to 16 megapixels. Small images and images without previews use the original.
+
 ## Copy and revoke public links {#sharing}
 
 Administrators with **Download** and **Public sharing** permissions can select the link icon on any attachment they can access. The first click creates a public link. Subsequent clicks copy the same link. **Anyone with the link can view the image or download the file.**

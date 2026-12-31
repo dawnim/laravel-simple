@@ -56,6 +56,11 @@ func Localize(r *web.Request, next web.Next) *web.Response {
 		}
 	}
 	r = r.WithContext(lang.WithLocale(r, locale))
+	info, err := siteFooter(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	r = view.Share(r, "footer", info)
 	r = view.Share(r, "palettes", resources.Palettes)
 	r = view.Share(r, "intro", resources.Intro)
 	if links := services.From(r).Downloads; links.IOS != "" || links.Android != "" {

@@ -85,7 +85,7 @@ func ParsePost(content string) PostText {
 		}
 		return ast.WalkContinue, nil
 	})
-	post.Summary = str.LimitWith(strings.Join(strings.Fields(preview.String()), " "), 512, "")
+	post.Summary = str.LimitWith(str.Squish(preview.String()), 512, "")
 	if plain == nil {
 		return post
 	}

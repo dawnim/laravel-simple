@@ -1,5 +1,6 @@
 import { START_LOCATION } from 'vue-router'
 import { router, start } from './router'
+import { token } from './session'
 import './styles/download.css'
 
 // 只在网站注册，安装包无需携带下载页和预览图。
@@ -46,6 +47,17 @@ router.afterEach((to, from, failure) => {
 })
 
 start()
+
+// 退出或切换账号后，其他标签页和从浏览器历史恢复的页面也要清空旧会话。
+function syncSession() {
+  if ((localStorage.getItem('bbs.token') || '') !== token.value) location.reload()
+}
+window.addEventListener('storage', ({ key }) => {
+  if (key === 'bbs.token' || key === null) syncSession()
+})
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) syncSession()
+})
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register(`/sw.js?v=${import.meta.env.VITE_SW_VERSION}`).catch(console.warn)

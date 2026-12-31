@@ -106,7 +106,7 @@
             <article class="reply" id="r-{{.ID}}">
               {{if .DeletedAt}}<small>{{__ "此回复已删除"}}</small>{{else}}
               <div class="row byline">
-                <a class="author row" href="/u/{{.UserID}}"><span class="avatar"></span><span class="author-name">{{.Author.Name}}</span></a>
+                <a class="author row" href="/u/{{.UserID}}">{{template "forum.avatar" .Author}}<span class="author-name">{{.Author.Name}}</span></a>
                 {{if eq .UserID $.Topic.UserID}}<span class="badge">{{__ "楼主"}}</span>{{end}}
               </div>
               {{with .Quote}}
@@ -128,7 +128,7 @@
           {{else}}
           {{with .Profile}}
           <div class="panel row profile">
-            <span class="avatar"></span>
+            {{template "forum.avatar" .}}
             <div><h2>{{.Name}}</h2><small>@{{.Username}}{{with .UniqueID}} · UID {{.}}{{end}}</small></div>
           </div>
           {{end}}
@@ -191,7 +191,17 @@
         }))
       </script>
       {{end}}
+      {{if or (not .Loading) (eq .Loading "settings")}}
+      {{with shared "footer"}}
+      <footer class="shell site-footer quiet">
+        <span class="row"><img src="/pwa/island.svg" width="20" height="20" alt="">{{.Copyright}}</span>
+        {{with .Records}}<div class="row">{{range .}}<a href="{{.URL}}" target="_blank" rel="noopener noreferrer">{{.Label}}</a>{{end}}</div>{{end}}
+        {{with .Links}}<div class="row">{{range .}}<a href="{{.URL}}" target="_blank" rel="noopener noreferrer">{{__ .Label}}</a>{{end}}</div>{{end}}
+      </footer>
+      {{end}}
+      {{end}}
     </div>
+    <script type="application/json" id="site-footer">{{shared "footer"}}</script>
     {{if not (or .Download .Loading)}}<script type="application/json" id="forum-data">{{.}}</script>{{end}}
   </body>
 </html>
@@ -305,10 +315,14 @@
 </main>
 {{end}}
 
+{{define "forum.avatar"}}
+{{with .Avatar}}<img class="avatar" src="{{.}}" alt="" loading="lazy" decoding="async">{{else}}<span class="avatar"></span>{{end}}
+{{end}}
+
 {{define "forum.byline"}}
 <header class="row byline">
   <span {{if .PageTitle}}itemprop="author" {{end}}itemscope itemtype="https://schema.org/Person">
-    <a class="row author" href="/u/{{.UserID}}" itemprop="url"><span class="avatar"></span><span class="author-name" itemprop="name">{{.Author.Name}}</span></a>
+    <a class="row author" href="/u/{{.UserID}}" itemprop="url">{{template "forum.avatar" .Author}}<span class="author-name" itemprop="name">{{.Author.Name}}</span></a>
   </span>
   <a class="badge" href="/?board_id={{.BoardID}}">{{if eq .BoardName "综合讨论"}}{{__ .BoardName}}{{else}}{{.BoardName}}{{end}}</a>
   {{with .Region}}

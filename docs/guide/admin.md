@@ -56,7 +56,7 @@ Simple 已完成接入。独立项目使用 Node.js 22.12 或更高版本，在 
 
 ```sh
 npm install vue@^3.5 \
-  https://github.com/dawnim/laravel-admin/releases/download/v1.0.2/dawnim-laravel-admin-1.0.2.tgz
+  https://github.com/dawnim/laravel-admin/releases/download/v1.0.4/dawnim-laravel-admin-1.0.4.tgz
 ```
 
 在入口文件中注册页面。下例假设已有 `views/bbs/boards.vue`，且服务端提供对应菜单和接口。

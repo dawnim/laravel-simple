@@ -27,6 +27,7 @@
   } from '../forum'
   import Avatar from '../components/Avatar.vue'
   import Library from '../components/Library.vue'
+  import SiteFooter from '../components/SiteFooter.vue'
   import Glyph from '../components/Icon.vue'
 
   usePage('个人设置')
@@ -211,6 +212,7 @@
     <button v-if="person" id="logout" class="subtle danger" @tap="logout">
       {{ t('退出登录') }}
     </button>
+    <SiteFooter />
     <view v-if="editingAvatar" class="overlay" @tap="editingAvatar = false">
       <view class="sheet">
         <view class="row between sheet-title">

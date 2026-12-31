@@ -42,7 +42,11 @@ func TestForumResourceUsage(t *testing.T) {
 	alice.DeleteJSON(fmt.Sprintf("/api/attachments/%d", original.ID)).AssertOK()
 	bob.DeleteJSON(fmt.Sprintf("/api/attachments/%d", file.ID)).AssertOK()
 	c.Get(shared).AssertStatus(404)
-	c.Get(avatar.Avatar).AssertOK().AssertHeader("Content-Type", "image/png")
+	const cached = "private, max-age=300, must-revalidate"
+	photo := c.Get(avatar.Avatar).AssertOK().AssertHeader("Content-Type", "image/png").AssertHeader("Cache-Control", cached).AssertHeaderPresent("ETag")
+	reload := c.WithHeader("If-None-Match", photo.Header.Get("ETag"))
+	reload.Get(avatar.Avatar).AssertStatus(304)
+	c.Get("/").AssertOK().AssertSeeHTML(`src="` + avatar.Avatar + `"`)
 	c.Get(fmt.Sprintf("%s/attachments/%d", path, topic.ImageIDs.V[0])).AssertOK()
 	replyURL := fmt.Sprintf("/api/bbs/replies/%d/attachments/%d", reply.ID, reply.ImageIDs.V[0])
 	c.Get(replyURL).AssertOK()
@@ -50,7 +54,7 @@ func TestForumResourceUsage(t *testing.T) {
 	if strings.Count(page.Body, `src="`+replyURL+`"`) != 1 {
 		t.Fatal("回复正文插图应在初次渲染时显示一次")
 	}
-	alice.Get(fmt.Sprintf("/api/bbs/messages/%d/attachments/%d", msg.ID, msg.Attachments[0].ID)).AssertOK()
+	alice.Get(fmt.Sprintf("/api/bbs/messages/%d/attachments/%d", msg.ID, msg.Attachments[0].ID)).AssertOK().AssertHeader("Cache-Control", "private, no-store").AssertHeaderMissing("ETag")
 	resource := fmt.Sprintf("/admin/files/%d", original.FileID)
 	manager.Get(resource+"/preview").AssertOK().AssertHeader("Content-Type", "image/png")
 	manager.GetJSON(resource).AssertOK().AssertJSONPath("data.library_count", 0).AssertJSONPath("data.reference_count", 5).
@@ -60,6 +64,7 @@ func TestForumResourceUsage(t *testing.T) {
 	c.AssertDatabaseMissing("admin_attachments", db.Values{"id": reply.ImageIDs.V[0]})
 	bob.PatchJSON("/api/bbs/me", map[string]string{"avatar": ""}).AssertOK().AssertJSONPath("avatar_id", 0)
 	c.AssertDatabaseMissing("admin_attachments", db.Values{"id": avatar.AvatarID})
+	reload.Get(avatar.Avatar).AssertStatus(404)
 	bob.DeleteJSON(fmt.Sprintf("/api/bbs/messages/%d", msg.ID)).AssertStatus(204)
 	c.AssertDatabaseMissing("admin_attachments", db.Values{"id": msg.Attachments[0].ID})
 	manager.GetJSON(resource).AssertOK().AssertJSONPath("data.reference_count", 2)

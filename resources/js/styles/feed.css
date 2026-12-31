@@ -45,6 +45,7 @@
   border-radius: 10px;
 }
 .source .avatar {
+  object-fit: cover;
   background: var(--line);
   border-radius: 50%;
   flex: none;
@@ -53,7 +54,7 @@
   min-height: 32px;
 }
 @media (scripting: none) {
-  .source :is(.invite, .avatar, .actions i) {
+  .source :is(.invite, span.avatar, .actions i) {
     display: none;
   }
 }

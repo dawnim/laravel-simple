@@ -87,6 +87,7 @@ func (j SendPush) Handle(ctx context.Context) error {
 
 // 队列可能滞后，投递时按收件箱的可见性、已读状态和账号偏好重新筛选设备。
 func (j SendPush) destination(ctx context.Context) (*db.Query, string, error) {
+	ctx = db.Writer(ctx)
 	devices := models.ActiveTokens(ctx).WhereNotNull("user_tokens.push_token")
 	if j.Lobby {
 		if !actions.LobbyEnabled(ctx) {

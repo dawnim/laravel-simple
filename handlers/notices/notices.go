@@ -1,8 +1,6 @@
 package notices
 
 import (
-	"strings"
-
 	"github.com/dawnim/laravel-go-server/handlers"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -56,54 +54,43 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	ids := map[string][]int64{}
-	for _, n := range page.Items {
+	actorIDs := make([]int64, len(page.Items))
+	for i, n := range page.Items {
 		ids[n.SourceType] = append(ids[n.SourceType], n.SourceID)
-		ids["actor"] = append(ids["actor"], n.ActorID)
+		actorIDs[i] = n.ActorID
 	}
-	actors, err := actions.Users(r, ids["actor"])
+	actors, err := actions.Users(r, actorIDs)
 	if err != nil {
 		return web.Fail(err)
 	}
-	topicIDs := map[int64]int64{}
-	previews := map[string]map[int64]string{}
+	type preview struct {
+		ID, TopicID int64
+		Content     string
+	}
+	previews := map[string]map[int64]preview{}
 	for kind, keys := range ids {
-		if kind == "actor" {
-			continue
-		}
 		var source *db.Query
 		switch kind {
 		case "topic":
-			source = db.Table("bbs_topics").Select("id", "text as content")
+			source = db.Table("bbs_topics").Select("id", "id as topic_id", "text as content")
 		case "reply":
 			source = db.Table("bbs_replies").Select("id", "content", "topic_id")
 		case "message":
 			source = db.Table("bbs_messages").Select("id", "content")
 		}
-		rows, err := source.WhereIn("id", keys).Get[struct {
-			ID, TopicID int64
-			Content     string
-		}](r)
+		rows, err := source.WhereIn("id", keys).Get[preview](r)
 		if err != nil {
 			return web.Fail(err)
 		}
-		previews[kind] = map[int64]string{}
+		previews[kind] = make(map[int64]preview, len(rows))
 		for _, row := range rows {
-			previews[kind][row.ID] = str.LimitWith(strings.Join(strings.Fields(row.Content), " "), 96, "…")
-			if kind == "reply" {
-				topicIDs[row.ID] = row.TopicID
-			}
+			previews[kind][row.ID] = row
 		}
 	}
-	items := make([]Item, 0, len(page.Items))
-	for _, n := range page.Items {
-		item := Item{Notification: n, Actor: actors[n.ActorID], Excerpt: previews[n.SourceType][n.SourceID]}
-		switch n.SourceType {
-		case "topic":
-			item.TopicID = n.SourceID
-		case "reply":
-			item.TopicID = topicIDs[n.SourceID]
-		}
-		items = append(items, item)
+	items := make([]Item, len(page.Items))
+	for i, n := range page.Items {
+		row := previews[n.SourceType][n.SourceID]
+		items[i] = Item{Notification: n, Actor: actors[n.ActorID], TopicID: row.TopicID, Excerpt: str.LimitWith(str.Squish(row.Content), 96, "…")}
 	}
 	return web.JSON(map[string]any{"items": items, "through_id": boundary, "page": page.Page, "per_page": page.PerPage, "total": page.Total})
 }

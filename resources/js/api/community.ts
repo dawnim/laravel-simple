@@ -6,9 +6,11 @@ import type {
   Conversation,
   History,
   Message,
+  Notice,
   Page,
   Profile,
   Reply,
+  SiteFooter,
   Topic,
   Unread
 } from '../types'
@@ -34,6 +36,7 @@ export function community(request: Request) {
     user: (id: number | string) => request<Profile>('/users/' + id),
     unread: () =>
       request<Unread & Pick<Profile, 'muted_until' | 'moderator' | 'balance'>>('/unread'),
+    footer: () => request<SiteFooter>('/footer'),
     boards: async () => (await request<{ items: Board[] }>('/boards')).items,
     topics: (query = '', favorites = false) =>
       request<Page<Topic>>((favorites ? '/me/favorites' : '/topics') + (query && '?' + query)),
@@ -62,6 +65,12 @@ export function community(request: Request) {
     online: (page: number) => request<Page<Profile>>('/lobby/online?page=' + page),
     lobbyMute: (key: 'lobby_mute' | 'lobby_mention_mute', mute: boolean) =>
       request<Profile>('/me', 'PATCH', { [key]: Number(mute) }),
+    notices: (page: number, reason = '') =>
+      request<Page<Notice> & { through_id: number }>(
+        '/notifications?page=' + page + '&reason=' + reason
+      ),
+    readNotices: (through_id: number) =>
+      request<void>('/notifications/read', 'PUT', { through_id }),
     conversations: async () =>
       (await request<{ items: Conversation[] }>('/conversations')).items || [],
     recall: (id: number) => request<void>('/messages/' + id, 'DELETE'),

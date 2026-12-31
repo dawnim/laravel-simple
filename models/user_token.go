@@ -20,7 +20,8 @@ type UserToken struct {
 }
 
 func ActiveTokens(ctx context.Context) *db.Query {
-	return db.Table("user_tokens").Join("users", "users.id", "=", "user_tokens.user_id").
+	// HTTP、WebSocket 和推送共用主库中的会话状态，退出和封禁立即生效。
+	return db.Table("user_tokens").On(db.From(ctx).Writer()).Join("users", "users.id", "=", "user_tokens.user_id").
 		WhereEq("users.status", 1).WhereGt("user_tokens.expires_at", date.Now(ctx).Unix())
 }
 

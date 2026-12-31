@@ -28,7 +28,7 @@ To build the docs for a separate domain, run `npm ci` and `npm --prefix docs ci`
 
 ## Build and install
 
-These steps run the Go binary directly. For containers, see [Docker port mapping](#docker).
+These steps run the Go binary directly. For containers, see [Docker deployment](#docker).
 
 Build for the target operating system and architecture. If you edited a table creation migration, update the [schema snapshots](./data.md) first.
 
@@ -163,9 +163,13 @@ At startup, the service sets `APP_VERSION` from the checked-out Git commit. No `
 
 The deployment script lets Go and npm manage build resources without extra CPU, memory or disk I/O limits. Run migrations separately. Build the documentation locally or in CI and upload only the static files.
 
-## Docker port mapping {#docker}
+## Docker deployment {#docker}
 
-In the [Compose example](https://github.com/dawnim/laravel-simple/blob/main/compose.yaml), `init` installs the application and `app` starts the services. The container listens on `0.0.0.0`. The host publishes both ports on loopback. To avoid a port conflict on the host, edit `services.app.ports`.
+Run `docker compose up --build --wait` at the project root. [Compose](https://github.com/dawnim/laravel-simple/blob/main/compose.yaml) runs `init` to prepare the database and starts `app` only after initialization succeeds. Both services run as a non-root user in the same Alpine image. Only the build stages need Go and Node.js.
+
+The image links `/app/.env` to the `.env` file on the `storage` volume. Keep the volume across updates to retain keys, SQLite data and local attachments. For an external database, set `DATABASE_URL` under `x-runtime.environment` so both services use the same database.
+
+The container listens on `0.0.0.0`. The host publishes both ports on loopback. To avoid a port conflict on the host, edit `services.app.ports`.
 
 ```yaml
 ports:
@@ -173,9 +177,18 @@ ports:
   - "127.0.0.1:18080:8080"
 ```
 
-With this mapping, Nginx on the host uses `18000` and `18080`. Inside the container the services still use `8000` and `8080`. Recreate the service, then check it with `docker compose exec app /app/server admin:status --json`.
+With this mapping, Nginx on the host uses `18000` and `18080`. Inside the container the services still use `8000` and `8080`. Set `APP_URL` and `REVERB_PUBLIC_URL` to the public URLs and forward the original `Host` header. Visit the home page and admin panel through the public domain after deployment. A successful `/up` check alone cannot confirm that the domain is configured correctly.
 
-The image links `/app/.env` to the `.env` file on the `storage` volume. You can pass public URLs and allowed origins through `services.app.environment`. Keep the volume across image updates to retain keys, SQLite data and local attachments.
+To troubleshoot, check process readiness, then probe HTTP and WebSocket from inside the container. For an interactive shell, run `docker compose exec app sh`.
+
+```sh
+docker compose logs --tail=100 app
+docker compose exec app ./server admin:status --json
+docker compose exec app wget -qO- http://127.0.0.1:8000/up
+docker compose exec app wget -qO- http://127.0.0.1:8080/up
+```
+
+The application logs to stderr by default. Compose rotates logs with the `local` driver. Set `LOG_FORMAT=json` for structured log collection.
 
 ## Run on multiple hosts {#multiple-hosts}
 

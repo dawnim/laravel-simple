@@ -5,6 +5,7 @@
   import { bbs, colors, t, theme, usePage } from '../forum'
   import Feed from '../components/Feed.vue'
   import Navigation from '../components/Navigation.vue'
+  import SiteFooter from '../components/SiteFooter.vue'
   import Glyph from '../components/Icon.vue'
   import island from '../../../public/pwa/island.svg?raw'
 
@@ -75,6 +76,7 @@
       </text>
     </view>
     <Feed :query="query" />
+    <SiteFooter />
     <Navigation current="home" :board="board" />
   </view>
 </template>

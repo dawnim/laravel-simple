@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/hash"
 	"go.laravel.com/laraveltest"
 
+	"app/bootstrap"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -49,6 +50,22 @@ func TestForumLoginByUsernameOrEmail(t *testing.T) {
 	c.PostJSON("/api/login", map[string]string{"email": " ", "password": "pass1234"}).AssertStatus(422)
 }
 
+func TestForumIdentityReadsPrimary(t *testing.T) {
+	// 两个独立的内存库模拟读库尚未同步。RefreshDatabase 会把整个测试放在主库事务中。
+	c := laraveltest.New(t, bootstrap.Options(), laraveltest.Env(map[string]string{
+		"DATABASE_URL": "sqlite::memory:", "DB_WRITE_URL": "", "DB_READ_HOSTS": "sqlite://:memory:",
+		"CACHE_STORE": "memory", "SESSION_DRIVER": "memory", "BCRYPT_ROUNDS": "4",
+		"QUEUE_CONNECTION": "sync", "BROADCAST_CONNECTION": "discard",
+	}))
+	c.Command("migrate --force").AssertSuccessful()
+	alice, uid := forumUser(c, "alice")
+	alice.GetJSON(webPushAPI).AssertOK().AssertJSONPath("endpoint", "")
+	c.PostJSON("/api/register", map[string]string{"username": "alice", "name": "alice", "email": "other@example.com", "password": "pass1234"}).AssertStatus(409)
+	mobileLogin(c, "alice", "pwa").GetJSON("/api/profile").AssertOK().AssertJSONPath("id", uid)
+	alice.PostJSON("/api/logout", nil).AssertStatus(204)
+	alice.GetJSON("/api/profile").AssertStatus(401)
+}
+
 func TestInactiveForumSession(t *testing.T) {
 	c := tests.New(t)
 	client, uid := forumUser(c, "alice")
@@ -66,6 +83,7 @@ func TestInactiveForumSession(t *testing.T) {
 		t.Fatal(err)
 	}
 	client.GetJSON("/api/profile").AssertStatus(401)
+	c.PostJSON("/api/login", map[string]string{"email": "alice", "password": "pass1234"}).AssertStatus(401)
 	if models.ValidSession(ctx, channel, member) {
 		t.Fatal("账号停用后会话应失效")
 	}

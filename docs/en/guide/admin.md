@@ -56,7 +56,7 @@ Simple includes the package. For a separate Vite project, use Node.js 22.12 or l
 
 ```sh
 npm install vue@^3.5 \
-  https://github.com/dawnim/laravel-admin/releases/download/v1.0.2/dawnim-laravel-admin-1.0.2.tgz
+  https://github.com/dawnim/laravel-admin/releases/download/v1.0.4/dawnim-laravel-admin-1.0.4.tgz
 ```
 
 Register the page in your entry point. This example assumes you have a `views/bbs/boards.vue` component and the corresponding menu and API on the server.

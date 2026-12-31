@@ -1,6 +1,17 @@
 import type { Attachment } from '@dawnim/laravel-admin/media'
 export type { Attachment }
 
+interface FooterLink {
+  label: string
+  url: string
+}
+
+export interface SiteFooter {
+  copyright: string
+  links?: FooterLink[]
+  records?: FooterLink[]
+}
+
 export interface Profile {
   id: number
   unique_id?: string
@@ -13,6 +24,17 @@ export interface Profile {
   lobby_mute?: number
   lobby_mention_mute?: number
   muted_until?: number | null
+}
+export interface Notice {
+  id: number
+  actor: Profile
+  reasons: string[]
+  source_type: string
+  source_id: number
+  topic_id: number
+  excerpt: string
+  read_at?: number
+  created_at: number
 }
 export interface Announcement {
   id: number

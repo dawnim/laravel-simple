@@ -31,7 +31,7 @@ git archive "$revision" -- . ':(exclude)docs' ':(exclude)mobile' | runuser -u "$
 build=${PREBUILT_DIR:-}
 if [[ -n $build ]]; then
   [[ -s $build/manifest.json && -d $build/assets ]] || { echo "前端构建目录不完整" >&2; exit 1; }
-elif [[ ! -s public/build/manifest.json ]] || ! git diff --quiet HEAD "$revision" -- admin resources/js resources/css lang package.json package-lock.json; then
+elif [[ ! -s public/build/manifest.json ]] || ! git diff --quiet HEAD "$revision" -- admin resources/js resources/css lang public/sw.js package.json package-lock.json; then
   (
     cd "$stage"
     npm=("${as_user[@]}" npm_config_cache="$cache/npm" npm_config_allow_remote=root npm)

@@ -1,6 +1,7 @@
 x-runtime: &runtime
   image: ${COMPOSE_PROJECT_NAME}-app:local
   pull_policy: never
+  init: true
   volumes:
     - storage:/app/storage
 
@@ -17,7 +18,10 @@ services:
     ports:
       - "127.0.0.1:8000:8000"
       - "127.0.0.1:8080:8080"
-    stop_grace_period: 30s
+    restart: unless-stopped
+    stop_grace_period: 5m
+    logging:
+      driver: local
     healthcheck:
       test: ["CMD", "/app/server", "admin:status", "--json"]
       interval: 10s

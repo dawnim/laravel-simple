@@ -15,7 +15,7 @@ import (
 )
 
 func WebPush(r *web.Request) *web.Response {
-	saved, err := db.Table("user_tokens").WhereEq("id", models.CurrentUser(r).SessionID).Value[*string](r, "web_push->endpoint")
+	saved, err := db.Table("user_tokens").WhereEq("id", models.CurrentUser(r).SessionID).Value[*string](db.Writer(r), "web_push->endpoint")
 	if err != nil {
 		return web.Fail(err)
 	}
