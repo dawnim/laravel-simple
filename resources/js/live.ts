@@ -34,7 +34,7 @@ export function listen() {
   }
   const sync = () => schedule(resync)
   watch(
-    () => viewer.value?.id,
+    () => viewer.value?.unique_id,
     async (id, _, dispose) => {
       if (!id) return
       // 未读数由实时订阅统一刷新，不阻塞登录和首屏。

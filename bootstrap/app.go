@@ -41,9 +41,10 @@ func Options() laravel.Options {
 					Name: "应用更新",
 					Options: []adminservices.Option{
 						{Key: "app_update.enabled", Label: "开启热更新", Type: "boolean", Default: true},
+						{Key: "app_update.android_latest", Label: "Android 最新版本", Type: "text"},
 						{Key: "app_update.android_min", Label: "Android 最低版本", Type: "text"},
+						{Key: "app_update.ios_latest", Label: "iOS 最新版本", Type: "text"},
 						{Key: "app_update.ios_min", Label: "iOS 最低版本", Type: "text"},
-						{Key: "app_update.force", Label: "强制整包升级", Type: "boolean"},
 					},
 				}}
 				a.TelegramGroups = []adminservices.TelegramGroup{{

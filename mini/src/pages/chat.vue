@@ -1,9 +1,15 @@
 <script setup lang="ts">
+  import { attachmentPath } from '../../../resources/js/api/community'
   import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
   import Taro, { useDidHide, useDidShow, useLoad } from '@tarojs/taro'
   import { createSubmission } from '../../../resources/js/api/submission'
-  import { emojiOnly, mergeMessages } from '../../../resources/js/api/messages'
-  import type { Attachment, History, Message } from '../../../resources/js/types'
+  import {
+    emojiOnly,
+    mergeMessages,
+    reactionChoices,
+    voiceDuration
+  } from '../../../resources/js/api/messages'
+  import type { Attachment, ChatAttachment, History, Message } from '../../../resources/js/types'
   import {
     auth,
     ban,
@@ -23,7 +29,7 @@
     usePage,
     viewer
   } from '../forum'
-  import { inLobby, lobbyChange, revision } from '../realtime'
+  import { inLobby, messageChange, readRevision, revision } from '../realtime'
   import Avatar from '../components/Avatar.vue'
   import EditorInput from '../components/EditorInput.vue'
   import Glyph from '../components/Icon.vue'
@@ -32,10 +38,10 @@
   const lobby = computed(() => code.value === 'lobby')
   const peerName = ref('')
   usePage(() => (lobby.value ? t('聊天广场') : peerName.value || t('聊天')))
-  const peer = ref(0)
+  const peer = ref('')
   const conversation = computed(() =>
     chats.value?.find((item) =>
-      code.value ? item.id === code.value : item.peer?.id === peer.value
+      code.value ? item.id === code.value : item.peer?.unique_id === peer.value
     )
   )
   const blocked = ref(false)
@@ -47,12 +53,16 @@
   const text = ref('')
   const emojiSend = computed(() => emojiOnly(text.value))
   const pictures = ref<Record<number, string>>({})
+  const voice = ref<{ message: number; file: ChatAttachment }>()
+  const audible = ref(false)
+  const durations = ref<Record<number, number>>({})
   const reply = ref<Message>()
   const quote = ref(false)
   const input = ref<InstanceType<typeof EditorInput>>()
   const sending = ref(false)
   const edit = ref<{ id: number; content: string }>()
   const saving = ref(false)
+  const tools = ref<number>()
   const requestId = createSubmission()
   let active = false,
     loading = false
@@ -64,7 +74,7 @@
 
   useLoad((params) => {
     code.value = params.id || ''
-    peer.value = Number(params.to)
+    peer.value = params.to || ''
     target = Number(params.message) || 0
     const chat = conversation.value
     if (chat) {
@@ -121,6 +131,7 @@
     }
   })
   function forget() {
+    voice.value = undefined
     visit++
     active = inLobby.value = false
     queued.clear()
@@ -134,6 +145,7 @@
   }
   watch(token, forget, { flush: 'sync' })
   function leave() {
+    voice.value = undefined
     visit++
     if (active && ready.value && !after.value && rows.value.length) {
       const items = rows.value.slice(-30)
@@ -153,8 +165,14 @@
   watch(revision, () => {
     if (active && code.value && !after.value) return history('sync')
   })
-  watch(lobbyChange, (change) => {
-    if (!active || !lobby.value || !change) return
+  watch(readRevision, async (version) => {
+    if (!active || !code.value || lobby.value) return
+    const id = visit
+    const list = await bbs.conversations()
+    if (id === visit && version === readRevision.value) chats.value = list
+  })
+  watch(messageChange, (change) => {
+    if (!active || !change) return
     // 常规刷新只取最后一页，更早的消息或引用按 ID 更新。
     const index = rows.value.findIndex((m) => m.id === change.id || m.reply_to_id === change.id)
     if (index >= 0 && (after.value || index < rows.value.length - 30))
@@ -221,9 +239,11 @@
         reply.value = source?.hidden_at || source?.recalled_at ? undefined : source
       }
       for (const msg of page.items) {
+        if (voice.value?.message === msg.id && (msg.recalled_at || msg.hidden_at))
+          voice.value = undefined
         for (const file of msg.attachments || []) {
           if (file.mime.startsWith('image/') && !pictures.value[file.id]) {
-            download('/messages/' + msg.id + '/attachments/' + file.id)
+            download(attachmentPath('/messages/' + msg.id, file.id))
               .then((path) => {
                 pictures.value[file.id] = path
               })
@@ -271,9 +291,53 @@
     }
   }
 
-  async function openFile(msg: Message, file: Attachment) {
+  watch(voice, async (clip, _, cleanup) => {
+    if (!clip) return
+    const player = Taro.createInnerAudioContext()
+    cleanup(() => {
+      audible.value = false
+      player.destroy()
+    })
+    player.onPlay(() => {
+      if (clip !== voice.value) return
+      audible.value = true
+      bbs.played(clip.message, clip.file)
+    })
+    if (!seconds(clip.file))
+      player.onTimeUpdate(() => {
+        if (player.duration) durations.value[clip.file.id] ||= Math.max(1, Math.round(player.duration))
+      })
+    player.onEnded(() => {
+      if (clip === voice.value) voice.value = undefined
+    })
+    player.onError(failed)
+    function failed() {
+      if (clip !== voice.value) return
+      voice.value = undefined
+      notice('无法播放此音频')
+    }
+    try {
+      const path = await download(attachmentPath('/messages/' + clip.message, clip.file.id))
+      if (clip !== voice.value) return
+      player.src = path
+      player.play()
+    } catch {
+      failed()
+    }
+  })
+  function playing(msg: Message, file: Attachment) {
+    return voice.value?.message === msg.id && voice.value.file.id === file.id
+  }
+  function seconds(file: Attachment) {
+    return durations.value[file.id] || voiceDuration(file.name)
+  }
+  async function openFile(msg: Message, file: ChatAttachment) {
+    if (file.mime.startsWith('audio/')) {
+      voice.value = playing(msg, file) ? undefined : { message: msg.id, file }
+      return
+    }
     const filePath =
-      pictures.value[file.id] || (await download('/messages/' + msg.id + '/attachments/' + file.id))
+      pictures.value[file.id] || (await download(attachmentPath('/messages/' + msg.id, file.id)))
     if (file.mime.startsWith('image/')) return Taro.previewImage({ urls: [filePath] })
     return Taro.openDocument({ filePath, showMenu: true })
   }
@@ -302,17 +366,33 @@
       sending.value = false
     }
   }
-  async function menu(msg: Message) {
+  function toggleTools(id: number) {
+    input.value?.close()
+    tools.value = tools.value === id ? undefined : id
+    resize()
+  }
+  async function react(msg: Message, emoji: string) {
+    tools.value = undefined
+    await bbs.reactMessage(msg, emoji)
+    await resize()
+  }
+  function actions(msg: Message) {
     const items = ['回复', '引用']
     if (msg.content) items.push('复制')
-    if (msg.sender.id === viewer.value?.id && Date.now() / 1000 - msg.created_at <= 120)
+    if (
+      msg.sender.unique_id === viewer.value?.unique_id &&
+      Date.now() / 1000 - msg.created_at <= 120
+    )
       items.push('撤回')
     if (lobby.value && moderator.value) {
       items.push('编辑', '删除')
-      if (msg.sender.id !== viewer.value?.id && !msg.sender.moderator) items.push('封禁用户')
+      if (msg.sender.unique_id !== viewer.value?.unique_id && !msg.sender.moderator)
+        items.push('封禁用户')
     }
-    const { tapIndex } = await Taro.showActionSheet({ itemList: items.map((label) => t(label)) })
-    const action = items[tapIndex]
+    return items
+  }
+  async function menu(msg: Message, action: string) {
+    tools.value = undefined
     if (action === '复制') return Taro.setClipboardData({ data: msg.content })
     if (action === '封禁用户') return ban(msg.sender)
     if (action === '编辑') {
@@ -376,7 +456,7 @@
       @scrolltoupper="atEnd = false"
       @scrolltolower="((atEnd = true), read())"
       @touchmove="atEnd = false"
-      @tap="input?.close()"
+      @tap="((tools = undefined), input?.close())"
     >
       <view class="pad">
         <view v-if="before" class="more" @tap="history('older')">{{ t('加载更早消息') }}</view>
@@ -386,7 +466,7 @@
           :key="msg.id"
           :id="'msg' + msg.id"
           class="row message"
-          :class="{ mine: msg.sender.id === viewer?.id }"
+          :class="{ mine: msg.sender.unique_id === viewer?.unique_id }"
         >
           <text v-if="msg.recalled_at || msg.hidden_at" class="muted small">{{
             t(msg.recalled_at ? '消息已撤回' : '消息已隐藏')
@@ -394,10 +474,22 @@
           <template v-else>
             <Avatar
               :user="msg.sender"
-              @tap="Taro.navigateTo({ url: '/pages/profile?user=' + msg.sender.id })"
+              @tap="Taro.navigateTo({ url: '/pages/profile?user=' + msg.sender.unique_id })"
             />
-            <view class="message-body" @longpress="menu(msg)">
-              <view class="small muted">{{ msg.sender.name }} · {{ time(msg.created_at) }}</view>
+            <view class="message-body" @longpress.stop="toggleTools(msg.id)">
+              <view class="small muted msg-info">
+                {{ msg.sender.name }} · {{ time(msg.created_at) }}
+                <template v-if="!lobby && msg.sender.unique_id === viewer?.unique_id">
+                  <Glyph
+                    v-if="msg.id <= (conversation?.peer_last_read_id || 0)"
+                    name="read"
+                    color="brand"
+                    :size="16"
+                    :aria-label="t('已读')"
+                  />
+                  <Glyph v-else name="check" :size="16" :aria-label="t('未读')" />
+                </template>
+              </view>
               <view
                 v-if="msg.quote"
                 class="small muted ellipsis"
@@ -407,15 +499,65 @@
                   msg.quote.content || (msg.quote.name ? t('[附件]') : t('原消息已不可见'))
                 }}</view
               >
-              <view v-if="msg.content" class="bubble paragraph">{{ msg.content }}</view>
-              <view v-for="file in msg.attachments" :key="file.id" @tap="openFile(msg, file)">
-                <image
-                  v-if="file.mime.startsWith('image/')"
-                  :src="pictures[file.id]"
-                  class="chat-img"
-                  mode="aspectFill"
-                />
-                <view v-else class="bubble small">{{ file.name }}</view>
+              <view class="row bubble-line"
+                ><view style="min-width: 0">
+                  <view v-if="msg.content" class="bubble paragraph">{{ msg.content }}</view>
+                  <view v-for="file in msg.attachments" :key="file.id" @tap="openFile(msg, file)">
+                    <image
+                      v-if="file.mime.startsWith('image/')"
+                      :src="pictures[file.id]"
+                      class="chat-img"
+                      mode="aspectFill"
+                    />
+                    <view
+                      v-else-if="file.mime.startsWith('audio/')"
+                      class="bubble voice-note"
+                      :class="{ playing: audible && playing(msg, file), unplayed: !file.played }"
+                      :style="{ '--seconds': seconds(file) }"
+                      :aria-label="t(file.played ? '播放' : '未听语音')"
+                    >
+                      <view class="voice-signal"></view>
+                      <text v-if="seconds(file)">{{ seconds(file) }}″</text>
+                    </view>
+                    <view v-else class="bubble small">{{ file.name }}</view>
+                  </view>
+                </view>
+                <button
+                  class="more-actions"
+                  :aria-label="t('消息操作')"
+                  @tap.stop="toggleTools(msg.id)"
+                >
+                  <Glyph name="more-horizontal" :size="18" />
+                </button>
+              </view>
+              <view v-if="msg.reactions?.length" class="row wrap reactions">
+                <button
+                  v-for="item in msg.reactions"
+                  :key="item.emoji"
+                  class="chip"
+                  :class="{ active: item.mine }"
+                  @tap.stop="react(msg, item.emoji)"
+                >
+                  {{ item.emoji }} {{ item.count }}
+                </button>
+              </view>
+              <view v-if="tools === msg.id" class="message-tools row wrap muted small">
+                <view class="reaction-picker row" :aria-label="t('表情回应')">
+                  <button
+                    v-for="emoji in reactionChoices"
+                    :key="emoji"
+                    class="grow"
+                    :class="{
+                      chosen: msg.reactions?.some((item) => item.mine && item.emoji === emoji)
+                    }"
+                    @tap.stop="react(msg, emoji)"
+                  >
+                    {{ emoji }}
+                  </button>
+                </view>
+                <button v-for="action in actions(msg)" :key="action" @tap.stop="menu(msg, action)">
+                  {{ t(action) }}
+                </button>
               </view>
             </view>
           </template>
@@ -493,15 +635,64 @@
     align-items: flex-start;
     padding: 10px 0;
   }
-  .mine {
+  .mine,
+  .mine .bubble-line {
     flex-direction: row-reverse;
   }
   .mine .message-body {
     text-align: right;
   }
+  .msg-info {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
   .message-body {
-    max-width: 75%;
+    max-width: calc(100% - 46px);
     min-width: 0;
+  }
+  .message .more-actions {
+    flex: none;
+    padding: 5px;
+  }
+  .reactions,
+  .message-tools {
+    margin-top: 6px;
+    gap: 4px;
+  }
+  .reactions .chip {
+    height: 26px;
+    margin: 0;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+  }
+  .message-tools {
+    column-gap: 12px;
+  }
+  .message-tools button {
+    min-height: 28px;
+  }
+  .mine .reactions,
+  .mine .message-tools {
+    justify-content: flex-end;
+  }
+  .reaction-picker {
+    width: 292px;
+    max-width: 100%;
+    gap: 0;
+    padding: 3px;
+    border-radius: 22px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    box-shadow: var(--elevate);
+  }
+  .reaction-picker button {
+    font-size: 19px;
+    line-height: 34px;
+    border-radius: 18px;
+  }
+  .reaction-picker .chosen {
+    background: var(--wash);
   }
   .bubble,
   .chat-img {

@@ -2,6 +2,7 @@ package actions
 
 import (
 	"context"
+	"strings"
 
 	"go.laravel.com/db"
 	"go.laravel.com/model"
@@ -12,16 +13,18 @@ import (
 
 type ChatMessage struct {
 	models.Message
-	Sender      models.Profile   `json:"sender"`
-	Attachments []ChatAttachment `json:"attachments"`
-	Quote       *ChatQuote       `json:"quote,omitempty"`
+	Sender      models.Profile    `json:"sender"`
+	Attachments []ChatAttachment  `json:"attachments"`
+	Reactions   []MessageReaction `json:"reactions"`
+	Quote       *ChatQuote        `json:"quote,omitempty"`
 }
 
 type ChatAttachment struct {
-	ID   int64  `json:"id"`
-	Name string `json:"name"`
-	Size int64  `json:"size"`
-	Mime string `json:"mime"`
+	ID     int64  `json:"id"`
+	Name   string `json:"name"`
+	Size   int64  `json:"size"`
+	Mime   string `json:"mime"`
+	Played bool   `json:"played"`
 }
 
 type ChatQuote struct {
@@ -35,7 +38,7 @@ func ChatMessages(ctx context.Context, rows []models.Message) ([]ChatMessage, er
 	if len(rows) == 0 {
 		return []ChatMessage{}, nil
 	}
-	var people, files, targets []int64
+	var people, files, targets, ids []int64
 	for i := range rows {
 		row := &rows[i]
 		people = append(people, row.SenderID)
@@ -43,6 +46,7 @@ func ChatMessages(ctx context.Context, rows []models.Message) ([]ChatMessage, er
 			row.Content, row.AttachmentIDs, row.ReplyToID = "", db.NewJSON([]int64{}), nil
 			continue
 		}
+		ids = append(ids, row.ID)
 		files = append(files, row.AttachmentIDs.V...)
 		if row.ReplyToID != nil {
 			targets = append(targets, *row.ReplyToID)
@@ -63,15 +67,25 @@ func ChatMessages(ctx context.Context, rows []models.Message) ([]ChatMessage, er
 	if err != nil {
 		return nil, err
 	}
-	attachments, err := ChatAttachments(ctx, files)
+	uid := models.CurrentUser(ctx).ID
+	attachments, err := ChatAttachments(ctx, files, uid)
+	if err != nil {
+		return nil, err
+	}
+	reactions, err := messageReactions(ctx, ids)
 	if err != nil {
 		return nil, err
 	}
 	out := make([]ChatMessage, len(rows))
 	for i, row := range rows {
-		item := ChatMessage{Message: row, Sender: users[row.SenderID], Attachments: make([]ChatAttachment, 0, len(row.AttachmentIDs.V))}
+		item := ChatMessage{Message: row, Sender: users[row.SenderID], Reactions: reactions[row.ID],
+			Attachments: make([]ChatAttachment, 0, len(row.AttachmentIDs.V))}
 		for _, id := range row.AttachmentIDs.V {
-			item.Attachments = append(item.Attachments, attachments[id])
+			file := attachments[id]
+			if row.SenderID == uid && strings.HasPrefix(file.Mime, "audio/") {
+				file.Played = true
+			}
+			item.Attachments = append(item.Attachments, file)
 		}
 		if row.ReplyToID != nil {
 			q := &ChatQuote{ID: *row.ReplyToID}

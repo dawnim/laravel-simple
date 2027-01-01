@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { attachmentPath } from '../api/community'
   import TopicActions from './TopicActions.vue'
   import { device, site } from '../platform'
   import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
@@ -23,6 +24,7 @@
     boardName,
     moderator,
     ban,
+    confirmAction,
     imageURLs,
     galleryMode,
     mobile,
@@ -66,7 +68,7 @@
     }
   }
   async function remove() {
-    if (!confirm(t('删除后将不再展示本主题及回复，确定删除吗？'))) return
+    if (!(await confirmAction(t('删除后将不再展示本主题及回复，确定删除吗？')))) return
     await bbs.removeTopic(props.topic.id)
     topicChange.value = { id: props.topic.id, removed: true }
     router.replace('/')
@@ -91,7 +93,7 @@
   <article class="story" :class="{ detail, panel: detail, illustrated: photos.length && !detail }">
     <header class="row">
       <div class="row byline">
-        <RouterLink :to="'/u/' + topic.author.id" class="row author">
+        <RouterLink :to="'/u/' + topic.author.unique_id" class="row author">
           <Avatar :user="topic.author" />
           <span class="author-name">{{ topic.author.name }}</span>
         </RouterLink>
@@ -104,12 +106,15 @@
           <span>{{ boardName(topic.board_name) }}</span>
         </RouterLink>
         <time>{{ time(topic.created_at) }}</time>
-        <span v-if="topic.region" class="region"><MapPin />{{ topic.region }}</span>
+        <span v-if="topic.place" class="region place" :title="t('标记地点')">
+          <MapPin />{{ topic.place }}
+        </span>
+        <span v-else-if="topic.region" class="region"><MapPin />{{ topic.region }}</span>
         <Pin v-if="topic.pinned_at" class="accent" role="img" :aria-label="t('置顶')" />
         <Lock v-if="topic.locked_at" role="img" :aria-label="t('已锁定')" />
       </div>
       <Teleport
-        v-if="detail && (moderator || topic.author.id === viewer?.id)"
+        v-if="detail && (moderator || topic.author.unique_id === viewer?.unique_id)"
         :key="mobile ? 'menu' : 'inline'"
         defer
         to="#topic-tools"
@@ -134,7 +139,9 @@
             <Trash2 class="danger" /><template v-if="mobile">{{ t('删除') }}</template>
           </button>
           <button
-            v-if="moderator && !topic.author.moderator && topic.author.id !== viewer?.id"
+            v-if="
+              moderator && !topic.author.moderator && topic.author.unique_id !== viewer?.unique_id
+            "
             :class="{ round: !mobile }"
             :title="t('封禁用户')"
             :aria-label="t('封禁用户')"
@@ -162,7 +169,7 @@
         :text="topic.content || ''"
         markdown
         :mentions="topic.mentions || {}"
-        :attachmentURL="(id) => site + '/api/bbs/topics/' + topic.id + '/attachments/' + id"
+        :attachmentURL="(id) => site + attachmentPath('/topics/' + topic.id, id)"
       />
       <template v-else-if="topic.text">
         <div

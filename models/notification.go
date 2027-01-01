@@ -4,8 +4,8 @@ import "go.laravel.com/db"
 
 type Notification struct {
 	ID         int64             `json:"id"`
-	UserID     int64             `json:"user_id"`
-	ActorID    int64             `json:"actor_id"`
+	UserID     int64             `json:"-"`
+	ActorID    int64             `json:"-"`
 	SourceType string            `json:"source_type"`
 	SourceID   int64             `json:"source_id"`
 	Reasons    db.JSON[[]string] `json:"reasons"`

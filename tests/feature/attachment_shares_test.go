@@ -18,7 +18,7 @@ type attachmentResult struct {
 
 func TestForumSharedImage(t *testing.T) {
 	c, manager := communityAdmin(t)
-	alice, uid := forumUser(c, "alice")
+	alice, _ := forumUser(c, "alice")
 	bob, bid := forumUser(c, "bobby")
 	original := manager.Upload("/admin/attachments", nil, webtest.FakeImage("file", "island.png", 960, 540)).
 		AssertOK().JSON[attachmentResult]().Data
@@ -40,7 +40,7 @@ func TestForumSharedImage(t *testing.T) {
 	}}}).AssertOK().AssertJSONPath("data.items.0", nil)
 	manager.PostJSON("/admin/attachments/resolve", link).AssertOK().AssertJSONPath("data.id", original.ID)
 	image := alice.PostJSON(resolve, link).AssertOK().AssertJSONPath("data.owner_type", "user").
-		AssertJSONPath("data.user_id", uid).AssertJSONPath("data.scope", "library").
+		AssertJSONMissingPath("data.user_id").AssertJSONPath("data.scope", "library").
 		AssertJSONPath("data.file_id", original.FileID).JSON[attachmentResult]().Data
 	alice.PostJSON(resolve, link).AssertOK().AssertJSONPath("data.id", image.ID)
 	bob.Get(image.URL).AssertStatus(404)
@@ -58,7 +58,7 @@ func TestForumSharedImage(t *testing.T) {
 	path := fmt.Sprintf("%s/%d", feed, post.ID)
 	reply := alice.PostJSON(path+"/replies", map[string]any{"request_id": "reply", "image_ids": ids}).
 		AssertOK().AssertJSONCount("image_ids", 1).JSON[*models.Reply]()
-	message := alice.PostJSON(conversations, map[string]any{"request_id": "chat", "user_id": bid, "attachment_ids": ids}).
+	message := alice.PostJSON(conversations, map[string]any{"request_id": "chat", "user_id": publicUID(c, bid), "attachment_ids": ids}).
 		AssertOK().AssertJSONCount("attachments", 1).JSON[actions.ChatMessage]()
 	c.AssertDatabaseCount("admin_files", 1)
 
@@ -86,7 +86,7 @@ func TestForumSharedImage(t *testing.T) {
 func TestAdminSharesMemberUpload(t *testing.T) {
 	c, manager := communityAdmin(t)
 	alice, uid := forumUser(c, "alice")
-	bob, bid := forumUser(c, "bobby")
+	bob, _ := forumUser(c, "bobby")
 	file := alice.Upload("/api/attachments", nil, webtest.FakeImage("file", "coast.png", 32, 32)).
 		AssertOK().JSON[attachmentResult]().Data
 	share := fmt.Sprintf("/admin/attachments/%d/share", file.ID)
@@ -97,7 +97,7 @@ func TestAdminSharesMemberUpload(t *testing.T) {
 	c.Get(url).AssertOK().AssertHeader("Content-Type", "image/png")
 	bob.Get(file.URL).AssertStatus(404)
 	link := map[string]string{"path": url}
-	bob.PostJSON("/api/attachments/resolve", link).AssertOK().AssertJSONPath("data.user_id", bid).
+	bob.PostJSON("/api/attachments/resolve", link).AssertOK().AssertJSONMissingPath("data.user_id").
 		AssertJSONPath("data.file_id", file.FileID)
 	ref := manager.PostJSON("/admin/attachments/resolve", link).AssertOK().AssertJSONPath("data.owner_type", "admin").
 		AssertJSONPath("data.scope", "personal").JSON[attachmentResult]().Data

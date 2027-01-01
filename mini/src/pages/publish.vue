@@ -29,6 +29,7 @@
     board: Number(params.board || 0),
     article: false,
     title: '',
+    place: '',
     content: '',
     ids: [] as number[]
   })
@@ -37,7 +38,7 @@
   const writing = ref(false)
   const moderating = ref(false)
   const requestId = createSubmission()
-  const key = computed(() => 'draft.' + site + '.' + viewer.value?.id + '.' + id)
+  const key = computed(() => 'draft.' + site + '.u' + viewer.value?.unique_id + '.' + id)
   useLoad(() => {
     if (!token.value) Taro.redirectTo({ url: '/pages/account' })
   })
@@ -51,10 +52,11 @@
         draft.article = !!topic.title
         draft.board = topic.board_id
         draft.title = topic.title || ''
+        draft.place = topic.place || ''
         draft.content = topic.content || topic.text
         existing.value = topic.image_ids
         draft.ids = topic.title ? [] : [...existing.value]
-        moderating.value = user.id !== topic.author.id
+        moderating.value = user.unique_id !== topic.author.unique_id
       }
       Object.assign(draft, Taro.getStorageSync(key.value) || {})
       if (!board.value) draft.board = boards.value[0]?.id
@@ -94,7 +96,7 @@
       board_id: draft.board,
       ...(draft.article
         ? { title: draft.title.trim(), content: draft.content }
-        : { text: draft.content, image_ids: draft.ids })
+        : { text: draft.content, image_ids: draft.ids, place: draft.place.trim() })
     }
     writing.value = true
     try {
@@ -164,6 +166,13 @@
         class="post-title"
         :placeholder="t('写一个标题')"
         :maxlength="200"
+      />
+      <input
+        v-else
+        v-model="draft.place"
+        class="field"
+        :placeholder="t('公开地点（选填）')"
+        :maxlength="80"
       />
       <Composer
         v-model="draft.content"

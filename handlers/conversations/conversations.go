@@ -11,16 +11,17 @@ import (
 )
 
 type Conversation struct {
-	ID            int64                `json:"-"`
-	Code          string               `json:"id"`
-	PeerID        int64                `json:"-"`
-	LastMessageID int64                `json:"-"`
-	LastReadID    int64                `json:"last_read_id"`
-	UnreadCount   int64                `json:"unread_count"`
-	FirstUnreadID int64                `json:"first_unread_id"`
-	Blocked       bool                 `json:"blocked"`
-	Peer          *models.Profile      `db:"-" json:"peer,omitempty"`
-	LastMessage   *actions.ChatMessage `db:"-" json:"last_message,omitempty"`
+	ID             int64                `json:"-"`
+	Code           string               `json:"id"`
+	PeerID         int64                `json:"-"`
+	LastMessageID  int64                `json:"-"`
+	LastReadID     int64                `json:"last_read_id"`
+	PeerLastReadID int64                `json:"peer_last_read_id"`
+	UnreadCount    int64                `json:"unread_count"`
+	FirstUnreadID  int64                `json:"first_unread_id"`
+	Blocked        bool                 `json:"blocked"`
+	Peer           *models.Profile      `db:"-" json:"peer,omitempty"`
+	LastMessage    *actions.ChatMessage `db:"-" json:"last_message,omitempty"`
 }
 
 func Index(r *web.Request) *web.Response {
@@ -32,7 +33,7 @@ func Index(r *web.Request) *web.Response {
 		Join("bbs_conversation_users as peer", "peer.conversation_id", "=", "c.id").
 		LeftJoinSub(unread, "u", "u.conversation_id", "=", "c.id").
 		WhereEq("me.user_id", uid).WhereNe("peer.user_id", uid).
-		Select("c.id", "c.code", "c.last_message_id", "me.last_read_id", "peer.user_id as peer_id").
+		Select("c.id", "c.last_message_id", "me.last_read_id", "peer.user_id as peer_id", "peer.last_read_id as peer_last_read_id").
 		SelectRaw("me.blocked_at is not null as blocked, coalesce(u.unread_count, 0) as unread_count, coalesce(u.first_unread_id, 0) as first_unread_id").
 		OrderByDesc("c.last_message_id").Get[Conversation](r)
 	if err != nil {
@@ -46,8 +47,9 @@ func Index(r *web.Request) *web.Response {
 		list = append([]Conversation{{ID: lobby.ID, Code: lobby.Code, LastMessageID: lobby.LastMessageID}}, list...)
 	}
 	var peers, ids []int64
-	for _, c := range list {
+	for i, c := range list {
 		if c.PeerID > 0 {
+			list[i].Code = models.DirectCode(c.ID)
 			peers = append(peers, c.PeerID)
 		}
 		if c.LastMessageID > 0 {
@@ -100,7 +102,7 @@ func Online(r *web.Request) *web.Response {
 	const size = 30
 	page := min(max(f.Page, 1), max(1, (len(ids)+size-1)/size))
 	start := (page - 1) * size
-	users, err := models.Profiles().WhereEq("status", 1).WhereIn("id", ids[start:min(start+size, len(ids))]).OrderBy("id").Get[models.Profile](r)
+	users, err := models.LoadProfiles(r, models.Profiles().WhereEq("status", 1).WhereIn("unique_id", ids[start:min(start+size, len(ids))]).OrderBy("unique_id"))
 	if err != nil {
 		return web.Fail(err)
 	}

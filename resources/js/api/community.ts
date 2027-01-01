@@ -3,6 +3,7 @@ import type {
   Announcement,
   Bills,
   Board,
+  ChatAttachment,
   Conversation,
   History,
   Message,
@@ -16,6 +17,10 @@ import type {
 } from '../types'
 
 type Request = <T>(path: string, method?: string, data?: unknown) => Promise<T>
+
+export function attachmentPath(base: string, id: string | number) {
+  return '/api/bbs' + base + '/attachments/' + id
+}
 
 export function community(request: Request) {
   return {
@@ -33,7 +38,7 @@ export function community(request: Request) {
     },
     bills: (page: number) => request<Bills>('/me/bills?page=' + page),
     profile: () => request<Profile>('/api/profile'),
-    user: (id: number | string) => request<Profile>('/users/' + id),
+    user: (id: string) => request<Profile>('/users/' + encodeURIComponent(id)),
     unread: () =>
       request<Unread & Pick<Profile, 'muted_until' | 'moderator' | 'balance'>>('/unread'),
     footer: () => request<SiteFooter>('/footer'),
@@ -74,6 +79,25 @@ export function community(request: Request) {
     conversations: async () =>
       (await request<{ items: Conversation[] }>('/conversations')).items || [],
     recall: (id: number) => request<void>('/messages/' + id, 'DELETE'),
+    async played(message: number, file: ChatAttachment) {
+      if (file.played) return
+      file.played = true
+      try {
+        await request<void>(`/messages/${message}/attachments/${file.id}/played`, 'PUT')
+      } catch {
+        file.played = false
+      }
+    },
+    async reactMessage(message: Message, emoji: string) {
+      const remove = message.reactions?.some((item) => item.mine && item.emoji === emoji)
+      const path = '/messages/' + message.id + '/reaction'
+      const result = await request<Pick<Message, 'reactions'>>(
+        path,
+        remove ? 'DELETE' : 'PUT',
+        remove ? undefined : { emoji }
+      )
+      message.reactions = result.reactions
+    },
     editMessage: (id: number, content: string) =>
       request<void>('/lobby/messages/' + id, 'PATCH', { content }),
     deleteMessage: (id: number) => request<void>('/lobby/messages/' + id, 'DELETE'),

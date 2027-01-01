@@ -77,7 +77,7 @@ func TestAppUpdate(t *testing.T) {
 	c, admin := communityAdmin(t)
 	const path, settings = "/api/bbs/app-update", "/admin/settings/options"
 	c.GetJSON(path).AssertOK().AssertHeader("Cache-Control", "no-store").
-		AssertJSONPath("enabled", true).AssertJSONPath("force", false).AssertJSONMissingPath("bundle").
+		AssertJSONPath("enabled", true).AssertJSONMissingPath("force").AssertJSONMissingPath("bundle").
 		AssertJSONPath("android_url", "/downloads/forum.apk").AssertJSONPath("ios_url", "https://apps.apple.com/app/id1234")
 	dir := filepath.Join(root, "public", "updates")
 	if err := os.MkdirAll(dir, 0755); err != nil {
@@ -92,15 +92,17 @@ func TestAppUpdate(t *testing.T) {
 	c.GetJSON(path).AssertOK().AssertJSONPath("bundle.version", "1.0.8")
 
 	update := map[string]any{"values": map[string]any{
-		"app_update.enabled": false, "app_update.force": true,
+		"app_update.enabled":        false,
+		"app_update.android_latest": "1.1.0", "app_update.ios_latest": "1.0.9",
 		"app_update.android_min": "1.0.7", "app_update.ios_min": "1.0.6",
 	}}
 	c.PutJSON(settings, update).AssertStatus(401)
 	admin.PutJSON(settings, update).AssertOK()
-	c.GetJSON(path).AssertOK().AssertJSONPath("enabled", false).AssertJSONPath("force", true).
+	c.GetJSON(path).AssertOK().AssertJSONPath("enabled", false).
+		AssertJSONPath("android_latest", "1.1.0").AssertJSONPath("ios_latest", "1.0.9").
 		AssertJSONPath("android_min", "1.0.7").AssertJSONPath("ios_min", "1.0.6").AssertJSONMissingPath("bundle")
 	admin.PutJSON(settings, map[string]any{"values": map[string]bool{"app_update.enabled": true}}).AssertOK()
-	c.GetJSON(path).AssertOK().AssertJSONPath("bundle.version", "1.0.8").AssertJSONPath("force", true)
+	c.GetJSON(path).AssertOK().AssertJSONPath("bundle.version", "1.0.8").AssertJSONPath("android_latest", "1.1.0")
 }
 
 func TestForumSource(t *testing.T) {
@@ -126,7 +128,7 @@ func TestForumSource(t *testing.T) {
 		AssertLink("canonical", "http://example.com"+boardPath).AssertSee("潮汐笔记").
 		AssertSeeHTML(`class="page-bar source-bar"`).AssertDontSeeHTML(`class="bottom-nav skeleton"`)
 	c.Get("/?tab=boards").AssertOK().AssertSeeHTML(`class="stack browse"`).AssertSeeHTML(`class="panel intro"`).AssertSeeHTML(`viewBox="0 0 320 106"`)
-	c.Get(fmt.Sprintf("/u/%d", uid)).AssertOK().AssertSee("清晨的风").AssertDontSee("@example.com").
+	c.Get(fmt.Sprintf("/u/%s", publicUID(c, uid))).AssertOK().AssertSee("清晨的风").AssertDontSee("@example.com").
 		AssertSeeHTML(`class="panel row profile"`).AssertSeeHTML(`id="bay-air"`).
 		AssertDontSeeHTML(`class="panel row invite"`).AssertDontSeeHTML(`class="row strips"`)
 	c.Get(fmt.Sprintf("/t/%d", moment.ID)).AssertOK().AssertDontSeeHTML(`class="excerpt"`).AssertSeeHTML("清晨的风 &lt;script&gt;bad()&lt;/script&gt;")
@@ -152,15 +154,15 @@ func TestForumSource(t *testing.T) {
 	c.Get(link).AssertOK().AssertSee("阅读量 3")
 	admin.GetJSON(community+"/topics?keyword=潮汐").AssertOK().AssertJSONPath("data.items.0.view_count", 3)
 	for private, skeleton := range map[string]string{
-		"/messages/chat":                      "panel inbox",
-		"/messages/chat?to=2":                 "panel inbox selected",
-		"/messages/lobby":                     "panel inbox selected",
-		"/messages/announcements":             "panel inbox selected",
-		"/settings":                           "panel stack settings skeleton",
-		"/compose":                            "panel write stack skeleton",
-		"/compose?mode=article":               "panel write stack skeleton article",
-		fmt.Sprintf("/u/%d?tab=saved", uid):   "panel row profile skeleton",
-		fmt.Sprintf("/u/%d?tab=replies", uid): "panel row profile skeleton",
+		"/messages/chat":          "panel inbox",
+		"/messages/chat?to=2":     "panel inbox selected",
+		"/messages/lobby":         "panel inbox selected",
+		"/messages/announcements": "panel inbox selected",
+		"/settings":               "panel stack settings skeleton",
+		"/compose":                "panel write stack skeleton",
+		"/compose?mode=article":   "panel write stack skeleton article",
+		fmt.Sprintf("/u/%s?tab=saved", publicUID(c, uid)):   "panel row profile skeleton",
+		fmt.Sprintf("/u/%s?tab=replies", publicUID(c, uid)): "panel row profile skeleton",
 	} {
 		writer.Get(private).AssertOK().AssertMeta("robots", "noindex, nofollow").
 			AssertSeeHTML(`class="`+skeleton+`"`).AssertSeeHTML(`role="status"`).
@@ -238,12 +240,12 @@ func TestForumLocale(t *testing.T) {
 		AssertSeeHTML("<h2>个人设置</h2>").AssertSeeHTML(`aria-label="Pagination"`)
 	c.Get("/?board_id=1").AssertOK().AssertTitle("General discussion · TealIsle Community").AssertMeta("description", "Share ideas and experiences")
 	c.Get(fmt.Sprintf("/?board_id=%d", board.ID)).AssertOK().AssertTitle("消息 · TealIsle Community")
-	c.Get(fmt.Sprintf("/u/%d", uid)).AssertOK().AssertTitle("Topics by alice · TealIsle Community")
+	c.Get(fmt.Sprintf("/u/%s", publicUID(c, uid))).AssertOK().AssertTitle("Topics by alice · TealIsle Community")
 	c.Get("/?keyword=个人设置").AssertOK().AssertTitle("Search results for “个人设置” · TealIsle Community")
 	c.Get(fmt.Sprintf("/t/%d", post.ID)).AssertOK().AssertTitle("个人设置 · TealIsle Community").
 		AssertSeeHTML("<h1>个人设置</h1>").AssertSeeHTML("<h2>青屿社区</h2>").AssertSeeHTML(">Replies · 0</h2>")
 	c.Get("/messages/chat").AssertOK().AssertTitle("Messages · TealIsle Community").AssertMeta("robots", "noindex, nofollow")
-	c.Get(fmt.Sprintf("/u/%d?tab=saved", uid)).AssertOK().AssertTitle("Profile · TealIsle Community").AssertMeta("robots", "noindex, nofollow")
+	c.Get(fmt.Sprintf("/u/%s?tab=saved", publicUID(c, uid))).AssertOK().AssertTitle("Profile · TealIsle Community").AssertMeta("robots", "noindex, nofollow")
 	c.Get("/admin/").AssertOK().AssertTitle("青屿Admin")
 	for i, summary := range []string{"1 photo", "2 photos"} {
 		images := models.Topic{BoardID: board.ID, UserID: uid, Status: 1, RequestID: summary, ImageIDs: db.NewJSON([]int64{1, 2}[:i+1])}
@@ -283,7 +285,7 @@ func TestForumMethodOverride(t *testing.T) {
 	writer, _ := forumUser(c, "alice")
 	topic := writer.PostJSON(feed, map[string]any{"board_id": 1, "request_id": "post", "title": "海", "content": "潮起"}).AssertOK().JSON[models.Topic]()
 	path := fmt.Sprintf("%s/%d", feed, topic.ID)
-	reply := writer.PostJSON(path+"/replies", map[string]string{"request_id": "reply", "content": "风起"}).AssertOK().JSON[models.Reply]()
+	reply := writer.PostJSON(path+"/replies", map[string]string{"request_id": "reply", "content": "风起"}).AssertOK().JSON[*models.Reply]()
 
 	client := writer.WithHeader("X-HTTP-Method-Override", "PATCH")
 	client.PostJSON(path, map[string]string{"title": "海边"}).AssertOK().AssertJSONPath("title", "海边")

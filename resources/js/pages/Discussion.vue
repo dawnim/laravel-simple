@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { attachmentPath } from '../api/community'
   import { createSubmission } from '../api/submission'
   import { site } from '../platform'
   import { nextTick, ref, onBeforeUnmount, onMounted, watch, watchEffect } from 'vue'
@@ -24,6 +25,7 @@
     mobile,
     moderator,
     ban,
+    confirmAction,
     initialPage,
     notice,
     markNotice,
@@ -230,7 +232,7 @@
     quote.value = false
   }
   async function remove(row: Reply) {
-    if (!confirm(t('确定删除这条回复吗？'))) return
+    if (!(await confirmAction(t('确定删除这条回复吗？')))) return
     await bbs.removeReply(row.id)
     topic.value!.reply_count--
     await load(replies.value!.page)
@@ -294,11 +296,13 @@
           <small v-if="r.deleted_at">{{ t('此回复已删除') }}</small>
           <template v-else>
             <div class="row byline">
-              <RouterLink :to="'/u/' + r.author.id" class="author row">
+              <RouterLink :to="'/u/' + r.author.unique_id" class="author row">
                 <Avatar :user="r.author" />
                 <span class="author-name">{{ r.author.name }}</span>
               </RouterLink>
-              <span class="badge" v-if="topic.author.id === r.author.id">{{ t('楼主') }}</span>
+              <span class="badge" v-if="topic.author.unique_id === r.author.unique_id">{{
+                t('楼主')
+              }}</span>
               <time>{{ time(r.created_at) }}</time>
               <small class="push">
                 #{{
@@ -323,7 +327,7 @@
               markdown
               :text="r.content"
               :mentions="r.mentions || {}"
-              :attachmentURL="(id) => site + '/api/bbs/replies/' + r.id + '/attachments/' + id"
+              :attachmentURL="(id) => site + attachmentPath('/replies/' + r.id, id)"
             />
             <ImageGallery
               :locale="locale"
@@ -342,7 +346,7 @@
                   {{ t('引用') }}
                 </button>
               </template>
-              <template v-if="moderator || r.author.id === viewer?.id">
+              <template v-if="moderator || r.author.unique_id === viewer?.unique_id">
                 <button
                   v-if="moderator || !topic.locked_at"
                   class="push"
@@ -356,7 +360,9 @@
                   {{ t('删除') }}
                 </button>
                 <button
-                  v-if="moderator && !r.author.moderator && r.author.id !== viewer?.id"
+                  v-if="
+                    moderator && !r.author.moderator && r.author.unique_id !== viewer?.unique_id
+                  "
                   :title="t('封禁用户')"
                   :aria-label="t('封禁用户')"
                   @click="ban(r.author)"
@@ -422,12 +428,12 @@
               :key="edit?.id || 0"
               kind="reply"
               :initial="edit?.content"
-              :moderating="!!edit && edit.author.id !== viewer.id"
+              :moderating="!!edit && edit.author.unique_id !== viewer.unique_id"
               :images="
                 edit?.image_ids?.map((id) => ({
                   id,
                   inline: edit!.inline_ids?.includes(id),
-                  url: site + '/api/bbs/replies/' + edit!.id + '/attachments/' + id
+                  url: site + attachmentPath('/replies/' + edit!.id, id)
                 }))
               "
               :draft-key="'reply.' + topic.id + '.' + (edit?.id || 0)"

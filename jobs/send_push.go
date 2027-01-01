@@ -102,11 +102,10 @@ func (j SendPush) destination(ctx context.Context) (*db.Query, string, error) {
 	}
 	if j.MessageID != 0 {
 		dm, err := actions.PendingMessages().WhereEq("msg.id", j.MessageID).WhereNull("reader.blocked_at").
-			Select("reader.user_id", "c.code").First[struct {
-			UserID int64
-			Code   string
+			Select("reader.user_id", "reader.conversation_id").First[struct {
+			UserID, ConversationID int64
 		}](ctx)
-		return devices.WhereEq("users.id", dm.UserID), fmt.Sprintf("/messages/%s#m-%d", dm.Code, j.MessageID), err
+		return devices.WhereEq("users.id", dm.UserID), fmt.Sprintf("/messages/%s#m-%d", models.DirectCode(dm.ConversationID), j.MessageID), err
 	}
 	n, err := actions.Inbox(j.UserID, actions.LobbyEnabled(ctx)).WhereNull("read_at").Find(ctx, j.NotificationID)
 	if err != nil {

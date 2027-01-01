@@ -8,12 +8,25 @@ android {
 }
 
 dependencies {
+    implementation project(':aparajita-capacitor-biometric-auth')
+    implementation project(':capacitor-community-keep-awake')
     implementation project(':capacitor-app')
+    implementation project(':capacitor-barcode-scanner')
+    implementation project(':capacitor-browser')
     implementation project(':capacitor-camera')
+    implementation project(':capacitor-device')
+    implementation project(':capacitor-file-transfer')
     implementation project(':capacitor-filesystem')
+    implementation project(':capacitor-geolocation')
+    implementation project(':capacitor-haptics')
     implementation project(':capacitor-keyboard')
+    implementation project(':capacitor-local-notifications')
+    implementation project(':capacitor-network')
     implementation project(':capacitor-push-notifications')
+    implementation project(':capacitor-screen-orientation')
     implementation project(':capacitor-share')
+    implementation project(':capgo-capacitor-audio-recorder')
+    implementation project(':capgo-capacitor-nativegeocoder')
     implementation project(':capgo-capacitor-updater')
     implementation project(':capacitor-secure-storage-plugin')
 

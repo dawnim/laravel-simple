@@ -44,7 +44,7 @@ func MentionedUsers(ctx context.Context, names []string) (map[string]models.Prof
 	if len(names) == 0 {
 		return nil, nil
 	}
-	users, err := models.Profiles().WhereEq("status", 1).WhereIn("username", names).Get[models.Profile](ctx)
+	users, err := models.LoadProfiles(ctx, models.Profiles().WhereEq("status", 1).WhereIn("username", names))
 	profiles := make(map[string]models.Profile, len(users))
 	for _, u := range users {
 		profiles[u.Username] = u

@@ -3,7 +3,13 @@ import katex from 'katex/dist/katex.min.css?url'
 import { App } from '@capacitor/app'
 import { Camera, CameraErrorCode, MediaTypeSelection } from '@capacitor/camera'
 import { Capacitor } from '@capacitor/core'
-import { Directory, Filesystem } from '@capacitor/filesystem'
+import { Device } from '@capacitor/device'
+import { Browser } from '@capacitor/browser'
+import {
+  CapacitorBarcodeScanner,
+  CapacitorBarcodeScannerTypeHint
+} from '@capacitor/barcode-scanner'
+import { KeepAwake } from '@capacitor-community/keep-awake'
 import { PushNotifications } from '@capacitor/push-notifications'
 import { Share, type ShareOptions } from '@capacitor/share'
 import { SecureStoragePlugin } from 'capacitor-secure-storage-plugin'
@@ -12,11 +18,29 @@ import { viewer } from '../resources/js/session'
 import { device, site } from '../resources/js/platform'
 import { router, start } from '../resources/js/router'
 import '../resources/js/style.css'
-import { t } from '../resources/js/i18n'
+import { systemLanguage, t } from '../resources/js/i18n'
+import {
+  place,
+  save,
+  startRecording,
+  getCurrentAmplitude,
+  stopRecording,
+  cancelRecording
+} from './media'
+import { privacy, protect } from './privacy'
 import { updates } from './updates'
 import { CapacitorUpdater } from '@capgo/capacitor-updater'
 
-const splash = document.querySelector<HTMLElement>('.forum-start')!
+const platform = Capacitor.getPlatform()
+async function syncLanguage() {
+  systemLanguage.value = (await Device.getLanguageTag()).value
+}
+if (Capacitor.isNativePlatform()) {
+  // 让重载后的 Android WebView 先接管原生回调，再等待首个查询。
+  App.addListener('resume', syncLanguage)
+  await syncLanguage()
+}
+const splash = document.querySelector<HTMLDialogElement>('.forum-start')!
 splash.setAttribute('aria-label', t('正在加载…'))
 splash.querySelector('a')!.textContent = t('重新加载')
 document.documentElement.dataset.theme = localStorage.getItem('bbs.theme') || 'auto'
@@ -31,9 +55,11 @@ document.head.append(
 
 function openLink(path: string) {
   const url = new URL(path, site)
-  if (url.origin !== site) return
+  if (url.origin !== site || url.username || url.password) return false
   const route = url.pathname + url.search + url.hash
-  if (router.resolve(route).matched.length) router.push(route)
+  if (!router.resolve(route).matched.length) return false
+  router.push(route)
+  return true
 }
 
 async function share(options: ShareOptions) {
@@ -44,9 +70,32 @@ async function share(options: ShareOptions) {
   }
 }
 
-const platform = Capacitor.getPlatform()
 const key = 'bbs.token.' + site
 if (platform === 'ios' || platform === 'android') {
+  App.addListener('backButton', () => {
+    const dialog =
+      document.querySelector<HTMLDialogElement>('#privacy[open], .confirmation[open]') ??
+      document.querySelector<HTMLDialogElement>(
+        'dialog[data-force][open], #upgrade[open], #confirm-update[open]'
+      ) ??
+      document.querySelector<HTMLDialogElement>('dialog[open]:not(.forum-start)')
+    const action =
+      document.querySelector<HTMLButtonElement>('.keyboard:not([hidden]) [data-emoji-close]') ??
+      document.querySelector<HTMLButtonElement>(
+        '.fullscreen [data-editor-fullscreen], .respond.writing .reply-collapse'
+      )
+    const menu = document.querySelector<HTMLDetailsElement>('.page-menu[open], .top details[open]')
+    const back = document.querySelector<HTMLButtonElement>('.page-back')
+    if (dialog?.dataset.force) App.minimizeApp()
+    else if (dialog) dialog.close()
+    else if (action) action.click()
+    else if (menu) menu.open = false
+    else if (back) back.click()
+    else if (history.state?.back) router.back()
+    else if (router.currentRoute.value.fullPath !== '/') router.replace('/')
+    else App.minimizeApp()
+  })
+
   device.app = {
     platform,
     ...(await updates(platform)),
@@ -55,23 +104,46 @@ if (platform === 'ios' || platform === 'android') {
       else await SecureStoragePlugin.remove({ key })
     },
     share: (url) => share({ url }),
-    async save(url, name) {
-      const response = await fetch(url)
-      if (!response.ok) throw new Error('文件下载失败')
-      const blob = await response.blob()
-      const data = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader()
-        reader.onload = () => resolve((reader.result as string).split(',')[1])
-        reader.onerror = () => reject(reader.error)
-        reader.readAsDataURL(blob)
-      })
-      const file = await Filesystem.writeFile({
-        path: 'share/' + (name || 'TealIsle.' + blob.type.split('/')[1]).replace(/[/\\]/g, '_'),
-        directory: Directory.Cache,
-        data,
-        recursive: true
-      })
-      await share({ files: [file.uri] })
+    save,
+    place,
+    startRecording,
+    getCurrentAmplitude,
+    stopRecording,
+    cancelRecording,
+    get privacyLock() {
+      return privacy.privacyLock
+    },
+    setPrivacyLock: privacy.setPrivacyLock,
+    keepAwake: (enabled) => (enabled ? KeepAwake.keepAwake() : KeepAwake.allowSleep()),
+    async deviceId() {
+      if (platform === 'android') return (await Device.getId()).identifier
+      return (await CapacitorUpdater.getDeviceId()).deviceId
+    },
+    async scan() {
+      let result
+      try {
+        result = await CapacitorBarcodeScanner.scanBarcode({
+          hint: CapacitorBarcodeScannerTypeHint.QR_CODE,
+          scanInstructions: t('将二维码放入框内'),
+          cancelButtonAccessibilityLabel: t('取消'),
+          torchButtonOnAccessibilityLabel: t('打开手电筒'),
+          torchButtonOffAccessibilityLabel: t('关闭手电筒'),
+          vibrateOnScan: true
+        })
+      } catch (error) {
+        if ((error as { code?: string }).code === 'OS-PLUG-BARC-0006') return ''
+        throw new Error(t('扫码失败，请检查相机权限'))
+      }
+      const text = result.ScanResult.trim()
+      let url
+      try {
+        url = new URL(text)
+      } catch {
+        return text
+      }
+      if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) return text
+      if (!openLink(url.href)) await Browser.open({ url: url.href })
+      return ''
     },
     async photos(limit, camera) {
       try {
@@ -110,33 +182,16 @@ if (platform === 'ios' || platform === 'android') {
 const session = device.app ? await SecureStoragePlugin.get({ key }).catch(() => null) : null
 router.addRoute({ path: '/download', redirect: '/' })
 await start(device.app ? session?.value || '' : undefined)
+if (device.app) protect()
+splash.close()
 
 if (device.app) {
-  if (document.querySelector('#forum main > *')) {
-    await CapacitorUpdater.notifyAppReady()
-    device.app.checkUpdate().catch(console.warn)
-  }
+  if (document.querySelector('#forum main > *')) await CapacitorUpdater.notifyAppReady()
   App.addListener('appUrlOpen', ({ url }) => openLink(url))
-  const launch = await App.getLaunchUrl()
-  if (launch?.url) openLink(launch.url)
-  App.addListener('backButton', () => {
-    const dialog = document.querySelector<HTMLDialogElement>('dialog[open]')
-    const action =
-      document.querySelector<HTMLButtonElement>('.keyboard:not([hidden]) [data-emoji-close]') ??
-      document.querySelector<HTMLButtonElement>(
-        '.fullscreen [data-editor-fullscreen], .respond.writing .reply-collapse'
-      )
-    const menu = document.querySelector<HTMLDetailsElement>('.page-menu[open], .top details[open]')
-    const back = document.querySelector<HTMLButtonElement>('.page-back')
-    if (dialog?.dataset.force) App.minimizeApp()
-    else if (dialog) dialog.close()
-    else if (action) action.click()
-    else if (menu) menu.open = false
-    else if (back) back.click()
-    else if (history.state?.back) router.back()
-    else if (router.currentRoute.value.fullPath !== '/') router.replace('/')
-    else App.minimizeApp()
-  })
+  const restore = sessionStorage.getItem('bbs.update.path')
+  sessionStorage.removeItem('bbs.update.path')
+  const path = restore || (await App.getLaunchUrl())?.url
+  if (path) openLink(path)
 
   if (import.meta.env.VITE_PUSH_ENABLED === 'true') {
     PushNotifications.addListener('pushNotificationActionPerformed', ({ notification }) => {
@@ -146,7 +201,7 @@ if (device.app) {
       if (viewer.value) api('/api/devices', 'POST', { platform, token: value }).catch(console.warn)
     })
     watch(
-      () => viewer.value?.id,
+      () => viewer.value?.unique_id,
       async (id) => {
         if (!id) return
         let { receive } = await PushNotifications.checkPermissions()

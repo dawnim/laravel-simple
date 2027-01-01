@@ -2992,6 +2992,116 @@
         "bbs_conversations_code_unique": "CREATE UNIQUE INDEX \"bbs_conversations_code_unique\" on \"bbs_conversations\" (\"code\")"
       }
     },
+    "bbs_message_plays": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "attachment_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "bbs_message_plays_attachment_id_user_id_unique",
+          "Columns": [
+            "attachment_id",
+            "user_id"
+          ],
+          "Unique": true,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"bbs_message_plays\" (\"id\" integer primary key autoincrement not null, \"attachment_id\" integer not null, \"user_id\" integer not null)",
+      "index_sql": {
+        "bbs_message_plays_attachment_id_user_id_unique": "CREATE UNIQUE INDEX \"bbs_message_plays_attachment_id_user_id_unique\" on \"bbs_message_plays\" (\"attachment_id\", \"user_id\")"
+      }
+    },
+    "bbs_message_reactions": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "message_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "emoji",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "bbs_message_reactions_message_id_user_id_unique",
+          "Columns": [
+            "message_id",
+            "user_id"
+          ],
+          "Unique": true,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"bbs_message_reactions\" (\"id\" integer primary key autoincrement not null, \"message_id\" integer not null, \"user_id\" integer not null, \"emoji\" integer not null)",
+      "index_sql": {
+        "bbs_message_reactions_message_id_user_id_unique": "CREATE UNIQUE INDEX \"bbs_message_reactions_message_id_user_id_unique\" on \"bbs_message_reactions\" (\"message_id\", \"user_id\")"
+      }
+    },
     "bbs_messages": {
       "columns": [
         {
@@ -3537,6 +3647,14 @@
           "Comment": ""
         },
         {
+          "Name": "place",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": "''",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
           "Name": "request_id",
           "Type": "varchar",
           "Nullable": false,
@@ -3728,7 +3846,7 @@
           "Primary": true
         }
       ],
-      "create": "CREATE TABLE \"bbs_topics\" (\"id\" integer primary key autoincrement not null, \"board_id\" integer not null, \"user_id\" integer not null, \"region\" varchar not null default '', \"request_id\" varchar not null, \"title\" varchar null, \"text\" varchar not null default '', \"image_ids\" text not null, \"pinned_at\" integer null, \"locked_at\" integer null, \"status\" integer not null, \"view_count\" integer not null, \"reply_count\" integer not null, \"like_count\" integer not null, \"favorite_count\" integer not null, \"last_reply_at\" integer null, \"deleted_at\" integer null, \"created_at\" integer not null, \"updated_at\" integer not null, \"active_at\" integer as (COALESCE(last_reply_at, created_at)))",
+      "create": "CREATE TABLE \"bbs_topics\" (\"id\" integer primary key autoincrement not null, \"board_id\" integer not null, \"user_id\" integer not null, \"region\" varchar not null default '', \"place\" varchar not null default '', \"request_id\" varchar not null, \"title\" varchar null, \"text\" varchar not null default '', \"image_ids\" text not null, \"pinned_at\" integer null, \"locked_at\" integer null, \"status\" integer not null, \"view_count\" integer not null, \"reply_count\" integer not null, \"like_count\" integer not null, \"favorite_count\" integer not null, \"last_reply_at\" integer null, \"deleted_at\" integer null, \"created_at\" integer not null, \"updated_at\" integer not null, \"active_at\" integer as (COALESCE(last_reply_at, created_at)))",
       "index_sql": {
         "bbs_topics_active": "CREATE INDEX \"bbs_topics_active\" on \"bbs_topics\" (\"status\", \"deleted_at\", \"pinned_at\", \"active_at\", \"id\")",
         "bbs_topics_board_active": "CREATE INDEX \"bbs_topics_board_active\" on \"bbs_topics\" (\"status\", \"deleted_at\", \"board_id\", \"pinned_at\", \"active_at\", \"id\")",
@@ -4491,14 +4609,6 @@
           "Comment": ""
         },
         {
-          "Name": "avatar",
-          "Type": "varchar",
-          "Nullable": false,
-          "Default": "''",
-          "AutoIncrement": false,
-          "Comment": ""
-        },
-        {
           "Name": "avatar_id",
           "Type": "INTEGER",
           "Nullable": false,
@@ -4637,7 +4747,7 @@
           "Primary": true
         }
       ],
-      "create": "CREATE TABLE \"users\" (\"id\" integer primary key autoincrement not null, \"unique_id\" varchar not null default '', \"username\" varchar not null default '', \"login_region\" varchar not null default '', \"avatar\" varchar not null default '', \"avatar_id\" integer not null default '0', \"status\" integer not null default '1', \"balance\" integer not null default '0', \"moderator\" integer not null default '0', \"muted_until\" integer null, \"lobby_mute\" integer not null default '1', \"lobby_mention_mute\" integer not null default '0', \"name\" varchar not null, \"email\" varchar not null, \"email_verified_at\" integer null, \"password\" varchar not null, \"created_at\" integer not null, \"updated_at\" integer not null)",
+      "create": "CREATE TABLE \"users\" (\"id\" integer primary key autoincrement not null, \"unique_id\" varchar not null default '', \"username\" varchar not null default '', \"login_region\" varchar not null default '', \"avatar_id\" integer not null default '0', \"status\" integer not null default '1', \"balance\" integer not null default '0', \"moderator\" integer not null default '0', \"muted_until\" integer null, \"lobby_mute\" integer not null default '1', \"lobby_mention_mute\" integer not null default '0', \"name\" varchar not null, \"email\" varchar not null, \"email_verified_at\" integer null, \"password\" varchar not null, \"created_at\" integer not null, \"updated_at\" integer not null)",
       "index_sql": {
         "users_email_index": "CREATE INDEX \"users_email_index\" on \"users\" (\"email\")",
         "users_unique_id_index": "CREATE INDEX \"users_unique_id_index\" on \"users\" (\"unique_id\")",
@@ -4645,5 +4755,5 @@
       }
     }
   },
-  "checksum": "0f3fe63c92c02807be018e30e3047488134923af4533deb46590859b64cb291c"
+  "checksum": "60ee55afc6eae8e3d5355090eccd659ec234c9f63be49f68f182e35fd07bf092"
 }

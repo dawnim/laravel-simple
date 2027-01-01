@@ -17,7 +17,18 @@ import (
 )
 
 func Changed(ctx context.Context, name string, id int64, users ...int64) error {
-	return event.Dispatch(ctx, events.ForumChanged{Name: name, ID: id, Users: users})
+	change := events.ForumChanged{Name: name, ID: id}
+	if name == "bbs.user.changed" {
+		change.ID = 0
+	}
+	if len(users) > 0 {
+		var err error
+		change.Users, err = db.Table("users").WhereIn("id", users).Pluck[string](ctx, "unique_id")
+		if err != nil {
+			return err
+		}
+	}
+	return event.Dispatch(ctx, change)
 }
 
 // The caller holds the source row lock. Each recipient gets one inbox entry,

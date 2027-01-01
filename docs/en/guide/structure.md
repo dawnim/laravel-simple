@@ -64,7 +64,9 @@ laravel-simple/
 │   └── src/components/      # Navigation, editor and gallery
 ├── mobile/
 │   ├── main.ts              # App entry and native features
-│   ├── updates.ts           # Check and apply updates, confirm startup
+│   ├── media.ts             # Location, recording, photo and file export
+│   ├── privacy.ts           # App lock and device authentication
+│   ├── updates.ts           # Startup checks, live updates and full upgrade prompts
 │   ├── hot.mjs              # Generate keys and sign resource bundles
 │   ├── vite.config.ts       # Build web assets for the app
 │   ├── capacitor.config.ts  # App identity and web build directory

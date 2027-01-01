@@ -15,11 +15,12 @@
   const guide = ref<HTMLDialogElement>()
   const platform = ref('')
   const copied = ref(false)
+  const manual = ref(false)
   const link = location.origin + '/download'
 
   function showGuide(name: string) {
     platform.value = name
-    copied.value = false
+    copied.value = manual.value = false
     guide.value?.showModal()
   }
 
@@ -28,7 +29,7 @@
       await navigator.clipboard.writeText(link)
       copied.value = true
     } catch {
-      window.prompt(t('复制页面链接'), link)
+      manual.value = true
     }
   }
 </script>
@@ -129,7 +130,14 @@
           <li>{{ t('用 Chrome 打开此页，点击右上角的菜单。') }}</li>
           <li>{{ t('选择「添加到主屏幕」或「安装应用」，按提示确认。') }}</li>
         </ol>
-        <button class="subtle" @click="copyLink">
+        <input
+          v-if="manual"
+          readonly
+          :aria-label="t('复制页面链接')"
+          :value="link"
+          @click="($event.target as HTMLInputElement).select()"
+        />
+        <button v-else class="subtle" @click="copyLink">
           <Check v-if="copied" /><Copy v-else />{{ t(copied ? '链接已复制' : '复制页面链接') }}
         </button>
       </div>

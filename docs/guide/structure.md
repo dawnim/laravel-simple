@@ -64,7 +64,9 @@ laravel-simple/
 │   └── src/components/      # 导航、编辑器和图库
 ├── mobile/
 │   ├── main.ts              # App 入口与原生能力
-│   ├── updates.ts           # 资源检查、切换与启动确认
+│   ├── media.ts             # 定位、语音录制、相册保存与文件导出
+│   ├── privacy.ts           # 应用锁与系统身份验证
+│   ├── updates.ts           # 启动检查、热更新和整包升级提示
 │   ├── hot.mjs              # 生成密钥与签名资源包
 │   ├── vite.config.ts       # 构建 App 内置的网页资源
 │   ├── capacitor.config.ts  # 应用标识和 Web 构建目录

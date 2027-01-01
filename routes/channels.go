@@ -15,7 +15,7 @@ import (
 func Channels(route *routing.Router) {
 	var channels routing.Channels
 	channels.Presence("user.{id}", func(r *web.Request, u *models.User) (*broadcast.Member, error) {
-		if r.PathValue("id") != u.AuthIdentifier() {
+		if r.PathValue("id") != u.UniqueID {
 			return nil, nil
 		}
 		return &broadcast.Member{ID: u.MemberID(), Info: struct{}{}}, nil

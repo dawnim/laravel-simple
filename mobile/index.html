@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content"
     />
     <meta name="color-scheme" content="light dark" />
     <meta name="md-mermaid" content="/mermaid.js" />
@@ -14,21 +14,122 @@
       http-equiv="Content-Security-Policy"
       content="script-src 'self'; object-src 'none'; base-uri 'self'"
     />
-    <title>青屿社区</title>
+    <title>TealIsle</title>
+    <style>
+      .forum-start:not([open]),
+      .forum-start[data-force]::after,
+      .forum-start[data-force] a {
+        display: none;
+      }
+      .forum-start {
+        border: none;
+        z-index: 10000;
+        width: 100%;
+        height: 100%;
+        max-width: none;
+        max-height: none;
+        gap: 18px;
+        padding-bottom: 10vh;
+      }
+      .forum-start::before {
+        content: '';
+        position: absolute;
+        inset: auto 0 0;
+        height: 20%;
+        opacity: 0.06;
+        background:
+          radial-gradient(95% 125% at 18% 144%, currentColor 99%, transparent 100%),
+          radial-gradient(90% 130% at 98% 126%, currentColor 99%, transparent 100%);
+      }
+      .forum-start > div:not([hidden]) {
+        display: grid;
+        gap: 9px;
+        text-align: center;
+        width: min(250px, 76vw);
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+      }
+      .forum-start progress {
+        width: 100%;
+        height: 5px;
+        accent-color: currentColor;
+        border-radius: 4px;
+        overflow: hidden;
+      }
+      .forum-start progress::-webkit-progress-bar {
+        background: #0b897532;
+      }
+      .forum-start progress::-webkit-progress-value {
+        background: currentColor;
+      }
+      .forum-start small {
+        color: inherit;
+        opacity: 0.85;
+      }
+      :is(.forum-start, #privacy) img {
+        content: var(--island);
+      }
+      #privacy[open] {
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 18px;
+        width: 100%;
+        height: 100%;
+        max-width: none;
+        max-height: none;
+        border: 0;
+        padding: 0;
+        background: var(--bg);
+      }
+      body:has(#privacy[open]) > :not(#privacy) {
+        visibility: hidden;
+      }
+      #privacy::before {
+        content: '';
+        position: fixed;
+        inset: auto 0 0;
+        height: min(29vh, 245px);
+        background: var(--bay) center bottom / contain no-repeat;
+        pointer-events: none;
+      }
+      #upgrade .row {
+        justify-content: space-around;
+      }
+    </style>
   </head>
   <body>
-    <div id="forum">
-      <div class="forum-start" role="status" aria-label="青屿社区">
-        <img src="../public/pwa/island.svg" width="64" height="64" alt="" />
-        <a href="">重新加载</a>
+    <div id="forum"></div>
+    <dialog class="forum-start" open aria-live="polite">
+      <img src="../public/pwa/island.svg" width="64" height="64" alt="" />
+      <div hidden>
+        <strong></strong>
+        <progress max="100"></progress>
+        <small></small>
       </div>
-    </div>
-    <dialog id="upgrade" class="panel auth">
+      <a href=""></a>
+    </dialog>
+    <dialog id="privacy" data-force="1">
+      <img src="../public/pwa/island.svg" width="68" height="68" alt="" />
+      <button class="primary"></button>
+    </dialog>
+    <dialog id="upgrade" class="panel auth" aria-labelledby="upgrade-title">
       <form method="dialog" class="stack">
-        <h3></h3>
+        <h3 id="upgrade-title"></h3>
         <p></p>
         <a class="primary" target="_blank" rel="noopener"></a>
-        <button></button>
+        <div class="row">
+          <button value="ignore" class="quiet"></button>
+          <button value="later"></button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="confirm-update" class="panel auth" aria-labelledby="confirm-title">
+      <form method="dialog" class="stack">
+        <h3 id="confirm-title"></h3>
+        <p></p>
+        <button class="primary" value="apply"></button>
+        <button value="cancel"></button>
       </form>
     </dialog>
     <script type="module" src="./main.ts"></script>

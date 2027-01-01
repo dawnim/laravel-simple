@@ -3,6 +3,7 @@ package feature_test
 import (
 	"testing"
 
+	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 
 	"app/tests"
@@ -12,10 +13,19 @@ func forumUser(c *laraveltest.Client, username string) (*laraveltest.Client, int
 	result := c.PostJSON("/api/register", map[string]string{"username": username, "name": username, "email": username + "@example.com", "password": "pass1234"}).AssertOK().JSON[struct {
 		Token string `json:"token"`
 	}]()
-	user := c.WithToken(result.Token)
-	return user, user.GetJSON("/api/profile").AssertOK().JSON[struct {
-		ID int64 `json:"id"`
-	}]().ID
+	id, err := db.Table("users").WhereEq("username", username).Value[int64](db.Writer(c.Context()), "id")
+	if err != nil {
+		panic(err)
+	}
+	return c.WithToken(result.Token), id
+}
+
+func publicUID(c *laraveltest.Client, id int64) string {
+	number, err := db.Table("users").WhereEq("id", id).Value[string](db.Writer(c.Context()), "unique_id")
+	if err != nil {
+		panic(err)
+	}
+	return number
 }
 
 func TestForumProfiles(t *testing.T) {
@@ -24,7 +34,7 @@ func TestForumProfiles(t *testing.T) {
 	u.PatchJSON("/api/bbs/me", map[string]string{"name": "林也"}).AssertOK()
 	c.GetJSON("/api/bbs/users/@linye").AssertOK().AssertJSONPath("name", "林也").AssertJSONMissingPath("email")
 	c.GetJSON("/api/bbs/users?keyword=lin").AssertStatus(401)
-	u.GetJSON("/api/bbs/users?keyword=lin").AssertOK().AssertJSONPath("items.0.id", id)
+	u.GetJSON("/api/bbs/users?keyword=lin").AssertOK().AssertJSONPath("items.0.unique_id", publicUID(c, id)).AssertJSONMissingPath("items.0.id")
 	u.GetJSON("/api/bbs/unread").AssertOK().AssertJSONPath("notifications", 0).AssertJSONPath("lobby_enabled", true)
 }
 

@@ -3,11 +3,19 @@
 <plist version="1.0">
 <dict>
     <key>NSCameraUsageDescription</key>
-    <string>拍摄照片，用于发布主题和聊天。</string>
+    <string>Take photos or scan QR codes.</string>
     <key>NSPhotoLibraryUsageDescription</key>
-    <string>选择照片，用于头像、主题和聊天。</string>
+    <string>Choose images for your profile, posts and chats.</string>
     <key>NSPhotoLibraryAddUsageDescription</key>
-    <string>将图片保存到相册。</string>
+    <string>Save selected pictures to your photo library.</string>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>Suggest a place for your moment. You can edit or remove it before posting.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Record a voice message while you hold the talk button.</string>
+    <key>NSFaceIDUsageDescription</key>
+    <string>Verify your identity to unlock TealIsle.</string>
+    <key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+    <string>Suggest a place for your moment. You can edit or remove it before posting.</string>
     <key>NSAppTransportSecurity</key>
     <dict>
         <key>NSAllowsLocalNetworking</key>
@@ -16,7 +24,7 @@
     <key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-        <string>青屿社区</string>
+        <string>TealIsle</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

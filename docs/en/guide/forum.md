@@ -46,7 +46,9 @@ On desktop, the emoji and [photo](./media.md#library) pickers open beside their 
 
 On a phone, open a photo and swipe to browse. Double-tap or pinch to zoom, drag to inspect details and tap once to close. In the app, use the download button at the top left to save the current photo.
 
-Profiles show the location of the last successful sign-in. Topics keep the location recorded when published. Both show the city when available, then the province or state, then the country. Unknown locations are hidden. IP addresses remain private.
+**Public place.** Enter a place on a short post, or tap **Locate** in the app and allow location access to get a suggestion. Edit the name or clear it before publishing. You can still type a place or publish if you deny access. Only the name goes into the post. Readers can see it, so leave out details such as a house number.
+
+Articles and short posts without a tagged place show the region recorded at publication. Profiles show the region of the last successful sign-in. The server looks up the city from the IP address, then the state or province, then the country. Unknown regions are hidden. IP addresses remain private.
 
 Opening an article or post counts as one view. Browsing the feed, previewing edits, paging through replies and signing in on the same page do not add views. The count also appears in **Community → Topics** in the admin panel.
 
@@ -73,6 +75,7 @@ Send an authenticated `POST /api/bbs/topics` request with a member token. Both f
   "board_id": 1,
   "request_id": "trip-photo-001",
   "text": "Low tide left small pools between the rocks.",
+  "place": "Lighthouse Bay",
   "image_ids": [88, 89]
 }
 ```
@@ -90,7 +93,17 @@ For an article, supply only `title` and `content` as content fields. Sending `te
 
 The [topic handler](https://github.com/dawnim/laravel-simple/blob/main/handlers/topics/write.go) stores both formats in `bbs_topics`. Only articles have a separate body in `bbs_posts`. Edit an existing topic with `PATCH /api/bbs/topics/{id}`.
 
+The optional `place` on a short post accepts up to 80 characters. Omit it on edit to keep the tag, or send an empty string to clear it. Converting a post to an article also clears it. The feed and detail page display `place` when present and fall back to `region`. Editing the tag leaves the server-recorded region intact.
+
 `GET /api/bbs/topics/{id}` counts the visit and returns the updated `view_count`. Add `?preview=1` when editing. If the page already includes the server-rendered article, call `POST /api/bbs/topics/{id}/views` once instead to record the view and get the count, like and bookmark state.
+
+### Public user numbers and media URLs {#profile-links}
+
+Read `unique_id` as a string. Use it for profile links such as `/u/8203701` and for `user_id` when filtering topics or starting a direct conversation. For later requests use the conversation ID returned by the server, such as `dm:27`. Keep internal user keys in the database and authenticated admin tools.
+
+Published media uses `/api/bbs/{resource}/{id}/attachments/{attachment}`. For avatars, use the returned `avatar` URL directly. Its resource ID is the public user number. For topics, replies, announcements and chat messages the ID identifies the content. A chat attachment requires access to the conversation. Personal library downloads require a login. Only use a revocable share link when the owner explicitly shares a file.
+
+When upgrading from a version that exposed internal user IDs, update the server and all clients together. Ask users to save unsent drafts first. Old drafts stay on the device. The new client cannot safely assign them to the signed-in account.
 
 ## Replies, quotes, and mentions {#notifications}
 
@@ -137,8 +150,18 @@ Open **Messages → Chat Plaza** to join a discussion. To send a direct message,
 The chat toolbar stays above the input. On phones, switch between emoji, photos and files, then tap the keyboard icon to resume typing at the cursor. You can recall your own messages within two minutes.
 
 - **Photos and files** — Tap the image icon or paperclip to [browse recent photos or files](./media.md#library). **Selecting an item sends it immediately.** Your draft stays in the input.
+- **Voice messages** — In Chat Plaza or a direct conversation on iOS or Android, tap the microphone. After granting permission, press and hold the talk button. The bubble shows the elapsed time and a live waveform. Release to send. Slide up until the bubble turns red and release to cancel, or slide back down to keep talking. Recording stops at 60 seconds and waits for you to release. Switching apps during recording cancels it. Tap a voice bubble on any client to play or pause it.
+- **Reactions** — In Chat Plaza or a direct conversation, choose an emoji from the message menu or tap one beneath the message. You can leave one reaction per message. Tap the same emoji to remove it or a different one to replace it. Matching emoji share a count. Reactions leave unread counts unchanged.
 - **Desktop** — Press Enter to send and Shift + Enter to insert a line break. When choosing an input method candidate or an @mention, Enter confirms that selection first.
 - **Mobile, PWA, apps and WeChat** — Use the keyboard’s send key. For emoji-only messages, a send icon appears in the lower-right corner of the input. Line breaks in the Mini Program depend on WeChat and the keyboard.
+
+In a custom client, send `{"emoji":"👍"}` to `PUT /api/bbs/messages/{id}/reaction` to add or replace a reaction. Use `DELETE` on the same path to remove it. The response groups `reactions` by emoji. Each `count` is the number of people who chose it, and `mine` marks the current user’s choice.
+
+### Read receipts and voice playback {#receipts}
+
+In a direct conversation, one check mark means sent. Two mean the other member has read through that message. Chat Plaza has no per-person read receipts. A dot in your theme color marks a voice message you have not played. Opening the conversation leaves the dot in place. Once playback starts, it disappears across your signed-in devices.
+
+Custom clients compare outgoing message IDs with the conversation’s `peer_last_read_id`. For unplayed audio, send `PUT /api/bbs/messages/{id}/attachments/{attachment}/played` when playback starts. The attachment’s `played` flag belongs to the current listener.
 
 ### Chat Plaza alerts and online members {#lobby}
 
@@ -206,7 +229,7 @@ On a public topic, check for `DiscussionForumPosting` in the HTML and the public
 
 ## Add an interface language {#languages}
 
-The language menu changes interface labels. Names, drafts, posts, and messages keep their original text. On the website, Go reads the `bbs_locale` cookie for the initial response. The app saves the choice locally under `bbs.locale`.
+The language menu changes interface labels. Names, drafts, posts, and messages keep their original text. On the website, Go reads the `bbs_locale` cookie for the initial response. The app stores the preference locally under `bbs.locale` and [follows the system language](./mobile.md#native) by default.
 
 For Japanese, create `lang/ja_JP.json` using `en_US.json` as a model. Use the Chinese interface strings as keys and preserve placeholders such as `{name}` and `:n`. The frontend discovers the file as `ja-JP`. Recompile Go, rebuild the website, and sync the app. Check the language after switching, reloading, and restarting. The Markdown editor currently has Chinese and English toolbar labels and uses English for other languages.
 

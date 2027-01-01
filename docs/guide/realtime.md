@@ -60,11 +60,11 @@ REVERB_APP_ALLOWED_ORIGINS=tealisle.com,capacitor://localhost,https://localhost
 | 频道 | 订阅条件 | 事件 |
 | --- | --- | --- |
 | `admin.{id}` | 当前管理员本人 | 后台聊天、通知、导出状态 |
-| `user.{id}` | 当前论坛用户本人 | 私信、互动通知、已读状态 |
+| `user.{unique_id}` | 当前论坛用户本人 | 私信、互动通知、已读状态 |
 | `bbs.community` | 已登录的论坛用户 | 版块、主题和聊天广场开关变更 |
 | `bbs.lobby` | 已登录且聊天广场开放 | 广场消息变更 |
 
-网站、PWA 和 App 用 [Laravel Echo](https://github.com/dawnim/laravel-simple/blob/main/resources/js/live.ts) 订阅。微信小程序用 [Taro.connectSocket](https://github.com/dawnim/laravel-simple/blob/main/mini/src/realtime.ts) 直接连接网关。查看网络请求时，个人频道名带 `presence-` 前缀，如 `presence-user.42`。订阅成功后再加入 `private-bbs.community`，进入已开放的聊天广场时才加入 `private-bbs.lobby`。
+网站、PWA 和 App 用 [Laravel Echo](https://github.com/dawnim/laravel-simple/blob/main/resources/js/live.ts) 订阅。微信小程序用 [Taro.connectSocket](https://github.com/dawnim/laravel-simple/blob/main/mini/src/realtime.ts) 直接连接网关。查看网络请求时，个人频道名带 `presence-` 前缀，如 `presence-user.8203701`。订阅成功后再加入 `private-bbs.community`，进入已开放的聊天广场时才加入 `private-bbs.lobby`。
 
 [频道路由](https://github.com/dawnim/laravel-simple/blob/main/routes/channels.go)校验账号并返回订阅签名。[应用入口](https://github.com/dawnim/laravel-simple/blob/main/bootstrap/app.go)通过 `a.UserSession` 校验论坛会话，通过 `a.PrivateChannel` 限定个人连接可以加入的私有频道。新增私有频道时，同步更新这两处规则。
 

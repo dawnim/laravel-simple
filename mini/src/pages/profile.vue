@@ -22,10 +22,10 @@
   import Feed from '../components/Feed.vue'
   import Glyph from '../components/Icon.vue'
 
-  const user = Number(useRouter().params.user || 0)
+  const user = useRouter().params.user || ''
   usePage(user ? '个人主页' : '我的')
   const member = useRecent<Profile>('user:' + user)
-  const own = computed(() => !user || user === viewer.value?.id)
+  const own = computed(() => !user || user === viewer.value?.unique_id)
   const profile = computed(() => (own.value ? viewer.value : member.value))
   const tabs = { posts: '我的主题', replies: '我的回复', saved: '我的收藏' }
   const tab = ref('posts')
@@ -74,9 +74,9 @@
           <Glyph name="settings" :size="20" />
         </view>
         <button
-          v-else
+          v-else-if="profile"
           class="primary push"
-          @tap="auth() && Taro.navigateTo({ url: '/pages/chat?to=' + user })"
+          @tap="auth() && Taro.navigateTo({ url: '/pages/chat?to=' + profile.unique_id })"
         >
           {{ t('私信') }}
         </button>
@@ -108,6 +108,6 @@
         {{ t(name) }}
       </view>
     </view>
-    <Feed :query="profile ? 'user_id=' + profile.id : ''" :tab="tab" />
+    <Feed :query="profile ? 'user_id=' + profile.unique_id : ''" :tab="tab" />
   </view>
 </template>

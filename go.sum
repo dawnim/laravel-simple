@@ -19,8 +19,8 @@ github.com/cespare/xxhash/v2 v2.3.0/go.mod h1:VGX0DQ3Q6kWi7AoAeZDth3/j3BFtOZR5XL
 github.com/coder/websocket v1.8.12 h1:5bUXkEPPIbewrnkU8LTCLVaxi4N4J8ahufH2vlo4NAo=
 github.com/coder/websocket v1.8.12/go.mod h1:LNVeNrXQZfe5qhS9ALED3uA+l5pPqvwXg3CKoDBB2gs=
 github.com/davecgh/go-spew v1.1.0/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
-github.com/dawnim/laravel-go-server v1.0.6 h1:s3BzFjuyNsVFB9VxQnaXOaJawPKThKdzv2+7+C6E3nA=
-github.com/dawnim/laravel-go-server v1.0.6/go.mod h1:bt2zJv/UmxT04rqNWx93ZSuLU8tqZcPaU8gfij7DOb8=
+github.com/dawnim/laravel-go-server v1.0.7 h1:XFlMIBilJl+FJcaoCyWXgitJGhuhhisPl8qOQoyoW0o=
+github.com/dawnim/laravel-go-server v1.0.7/go.mod h1:bt2zJv/UmxT04rqNWx93ZSuLU8tqZcPaU8gfij7DOb8=
 github.com/dchest/captcha v1.1.0 h1:2kt47EoYUUkaISobUdTbqwx55xvKOJxyScVfw25xzhQ=
 github.com/dchest/captcha v1.1.0/go.mod h1:7zoElIawLp7GUMLcj54K9kbw+jEyvz2K0FDdRRYhvWo=
 github.com/dustin/go-humanize v1.1.0 h1:dbKTrvD0klcbBV/h4AWJdMuZogJACoMlvWIWZ5b2xWg=

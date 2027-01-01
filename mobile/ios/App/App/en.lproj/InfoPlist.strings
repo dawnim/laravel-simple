@@ -1,0 +1,8 @@
+"CFBundleDisplayName" = "TealIsle";
+"NSCameraUsageDescription" = "Take photos or scan QR codes.";
+"NSPhotoLibraryUsageDescription" = "Choose images for your profile, posts and chats.";
+"NSPhotoLibraryAddUsageDescription" = "Save selected pictures to your photo library.";
+"NSLocationWhenInUseUsageDescription" = "Suggest a place for your moment. You can edit or remove it before posting.";
+"NSMicrophoneUsageDescription" = "Record a voice message while you hold the talk button.";
+"NSFaceIDUsageDescription" = "Verify your identity to unlock TealIsle.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Suggest a place for your moment. You can edit or remove it before posting.";

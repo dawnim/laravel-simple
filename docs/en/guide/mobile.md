@@ -15,9 +15,11 @@ The mobile website, progressive web app (PWA) and Capacitor apps share Vue pages
 - **[iOS and Android apps](#run-app)**　Build a package for each platform to use native features such as the camera and system share sheet. Use [live updates](#live-updates) for page fixes and rebuild the app for native plugin changes.
 - **[WeChat Mini Program](#wechat)**　Use Taro 4 and Vue 3 to build the pages in `mini/`. The Mini Program shares the community API, data types, and [color palettes](./forum.md#appearance) with the website and apps.
 
-[Push notifications](#push) · [Download page](#download) · [Command reference](#build) · [Run on a simulator](#simulator) · [Build an APK](#debug-apk) · [Export an IPA](#ipa)
+[Download page](#download) · [Command reference](#build) · [Run on a simulator](#simulator) · [Native features](#native) · [Deep links](#app-links) · [Push notifications](#push) · [Live updates](#live-updates) · [Full upgrades](#app-policy) · [Build an APK](#debug-apk) · [Export an IPA](#ipa)
 
 ## Website and PWA {#web}
+
+On touchscreens, pinching or double-tapping the page keeps the layout at its current scale. Open a photo to zoom with two fingers or a double tap, drag the enlarged image, or swipe between photos.
 
 1. Run `npm run build` in the project root. [Deploy](./operations.md) the Go service and `public/`. Route `/t/{id}` and `/announcements/{id}` to Go so the [initial HTML](./frontend.md#first-paint) includes the public content.
 2. Open the HTTPS home page on your phone. In Safari on iPhone, choose **Share → Add to Home Screen**. On Android, choose **Install app** or **Add to Home screen** from the browser menu.
@@ -186,21 +188,60 @@ REVERB_APP_ALLOWED_ORIGINS=forum.example.com,capacitor://localhost,https://local
 
 ## Native features {#native}
 
-`mobile/main.ts` connects device features to the shared pages through `resources/js/platform.ts`. Install new [plugins](../capacitor/basics-using-plugins.md) in `mobile/`, run `npm run mobile:build` from the root, and compile the native project again.
+The website, PWA and apps share Vue pages. The app registers native features in [mobile/main.ts](https://github.com/dawnim/laravel-simple/blob/main/mobile/main.ts). Shared pages check [device.app](https://github.com/dawnim/laravel-simple/blob/main/resources/js/platform.ts) before calling them. On the web, users can still select files, copy links and enter places manually.
 
-| Feature | What to expect |
+| Where | Behavior and permissions |
 | --- | --- |
-| Sign-in | The app keeps a separate token for each site in secure device storage. Restart the app to verify it restores a [valid session](#session) |
-| Photos | The app converts [Camera](../capacitor/apis-camera.md) results to `File` objects for the [forum upload flow](./media.md#upload). Members can choose photos from the device or reuse images from their forum library |
-| Sharing and saving | [Share](../capacitor/apis-share.md) shares public website URLs. For files, the app writes to the [Filesystem](../capacitor/apis-filesystem.md) cache before opening the share sheet |
-| Navigation | [App](../capacitor/apis-app.md) handles app links and the Android back button. Back dismisses open dialogs, input panels, the full-screen editor or menus before following page navigation. On the home page with no history, it minimizes the app |
-| Keyboard | Type a multiline [chat message](./forum.md#chat) and check that the emoji panel leaves the text visible and the keyboard sends the message once. After changing [keyboard behavior](../capacitor/apis-keyboard.md), check landscape mode and the bottom safe area |
+| Settings → Language | **Auto** reads the system language on launch and resume. It checks for an exact locale, then a translation in the same language, falling back to English. A manual choice takes priority until you switch back to **Auto**. |
+| Settings → App lock | Set a screen lock on the device first. Enabling or disabling the feature requires authentication. When enabled, unlock with a fingerprint, facial recognition or device passcode on launch and resume. The app keeps tokens in secure storage per site. [Session expiry](#session) still applies. |
+| Header → Scan QR code | Allow camera access. A registered page on the forum opens in the app. Other HTTP(S) pages open in the [system browser view](../capacitor/apis-browser.md). Other content appears as text you can copy. |
+| Short post → Locate | Tapping **Locate** requests the [current position](../capacitor/apis-geolocation.md). The system suggests a city and neighborhood. Edit or clear the [place name](./forum.md#publish) before posting. Coordinates stay out of the post. |
+| Chat → Microphone | After granting microphone access, hold to talk again. Release to send, or slide up and release to cancel. Each recording lasts up to 60 seconds and is sent to [chat](./forum.md#chat) as an M4A file. |
+| Camera and photos | The app converts [Camera](../capacitor/apis-camera.md) results into `File` objects for the [forum upload flow](./media.md#upload). Users can also reuse photos from their forum library. |
+| Share a post | [Share](../capacitor/apis-share.md) opens the system share sheet with the [public URL](./sharing.md). |
+| Image preview → Save image | iOS requests permission to add photos. Android 10 and later save to `Pictures/TealIsle`. Earlier versions ask for a destination. |
+| Chat → Download attachment | Use the system file picker to choose a filename and directory. Cancel to leave without saving. |
+
+The Android back button closes open dialogs, input panels, the full-screen editor or menus before navigating back. On the home page with no history, it minimizes the app. After changing [keyboard behavior](../capacitor/apis-keyboard.md), check multiline chat input, emoji switching, landscape mode and the bottom safe area.
+
+### Use device features in a page {#plugins}
+
+`mobile/media.ts` takes an image URL for previews or a message ID and attachment for chat files. Chat downloads use the forum’s authenticated endpoint and a temporary directory that the app clears after export or cancellation. In a Vue component under `resources/js/components/`, use the appropriate call in the button’s click handler.
+
+```ts
+import { device, mediaURL } from '../platform'
+
+// Save an image from the preview
+await device.app?.save(mediaURL(image.url))
+
+// Choose where to save an attachment
+await device.app?.save({ message: message.id, file })
+```
+
+The native projects already include the plugins below. Import them directly in `mobile/`. Expose features on `device.app` when shared pages need them. To add a [plugin](../capacitor/basics-using-plugins.md), install it in `mobile/`, review iOS permission descriptions and the Android manifest, run `npm run mobile:build` from the project root, then rebuild the native app.
+
+| Feature | Usage |
+| --- | --- |
+| Keep the screen awake | Call `await device.app?.keepAwake(true)` when entering the page and pass `false` on exit. This uses `@capacitor-community/keep-awake`. |
+| [Network status](../capacitor/apis-network.md) | Read `Network.getStatus()` and watch for changes with `Network.addListener('networkStatusChange', handler)`. Remove the listener on exit. |
+| [Haptics](../capacitor/apis-haptics.md) | Call `Haptics.impact({ style: ImpactStyle.Light })` for a light tap when recording starts. |
+| [Local notifications](../capacitor/apis-local-notifications.md) | Call `LocalNotifications.requestPermissions()` and use `schedule()` after permission is granted. Server messages use [push notifications](#native-push). |
+| [Screen orientation](../capacitor/apis-screen-orientation.md) | Request landscape with `ScreenOrientation.lock({ orientation: 'landscape' })`. Call `ScreenOrientation.unlock()` on exit. |
+
+### Device information and identifiers {#device}
+
+In the native entry point, use [Device](../capacitor/apis-device.md) methods `getInfo()` for the model and OS version and `getLanguageTag()` for the system language. To read a device identifier, call `await device.app?.deviceId()`.
+
+- **Android** — The app calls `Device.getId()`. On Android 8.0 and later, [ANDROID_ID](https://developer.android.com/reference/android/provider/Settings.Secure#ANDROID_ID) depends on the app signing key, OS user and device. It may change after a signing key change or factory reset.
+- **iOS** — `CapacitorUpdater.getDeviceId()` returns a random identifier. The plugin uses the keychain when available. [Keychain persistence after uninstall](https://developer.apple.com/forums/thread/36442) depends on system behavior.
+
+Neither platform guarantees a stable identifier after reinstallation. Use the server’s user ID to associate data with an account and a valid session to authenticate requests.
 
 ### Change the app ID and domain {#app-links}
 
 The default ID is `com.tealisle.bbs`. When changing `appId` in `mobile/capacitor.config.ts`, update the iOS Bundle Identifier and the Android `applicationId`, `namespace`, native package paths, and identifiers in `res/values/strings.xml`.
 
-Set `VITE_SITE_URL` to your site. To open a topic link in the installed app, associate the site and native projects.
+Use an ordinary topic URL such as `https://forum.example.com/t/42` in emails and messages. Once the phone verifies the association and allows the app to open links, tapping the URL can open the topic in the app. Without the app, readers can still open it in a browser. Set `VITE_SITE_URL` to your site and configure each platform.
 
 - **iOS** — Enable Associated Domains for the App ID in the developer portal. Set `applinks:your-domain` in `mobile/ios/App/App/App.entitlements`. Use the actual App ID prefix and Bundle ID in the site association file. See [Apple associated domains](https://developer.apple.com/documentation/xcode/supporting-associated-domains).
 - **Android** — Update `android:host` in `mobile/android/app/src/main/AndroidManifest.xml`. The website association file needs the package name and SHA-256 fingerprint of the release signing certificate. With Play App Signing, use the app signing certificate. The upload certificate may differ. See [Android website associations](https://developer.android.com/training/app-links/configure-assetlinks).
@@ -277,41 +318,54 @@ flowchart TD
 
 ### App live updates {#live-updates}
 
-Open **Me** and tap `app v1.0.7 · res v1.0.8` at the bottom right of your profile card to read release notes or check for updates. The first number is the native app version. The second identifies the web assets currently in use. Both match when the app uses its built-in assets.
+Open **Me** and tap `app v1.1.0 · res v1.1.1` at the bottom right of your profile card to read release notes or check for updates. The first number is the native app version. The second identifies the web assets currently in use. Both match when the app uses its built-in assets.
 
 **Before the first build**, run `npm run hot:keys` once in the project root. Keep `mobile/keys/private.pem` in a trusted signing environment with a secure backup. Never commit it or place it in the web root. Build the APK or IPA with the matching `public.pem`. Older apps without a verification key need a full upgrade first.
 
-**To ship a page fix**, suppose Android’s `versionName` and iOS’s `MARKETING_VERSION` both equal `1.0.7`. Use the same [`mobile/.env.local`](#production) as the native build and run this command in the project root.
+**To ship a page fix**, suppose Android’s `versionName` and iOS’s `MARKETING_VERSION` both equal `1.1.0`. Use the same [`mobile/.env.local`](#production) as the native build and run this command in the project root.
 
 ```sh
-HOT_VERSION=1.0.8 HOT_NOTES='Fix the comment layout' npm run build:hot
+HOT_VERSION=1.1.1 HOT_NOTES='Fix the comment layout' npm run build:hot
 ```
 
-[Deploy](./operations.md#hot) both `1.0.8.zip` and `manifest.json` from `mobile/build/hot/`. Release notes are optional. Use three numeric components for the resource version and increment it beyond both the native version and the last published resource version. The signature binds the bundle to the site and native version. This example only runs on the same site and native version `1.0.7`.
+[Deploy](./operations.md#hot) both `1.1.1.zip` and `manifest.json` from `mobile/build/hot/`. Release notes are optional. Use three numeric components for the resource version and increment it beyond both the native version and the last published resource version. The signature binds the bundle to the site and native version. This example only runs on the same site and native version `1.1.0`.
+
+**Automatic updates on cold start.** The app waits up to two seconds for the policy from `GET /api/bbs/app-update`. If compatible assets are available, the launch screen shows the target version, download progress and verification status. The app reloads immediately without confirmation or a second launch. If the check times out, the download fails or verification fails, it opens with the current assets. Resuming from the background does not trigger a check.
+
+**Manual checks while using the app.** In **Me**, tap the version and select **Check for updates**. When new assets are available, choose **Update now** to download and reload, or cancel to keep the current page. After a manual update, the app tries to restore that page. Tap the version to read release notes at any time.
 
 ```mermaid
 flowchart TD
-    A[Check after launch] --> B{Compatible update?}
-    B -->|No| C[Keep current version]
-    B -->|Yes| D[Verify signature, download and check SHA-256]
-    D -->|Failure| C
-    D -->|Success| E[Load on the next cold start]
-    E --> F{Ready in time?}
-    F -->|Yes| G[Keep the update]
-    F -->|No| H[Roll back and skip the failed version]
+    A[Read platform policy] --> B{Full upgrade required?}
+    B -->|Yes| C[Prompt to install]
+    B -->|No| D{Compatible new assets?}
+    D -->|No| E[Check optional app upgrade]
+    D -->|Yes| F[Verify signature]
+    F -->|Auto or confirmed| G[Download and check SHA-256]
+    G -->|Valid| H[Reload and mount page]
+    H -->|Ready| I[Confirm and clean up]
+    H -->|Timeout| J[Roll back and skip failed version]
 ```
 
-A download leaves the current screen undisturbed. Returning from the background keeps the same assets. To test, sign in and save a draft. After the download finishes, quit the app completely, reopen it and check the version, session and draft. [Capacitor Updater](https://capgo.app/docs/plugins/updater/self-hosted/manual-update/) restores the previous working assets if startup times out. Publish the fix under a higher version.
+[The updater](https://github.com/dawnim/laravel-simple/blob/main/mobile/updates.ts) checks the site, native and resource versions, signature and ZIP digest. After mounting the first page, the [app entry point](https://github.com/dawnim/laravel-simple/blob/main/mobile/main.ts) calls `notifyAppReady()`. The current `appReadyTimeout` is 20 seconds. On timeout, the app restores the last working assets or built-in pages and skips the failed resource version on this native version. Publish the fix with a higher `HOT_VERSION`.
 
-In the admin panel, open **System settings → App updates**.
+The app uses [Capacitor Updater’s cleanup defaults](https://capgo.app/docs/plugins/updater/api/). After a successful launch, the plugin removes the previous downloaded version. It also cleans up failed bundles. Built-in pages stay available. The server separately [retains the latest three bundles](./operations.md#hot).
 
-| Setting | Behavior |
+### Full app upgrades {#app-policy}
+
+Publish and test the new package, configure its [download URL](#download), then enter three-part versions in **System settings → App updates**. Configure Android and iOS separately. Both compare the native `app` version. All version fields start blank. Without a download URL for that platform, the app skips full upgrade prompts.
+
+| Setting | Effect |
 | --- | --- |
-| Enable live updates | On by default. Turning it off stops new downloads. Pending assets still activate on the next cold start. Full upgrade prompts remain active. |
-| Min. Android app, Min. iOS app | Blank by default. Set a version such as `1.0.7` and a [download URL](#download) for that platform to prompt users on older versions to upgrade. |
-| Force upgrade | Off by default. Turn it on to prevent users below the minimum version from dismissing the upgrade prompt. Verify the download URL first. |
+| Enable live updates | On by default. Turn it off to stop serving new assets. Full upgrade prompts remain active. |
+| Min. Android app, Min. iOS app | An app below the minimum must upgrade. Users cannot dismiss this prompt. It takes priority over live updates. |
+| Latest Android app, Latest iOS app | An app below the latest version offers an optional upgrade. Compatible new assets take priority. **Not now** allows another prompt on launch. **Skip this version** applies to this version, site and platform only. Manual checks still show the offer. |
 
-Ship native code, permission or plugin changes in a full build. Review [App Store guideline 2.5.2](https://developer.apple.com/app-store/review/guidelines/#software-requirements) before distributing iOS builds. Do not download code that introduces or changes app functionality.
+For example, set the minimum to `1.1.0` and the latest to `1.1.2`. With no new assets, `1.0.9` requires an upgrade, `1.1.0` and `1.1.1` offer one, and `1.1.2` shows no prompt. Keep the minimum at or below the version available to download.
+
+**Before release**, sign in on a test site and save a draft. Check automatic installation on launch, cancellation after a manual check and startup offline. Using test keys, publish a test bundle that omits `notifyAppReady()` and verify rollback after timeout. Relaunch and check `app`, `res`, the session and the draft. The failed version should not download again.
+
+Ship a full build when changing native code, permissions, plugins or the embedded public key. Older clients need that build to use the new native features. Review [App Store guideline 2.5.2](https://developer.apple.com/app-store/review/guidelines/#software-requirements) before distributing iOS builds. Do not download code that introduces or changes app functionality.
 
 ### Build and install an Android APK {#debug-apk}
 

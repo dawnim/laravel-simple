@@ -12,6 +12,9 @@
       <ElFormItem v-if="article" :label="t('标题')" required>
         <ElInput v-model.trim="title" maxlength="200" show-word-limit />
       </ElFormItem>
+      <ElFormItem v-else-if="resource === 'topics'" :label="t('标记地点')">
+        <ElInput v-model.trim="place" maxlength="80" clearable />
+      </ElFormItem>
       <ElFormItem :label="t('内容')">
         <MarkdownEditor
           v-if="markdown && !reading"
@@ -95,6 +98,7 @@
   const reading = ref(article)
   const saving = ref(false)
   const title = ref(item.title || '')
+  const place = ref(item.place || '')
   const content = ref(item.content || item.text || '')
   const inline = computed(
     () =>
@@ -137,7 +141,9 @@
       ? { content: content.value }
       : article
         ? { title: title.value, content: content.value }
-        : { [reply ? 'content' : 'text']: content.value, image_ids: ids.value }
+        : reply
+          ? { content: content.value, image_ids: ids.value }
+          : { text: content.value, place: place.value, image_ids: ids.value }
     saving.value = true
     try {
       await request(base, { method: 'PATCH', data })

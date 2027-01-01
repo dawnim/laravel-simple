@@ -3393,6 +3393,131 @@
       ],
       "create": "CREATE TABLE \"bbs_conversations\" (\"id\" bigserial NOT NULL, \"code\" character varying(48) NOT NULL, \"last_message_id\" bigint NOT NULL, \"created_at\" bigint NOT NULL, \"updated_at\" bigint NOT NULL, CONSTRAINT \"bbs_conversations_code_unique\" UNIQUE (code), CONSTRAINT \"bbs_conversations_pkey\" PRIMARY KEY (id))"
     },
+    "bbs_message_plays": {
+      "comments": [
+        "COMMENT ON TABLE \"bbs_message_plays\" IS '论坛:语音已听'",
+        "COMMENT ON COLUMN \"bbs_message_plays\".\"attachment_id\" IS '消息附件'",
+        "COMMENT ON COLUMN \"bbs_message_plays\".\"user_id\" IS '收听用户'"
+      ],
+      "constraints": {
+        "bbs_message_plays_attachment_id_user_id_unique": "CONSTRAINT \"bbs_message_plays_attachment_id_user_id_unique\" UNIQUE (attachment_id, user_id)",
+        "bbs_message_plays_pkey": "CONSTRAINT \"bbs_message_plays_pkey\" PRIMARY KEY (id)"
+      },
+      "comment": "论坛:语音已听",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('bbs_message_plays_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "attachment_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "消息附件"
+        },
+        {
+          "Name": "user_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "收听用户"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "bbs_message_plays_attachment_id_user_id_unique",
+          "Columns": [
+            "attachment_id",
+            "user_id"
+          ],
+          "Unique": true,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_message_plays_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"bbs_message_plays\" (\"id\" bigserial NOT NULL, \"attachment_id\" bigint NOT NULL, \"user_id\" bigint NOT NULL, CONSTRAINT \"bbs_message_plays_attachment_id_user_id_unique\" UNIQUE (attachment_id, user_id), CONSTRAINT \"bbs_message_plays_pkey\" PRIMARY KEY (id))"
+    },
+    "bbs_message_reactions": {
+      "comments": [
+        "COMMENT ON TABLE \"bbs_message_reactions\" IS '论坛:消息回应'",
+        "COMMENT ON COLUMN \"bbs_message_reactions\".\"message_id\" IS '消息'",
+        "COMMENT ON COLUMN \"bbs_message_reactions\".\"user_id\" IS '用户'",
+        "COMMENT ON COLUMN \"bbs_message_reactions\".\"emoji\" IS '表情编号'"
+      ],
+      "constraints": {
+        "bbs_message_reactions_message_id_user_id_unique": "CONSTRAINT \"bbs_message_reactions_message_id_user_id_unique\" UNIQUE (message_id, user_id)",
+        "bbs_message_reactions_pkey": "CONSTRAINT \"bbs_message_reactions_pkey\" PRIMARY KEY (id)"
+      },
+      "comment": "论坛:消息回应",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('bbs_message_reactions_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "message_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "消息"
+        },
+        {
+          "Name": "user_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "用户"
+        },
+        {
+          "Name": "emoji",
+          "Type": "smallint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "表情编号"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "bbs_message_reactions_message_id_user_id_unique",
+          "Columns": [
+            "message_id",
+            "user_id"
+          ],
+          "Unique": true,
+          "Primary": false
+        },
+        {
+          "Name": "bbs_message_reactions_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"bbs_message_reactions\" (\"id\" bigserial NOT NULL, \"message_id\" bigint NOT NULL, \"user_id\" bigint NOT NULL, \"emoji\" smallint NOT NULL, CONSTRAINT \"bbs_message_reactions_message_id_user_id_unique\" UNIQUE (message_id, user_id), CONSTRAINT \"bbs_message_reactions_pkey\" PRIMARY KEY (id))"
+    },
     "bbs_messages": {
       "comments": [
         "COMMENT ON TABLE \"bbs_messages\" IS '论坛:聊天消息'",
@@ -3976,6 +4101,7 @@
         "COMMENT ON COLUMN \"bbs_topics\".\"board_id\" IS '版块'",
         "COMMENT ON COLUMN \"bbs_topics\".\"user_id\" IS '作者'",
         "COMMENT ON COLUMN \"bbs_topics\".\"region\" IS '发布属地'",
+        "COMMENT ON COLUMN \"bbs_topics\".\"place\" IS '动态标记地点'",
         "COMMENT ON COLUMN \"bbs_topics\".\"request_id\" IS '请求号'",
         "COMMENT ON COLUMN \"bbs_topics\".\"title\" IS '长帖标题'",
         "COMMENT ON COLUMN \"bbs_topics\".\"text\" IS '动态或摘要'",
@@ -4029,6 +4155,14 @@
           "Default": "''::character varying",
           "AutoIncrement": false,
           "Comment": "发布属地"
+        },
+        {
+          "Name": "place",
+          "Type": "character varying(80)",
+          "Nullable": false,
+          "Default": "''::character varying",
+          "AutoIncrement": false,
+          "Comment": "动态标记地点"
         },
         {
           "Name": "request_id",
@@ -5006,7 +5140,6 @@
         "COMMENT ON COLUMN \"users\".\"unique_id\" IS '用户编号'",
         "COMMENT ON COLUMN \"users\".\"username\" IS '公开用户名'",
         "COMMENT ON COLUMN \"users\".\"login_region\" IS '最近登录地区'",
-        "COMMENT ON COLUMN \"users\".\"avatar\" IS '头像链接'",
         "COMMENT ON COLUMN \"users\".\"avatar_id\" IS '头像附件'",
         "COMMENT ON COLUMN \"users\".\"status\" IS '状态 1正常 2停用'",
         "COMMENT ON COLUMN \"users\".\"balance\" IS '可用积分'",
@@ -5057,14 +5190,6 @@
           "Default": "''::character varying",
           "AutoIncrement": false,
           "Comment": "最近登录地区"
-        },
-        {
-          "Name": "avatar",
-          "Type": "character varying(1024)",
-          "Nullable": false,
-          "Default": "''::character varying",
-          "AutoIncrement": false,
-          "Comment": "头像链接"
         },
         {
           "Name": "avatar_id",
@@ -5205,7 +5330,7 @@
           "Primary": false
         }
       ],
-      "create": "CREATE TABLE \"users\" (\"id\" bigserial NOT NULL, \"unique_id\" character varying(32) NOT NULL DEFAULT ''::character varying, \"username\" character varying(30) NOT NULL DEFAULT ''::character varying, \"login_region\" character varying(80) NOT NULL DEFAULT ''::character varying, \"avatar\" character varying(1024) NOT NULL DEFAULT ''::character varying, \"avatar_id\" bigint NOT NULL DEFAULT '0'::bigint, \"status\" smallint NOT NULL DEFAULT '1'::smallint, \"balance\" bigint NOT NULL DEFAULT '0'::bigint, \"moderator\" smallint NOT NULL DEFAULT '0'::smallint, \"muted_until\" bigint, \"lobby_mute\" smallint NOT NULL DEFAULT '1'::smallint, \"lobby_mention_mute\" smallint NOT NULL DEFAULT '0'::smallint, \"name\" character varying(255) NOT NULL, \"email\" character varying(255) NOT NULL, \"email_verified_at\" bigint, \"password\" character varying(255) NOT NULL, \"created_at\" bigint NOT NULL, \"updated_at\" bigint NOT NULL, CONSTRAINT \"users_pkey\" PRIMARY KEY (id))",
+      "create": "CREATE TABLE \"users\" (\"id\" bigserial NOT NULL, \"unique_id\" character varying(32) NOT NULL DEFAULT ''::character varying, \"username\" character varying(30) NOT NULL DEFAULT ''::character varying, \"login_region\" character varying(80) NOT NULL DEFAULT ''::character varying, \"avatar_id\" bigint NOT NULL DEFAULT '0'::bigint, \"status\" smallint NOT NULL DEFAULT '1'::smallint, \"balance\" bigint NOT NULL DEFAULT '0'::bigint, \"moderator\" smallint NOT NULL DEFAULT '0'::smallint, \"muted_until\" bigint, \"lobby_mute\" smallint NOT NULL DEFAULT '1'::smallint, \"lobby_mention_mute\" smallint NOT NULL DEFAULT '0'::smallint, \"name\" character varying(255) NOT NULL, \"email\" character varying(255) NOT NULL, \"email_verified_at\" bigint, \"password\" character varying(255) NOT NULL, \"created_at\" bigint NOT NULL, \"updated_at\" bigint NOT NULL, CONSTRAINT \"users_pkey\" PRIMARY KEY (id))",
       "index_sql": {
         "users_email_index": "CREATE INDEX users_email_index ON public.users USING btree (email)",
         "users_unique_id_index": "CREATE INDEX users_unique_id_index ON public.users USING btree (unique_id)",
@@ -5213,5 +5338,5 @@
       }
     }
   },
-  "checksum": "ac825fe209ddb8945d042113f63572ace7c39821e5395f050b8bc324c67070bd"
+  "checksum": "74a853b95823b78fda689539349832a30b30fe8bf2fe35808364f3966ae5ff8f"
 }

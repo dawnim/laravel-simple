@@ -11,6 +11,7 @@
         <Avatar v-if="item.author" :user="item.author" style="width: 32px; height: 32px" />
         <b>{{ item.author?.name }}</b>
         <span v-if="item.region">{{ item.region }}</span>
+        <span v-if="item.place">{{ t('标记地点') }} · {{ item.place }}</span>
         <span>{{ dateLabel(item.created_at) }}</span>
         <ElLink
           v-if="item.visible"
@@ -69,11 +70,12 @@
     name: string
     visible?: boolean
     region?: string
+    place?: string
     muted_until: number
     email?: string
     moderator?: number
     balance?: number
-    author?: Profile
+    author?: Profile & { id: number }
     board_id?: number
     topic_id?: number
     title?: string

@@ -1,9 +1,10 @@
 <script setup lang="ts">
+  import { attachmentPath } from '../api/community'
   import { createSubmission } from '../api/submission'
-  import { site } from '../platform'
+  import { device, site } from '../platform'
   import { computed, ref, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
-  import { ChevronLeft, NotebookPen, MessageSquareText } from 'lucide-vue-next'
+  import { ChevronLeft, LocateFixed, MapPin, NotebookPen, MessageSquareText } from 'lucide-vue-next'
   import BoardIcon from '../components/BoardIcon.vue'
   import { boardVersion, topicChange } from '../live'
   import { t } from '../i18n'
@@ -20,10 +21,12 @@
     router = useRouter()
   const edit = Number(route.query.edit) || 0
   const base = 'topic.' + edit
-  const key = 'bbs.write.' + viewer.value?.id + '.' + edit
+  const key = 'bbs.write.u' + viewer.value?.unique_id + '.' + edit
   const saved = JSON.parse(localStorage.getItem(key) || 'null')
   const board = ref<number>(Number(route.query.board_id) || saved?.board || 0)
   const title = ref(saved?.title || '')
+  const place = ref<string | undefined>(saved?.place)
+  const locating = ref(false)
   const article = ref(route.query.mode === 'article' || saved?.article || false)
   const topic = ref<Topic>()
   const editor = ref<InstanceType<typeof Composer>>()
@@ -40,7 +43,10 @@
     if (edit) {
       const item = await bbs.topic(edit, true)
       if (!active) return
-      if (!moderator.value && (item.author.id !== viewer.value.id || item.locked_at)) {
+      if (
+        !moderator.value &&
+        (item.author.unique_id !== viewer.value.unique_id || item.locked_at)
+      ) {
         if (item.locked_at) notice(t('主题已锁定'))
         return router.replace('/t/' + edit)
       }
@@ -73,12 +79,20 @@
   watch(topicChange, (change) => {
     if (change?.id === edit) refresh().catch(failed)
   })
-  watch([board, title, article], () =>
-    localStorage.setItem(
-      key,
-      JSON.stringify({ board: board.value, title: title.value, article: article.value })
-    )
+  watch([board, title, article, place], ([board, title, article, place]) =>
+    localStorage.setItem(key, JSON.stringify({ board, title, article, place }))
   )
+  async function locate() {
+    locating.value = true
+    try {
+      const name = await device.app!.place()
+      if (active) place.value = Array.from(name).slice(0, 80).join('')
+    } catch {
+      if (active) notice(t('无法获取位置，请手动填写'))
+    } finally {
+      locating.value = false
+    }
+  }
   function switchMode() {
     if (!article.value) body.value = editor.value!.convert()
     article.value = !article.value
@@ -88,14 +102,14 @@
       board_id: board.value,
       ...(article.value
         ? { content: draft.content, title: title.value.trim() }
-        : { text: draft.content, image_ids: draft.ids })
+        : { text: draft.content, image_ids: draft.ids, place: place.value?.trim() })
     }
     const item = await bbs.publish({ ...data, request_id: requestId(data) }, edit)
     useDiscussion(item.id).topic.value = item
     requestId.reset()
     localStorage.removeItem(key)
     for (const kind of ['article', 'moment'])
-      localStorage.removeItem('bbs.draft.' + viewer.value!.id + '.' + base + '.' + kind)
+      localStorage.removeItem('bbs.draft.u' + viewer.value!.unique_id + '.' + base + '.' + kind)
     notice(edit ? t('主题已更新') : t('已发布'))
     router.replace('/t/' + item.id)
   }
@@ -118,7 +132,7 @@
       <button
         v-if="!topic?.title"
         class="push subtle"
-        :disabled="!!editor?.busy"
+        :disabled="locating || !!editor?.busy"
         @click="switchMode"
       >
         <MessageSquareText v-if="article" />
@@ -145,9 +159,29 @@
       maxlength="200"
       :placeholder="t('写一个标题')"
     />
+    <div v-else class="row quiet place-field">
+      <MapPin />
+      <input
+        :value="place ?? topic?.place"
+        @input="place = ($event.target as HTMLInputElement).value"
+        type="search"
+        maxlength="80"
+        :readonly="locating"
+        :placeholder="t('公开地点（选填）')"
+        :aria-label="t('公开地点（选填）')"
+      />
+      <button
+        v-if="device.app && (!topic || topic.author.unique_id === viewer.unique_id)"
+        class="accent"
+        :disabled="locating"
+        @click="locate"
+      >
+        <LocateFixed />{{ t(locating ? '定位中…' : '定位') }}
+      </button>
+    </div>
     <Composer
       ref="editor"
-      :moderating="!!topic && topic.author.id !== viewer.id"
+      :moderating="!!topic && topic.author.unique_id !== viewer.unique_id"
       :key="mode"
       :kind="mode"
       :draft-key="base + '.' + mode"
@@ -155,11 +189,11 @@
       :images="
         topic?.image_ids?.map((id) => ({
           id,
-          url: site + '/api/bbs/topics/' + edit + '/attachments/' + id
+          url: site + attachmentPath('/topics/' + edit, id)
         }))
       "
       :save="publish"
-      :disabled="!board || (article && !title.trim())"
+      :disabled="locating || !board || (article && !title.trim())"
       :placeholder="
         article ? t('开始写作，支持 Markdown、插图和 @ 提及') : t('分享当下的心情，也可以只发图片…')
       "
@@ -186,3 +220,15 @@
     <i /><i /><i class="draft-placeholder" /><i />
   </section>
 </template>
+<style scoped>
+  .place-field input {
+    padding: 8px 0;
+    border: none;
+    box-shadow: none;
+    font-size: 16px;
+  }
+  .place-field button {
+    min-height: 38px;
+    white-space: nowrap;
+  }
+</style>

@@ -22,6 +22,7 @@ const actions = {
   'more-horizontal': 'more-line',
   close: 'close-line',
   check: 'check-line',
+  read: 'check-double-line',
   speaker: 'megaphone-line',
   bookmark: 'bookmark-line',
   heart: 'heart-line',

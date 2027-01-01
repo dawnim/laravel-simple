@@ -1,10 +1,10 @@
 <script setup lang="ts">
   import { computed, ref } from 'vue'
-  import type { Profile } from '../../../resources/js/types'
+  import { avatarSeed, type Profile } from '../../../resources/js/types'
   import { mediaURL } from '../forum'
   const props = defineProps<{ user: Profile; size?: number }>()
   const failed = ref('')
-  const hue = computed(() => (props.user.id * 67 + 98) % 360)
+  const hue = computed(() => (avatarSeed(props.user) * 67 + 98) % 360)
   const sizePx = computed(() => (props.size || 36) + 'px')
 </script>
 <template>

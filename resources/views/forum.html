@@ -6,7 +6,7 @@
     {{with index config.Broadcasting.Connections config.Broadcasting.Connection}}
     <meta name="reverb" content="{{.Key}}" data-url="{{reverbURL}}">
     {{end}}
-    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
     <meta name="color-scheme" content="light dark">
     <meta name="theme-color" content="#0b8975">
     <style media="(display-mode: standalone)">#forum .app-download { display: none }</style>
@@ -106,7 +106,7 @@
             <article class="reply" id="r-{{.ID}}">
               {{if .DeletedAt}}<small>{{__ "此回复已删除"}}</small>{{else}}
               <div class="row byline">
-                <a class="author row" href="/u/{{.UserID}}">{{template "forum.avatar" .Author}}<span class="author-name">{{.Author.Name}}</span></a>
+                <a class="author row" href="/u/{{.Author.UniqueID}}">{{template "forum.avatar" .Author}}<span class="author-name">{{.Author.Name}}</span></a>
                 {{if eq .UserID $.Topic.UserID}}<span class="badge">{{__ "楼主"}}</span>{{end}}
               </div>
               {{with .Quote}}
@@ -335,10 +335,10 @@
 {{define "forum.byline"}}
 <header class="row byline">
   <span {{if .PageTitle}}itemprop="author" {{end}}itemscope itemtype="https://schema.org/Person">
-    <a class="row author" href="/u/{{.UserID}}" itemprop="url">{{template "forum.avatar" .Author}}<span class="author-name" itemprop="name">{{.Author.Name}}</span></a>
+    <a class="row author" href="/u/{{.Author.UniqueID}}" itemprop="url">{{template "forum.avatar" .Author}}<span class="author-name" itemprop="name">{{.Author.Name}}</span></a>
   </span>
   <a class="badge" href="/?board_id={{.BoardID}}">{{if eq .BoardName "综合讨论"}}{{__ .BoardName}}{{else}}{{.BoardName}}{{end}}</a>
-  {{with .Region}}{{template "forum.region" .}}{{end}}
+  {{with or .Place .Region}}{{template "forum.region" .}}{{end}}
 </header>
 {{end}}
 

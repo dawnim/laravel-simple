@@ -282,7 +282,13 @@ summary::-webkit-details-marker {
     gap: 12px;
     font-size: 12px;
     padding-inline: 10px;
-    mask-image: linear-gradient(to right, transparent, black 10px, black calc(100% - 10px), transparent);
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      black 10px,
+      black calc(100% - 10px),
+      transparent
+    );
   }
   .footer-links::before {
     content: '';
@@ -402,6 +408,10 @@ summary::-webkit-details-marker {
     height: 40px;
     padding: 0;
     border-radius: 15px;
+    background-image:
+      radial-gradient(4px 4px at 80% 22%, #ffcf7c 78%, transparent),
+      radial-gradient(78% 55% at 25% 128%, #ffffff40 98%, transparent),
+      radial-gradient(84% 52% at 85% 129%, #ffffff36 98%, transparent);
     box-shadow: 0 4px 10px color-mix(in srgb, var(--fill) 20%, transparent);
   }
   .bottom-nav .primary svg {
@@ -485,4 +495,15 @@ summary::-webkit-details-marker {
   .top a[href='/download'] {
     display: none;
   }
+}
+
+.top,
+#forum .page-bar,
+.bottom-nav,
+.pop.panel,
+.channels > header,
+.editor-picker.library-panel,
+#replies > .tabs,
+.thread-list > .tabs {
+  background-image: linear-gradient(165deg, var(--wash), transparent 48%);
 }

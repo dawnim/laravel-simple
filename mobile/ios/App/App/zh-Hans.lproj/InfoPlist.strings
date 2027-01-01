@@ -1,0 +1,8 @@
+"CFBundleDisplayName" = "青屿社区";
+"NSCameraUsageDescription" = "拍摄照片或扫描二维码。";
+"NSPhotoLibraryUsageDescription" = "选择照片，用于头像、主题和聊天。";
+"NSPhotoLibraryAddUsageDescription" = "将你选择的图片保存到相册。";
+"NSLocationWhenInUseUsageDescription" = "为动态填写地点名称，可在发布前修改或移除。";
+"NSMicrophoneUsageDescription" = "按住说话时录制聊天语音。";
+"NSFaceIDUsageDescription" = "验证身份以解锁青屿。";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "为动态填写地点名称，可在发布前修改或移除。";

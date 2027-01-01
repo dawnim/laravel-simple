@@ -27,7 +27,7 @@ flowchart TD
 | Client | Where to start |
 | --- | --- |
 | Website and PWA | [main.ts](https://github.com/dawnim/laravel-simple/blob/main/resources/js/main.ts) registers the download route and the production service worker. [router.ts](https://github.com/dawnim/laravel-simple/blob/main/resources/js/router.ts) maps URLs to Vue pages. |
-| iOS and Android | [mobile/main.ts](https://github.com/dawnim/laravel-simple/blob/main/mobile/main.ts) configures the camera, photo library, sharing and credential storage, then starts the same router. The app starts with built-in pages and can load a verified [live update](./mobile.md#live-updates). |
+| iOS and Android | [mobile/main.ts](https://github.com/dawnim/laravel-simple/blob/main/mobile/main.ts) checks [resource and app versions](./mobile.md#live-updates) at launch, exposes [native features](./mobile.md#native) such as QR scanning, location, recording and file export to shared Vue pages through `device.app`, and starts the website router. |
 | WeChat | [app.config.ts](https://github.com/dawnim/laravel-simple/blob/main/mini/src/app.config.ts) registers pages. [app.ts](https://github.com/dawnim/laravel-simple/blob/main/mini/src/app.ts) restores the viewer and starts real-time subscriptions. |
 | Admin panel | [admin/src/main.ts](https://github.com/dawnim/laravel-simple/blob/main/admin/src/main.ts) loads the admin extension and project pages. Administrators manage content through `/admin/`. |
 

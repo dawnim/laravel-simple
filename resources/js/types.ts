@@ -13,8 +13,7 @@ export interface SiteFooter {
 }
 
 export interface Profile {
-  id: number
-  unique_id?: string
+  unique_id: string
   login_region?: string
   name: string
   username: string
@@ -26,6 +25,9 @@ export interface Profile {
   lobby_mention_mute?: number
   muted_until?: number | null
 }
+// 仅取编号末六位给头像配色，用户标识始终保留完整字符串。
+export const avatarSeed = (user: Profile) => parseInt(user.unique_id.slice(-6), 10)
+
 export interface Notice {
   id: number
   actor: Profile
@@ -81,6 +83,7 @@ export interface Topic {
   board_name: string
   board_icon: string
   region?: string
+  place?: string
   title?: string
   page_title?: string
   text: string
@@ -113,13 +116,15 @@ export interface Reply {
   is_quote: boolean
   mentions: Record<string, Profile>
 }
+export type ChatAttachment = Attachment & { played: boolean }
 export interface Message {
   id: number
   conversation_id: string
   sender: Profile
   request_id: string
   content: string
-  attachments: Attachment[]
+  attachments: ChatAttachment[]
+  reactions: { emoji: string; count: number; mine: boolean }[]
   reply_to_id?: number
   is_quote: boolean
   quote?: Quote
@@ -133,6 +138,7 @@ export interface Conversation {
   last_message?: Message
   unread_count: number
   last_read_id: number
+  peer_last_read_id: number
   first_unread_id: number
   blocked: boolean
 }

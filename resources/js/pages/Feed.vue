@@ -53,7 +53,7 @@
     if (user.value) return t(':name发布的主题', { name: user.value.name })
     return selected.value ? boardName(selected.value.name) : t('全部主题')
   })
-  const own = computed(() => viewer.value && viewer.value.id === user.value?.id)
+  const own = computed(() => viewer.value && viewer.value.unique_id === user.value?.unique_id)
   const versions = ref<HTMLDialogElement>()
   const checking = ref(false)
   const updateResult = ref('')
@@ -71,7 +71,7 @@
     () =>
       mobile.value &&
       (route.params.user
-        ? Number(route.params.user) !== viewer.value?.id
+        ? route.params.user !== viewer.value?.unique_id
         : route.query.keyword || route.query.board_id)
   )
   const sorts = [
@@ -102,7 +102,7 @@
       }
       if (route.params.user) {
         const profile =
-          Number(route.params.user) === viewer.value?.id
+          route.params.user === viewer.value?.unique_id
             ? viewer.value
             : await bbs.user(String(route.params.user))
         if (current !== seq) return
@@ -114,7 +114,7 @@
       })
       if (route.query.board_id) params.set('board_id', String(route.query.board_id))
       if (route.query.keyword) params.set('keyword', String(route.query.keyword))
-      if (user.value) params.set('user_id', String(user.value.id))
+      if (user.value) params.set('user_id', user.value.unique_id)
       const tab = own.value && route.query.tab
       if (tab === 'replies') {
         const data = await api<Page<Reply>>('/me/replies?' + params)
@@ -160,7 +160,8 @@
   })
   watch(topicChange, (change) => {
     if (change?.removed) {
-      if (posts.value?.items) posts.value.items = posts.value.items.filter((p) => p.id !== change.id)
+      if (posts.value?.items)
+        posts.value.items = posts.value.items.filter((p) => p.id !== change.id)
       if (replies.value?.items)
         replies.value.items = replies.value.items.filter((r) => r.topic_id !== change.id)
     } else load()
@@ -201,7 +202,7 @@
         </div>
         <RouterLink
           class="row profile-action"
-          :to="own ? '/settings' : '/messages/chat?to=' + user.id"
+          :to="own ? '/settings' : '/messages/chat?to=' + user.unique_id"
           :aria-label="t(own ? '编辑资料' : '私信')"
         >
           <SquarePen v-if="own" /><MessageSquare v-else />

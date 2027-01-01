@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">青屿社区</string>
-    <string name="title_activity_main">青屿社区</string>
+    <string name="app_name">TealIsle</string>
+    <string name="title_activity_main">TealIsle</string>
     <string name="package_name">com.tealisle.bbs</string>
     <string name="custom_url_scheme">com.tealisle.bbs</string>
 </resources>

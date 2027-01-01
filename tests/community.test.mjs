@@ -2,10 +2,23 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { runInNewContext } from 'node:vm'
-import { community } from '../resources/js/api/community.ts'
-import { emojiOnly, mergeMessages } from '../resources/js/api/messages.ts'
+import { attachmentPath, community } from '../resources/js/api/community.ts'
+import { emojiOnly, excerpt, mergeMessages, voiceDuration } from '../resources/js/api/messages.ts'
 import { createSubmission } from '../resources/js/api/submission.ts'
 import { useList } from '../resources/js/composables/list.ts'
+import { avatarSeed } from '../resources/js/types.ts'
+
+test('社区附件共用资源路径，用户编号保留原始字符串', () => {
+  for (const base of [
+    '/users/98765012345678901',
+    '/topics/2',
+    '/replies/3',
+    '/announcements/4',
+    '/messages/5'
+  ]) {
+    assert.equal(attachmentPath(base, 76), '/api/bbs' + base + '/attachments/76')
+  }
+})
 
 test('点击推送只复用论坛窗口，只有文档和后台时新开帖子', async () => {
   const origin = 'https://example.com'
@@ -49,6 +62,73 @@ test('连续切换通知筛选时，旧请求不会覆盖新结果或提前结�
   await first
   assert.equal(list.loading.value, false)
   assert.equal(list.data.value, '引用')
+})
+
+test('公开用户编号不丢精度，私聊只使用返回的会话编号', async () => {
+  const unique_id = '98237219198632157'
+  const calls = []
+  const bbs = community(async (path, method, data) => {
+    calls.push([path, method, data])
+    return method === 'POST' ? { conversation_id: 'dm:27' } : { unique_id }
+  })
+  const peer = await bbs.user(unique_id)
+  assert.equal(avatarSeed(peer), 632157)
+  const msg = await bbs.send('', { user_id: peer.unique_id })
+  await bbs.messages(msg.conversation_id)
+  assert.deepEqual(calls, [
+    ['/users/' + unique_id, undefined, undefined],
+    ['/conversations', 'POST', { user_id: unique_id }],
+    ['/conversations/dm:27/messages', undefined, undefined]
+  ])
+})
+
+test('语音消息在会话列表展示类型，隐藏或撤回后不再展示', () => {
+  const t = (key) => key
+  const msg = { attachments: [{ mime: 'audio/mp4' }] }
+  assert.equal(excerpt(t, msg), '[语音]')
+  assert.equal(excerpt(t, { ...msg, recalled_at: 1 }), '消息已不可见')
+  assert.equal(excerpt(t, { ...msg, hidden_at: 1 }), '消息已不可见')
+})
+
+test('录音显示秒数，旧音频等播放后读取，不将时间戳当作时长', () => {
+  for (const seconds of [1, 6, 59, 60])
+    assert.equal(voiceDuration(`voice-1800000000000-${seconds}.m4a`), seconds)
+  for (const name of ['voice-1800000000000.m4a', 'voice-1800000000000-61.m4a', 'other.mp3'])
+    assert.equal(voiceDuration(name), 0)
+})
+
+test('语音按附件确认已听，重复播放不重复上报，失败保留未听点', async () => {
+  const calls = []
+  const bbs = community(async (path, method) => {
+    calls.push([path, method])
+    if (calls.length === 1) throw new Error('offline')
+  })
+  const voice = { id: 31, played: false }
+  await bbs.played(72, voice)
+  assert.equal(voice.played, false)
+  await Promise.all([bbs.played(72, voice), bbs.played(72, voice)])
+  await bbs.played(72, voice)
+  assert.equal(voice.played, true)
+  assert.deepEqual(calls, Array(2).fill(['/messages/72/attachments/31/played', 'PUT']))
+})
+
+test('消息回应按我的选择新增、替换和取消，人数以服务端为准', async () => {
+  const calls = []
+  const bbs = community(async (path, method, data) => {
+    calls.push([path, method, data])
+    return { reactions: data ? [{ emoji: data.emoji, count: 3, mine: true }] : [] }
+  })
+  const msg = { id: 7, reactions: [{ emoji: '👍', count: 2, mine: false }] }
+  await bbs.reactMessage(msg, '👍')
+  assert.deepEqual(msg.reactions, [{ emoji: '👍', count: 3, mine: true }])
+  await bbs.reactMessage(msg, '❤️')
+  await bbs.reactMessage(msg, '❤️')
+  assert.deepEqual(msg.reactions, [])
+  assert.deepEqual(calls, [
+    ['/messages/7/reaction', 'PUT', { emoji: '👍' }],
+    ['/messages/7/reaction', 'PUT', { emoji: '❤️' }],
+    ['/messages/7/reaction', 'DELETE', undefined]
+  ])
 })
 
 test('纯表情允许换行、组合表情和旗帜，输入文字或数字后隐藏快捷发送', () => {

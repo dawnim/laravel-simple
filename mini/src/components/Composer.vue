@@ -1,7 +1,8 @@
 <script setup lang="ts">
+  import { attachmentPath } from '../../../resources/js/api/community'
   import { computed, ref, watch } from 'vue'
   import type { Attachment, Profile } from '../../../resources/js/types'
-  import { api, download, resource, t } from '../forum'
+  import { api, download, site, t } from '../forum'
   import Glyph from './Icon.vue'
   import EditorInput from './EditorInput.vue'
   import Avatar from './Avatar.vue'
@@ -38,7 +39,7 @@
         value.map(async (id) => {
           if (previews.value[id]) return
           previews.value[id] = props.existing?.includes(id)
-            ? resource(props.base + '/attachments/' + id + '?thumb=1')
+            ? site + attachmentPath(props.base!, id) + '?thumb=1'
             : await download('/api/attachments/' + id + '/download?thumb=1')
         })
       )
@@ -123,7 +124,7 @@
         <scroll-view :scroll-y="true" style="max-height: 30vh">
           <view
             v-for="u in candidates"
-            :key="u.id"
+            :key="u.unique_id"
             class="row item"
             @tap="(input?.insert('@' + u.username + ' '), (mention = false))"
           >

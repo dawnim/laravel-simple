@@ -12,6 +12,31 @@ import (
 	"app/models"
 )
 
+func TestForumAvatarURL(t *testing.T) {
+	c, admin := communityAdmin(t)
+	user, uid := forumUser(c, "alice")
+	other, _ := forumUser(c, "bobby")
+	file := user.Upload("/api/attachments", nil, webtest.FakeImage("file", "portrait.png", 32, 32)).
+		AssertOK().JSON[attachmentResult]().Data
+	me := user.PatchJSON("/api/bbs/me", map[string]int64{"avatar_id": file.ID}).AssertOK().JSON[models.User]()
+	url := fmt.Sprintf("/api/bbs/users/%s/attachments/%d", me.UniqueID, me.AvatarID)
+	if me.Avatar != url {
+		t.Fatalf("头像地址 %q，期望 %q", me.Avatar, url)
+	}
+	user.GetJSON("/api/profile").AssertOK().AssertJSONPath("avatar", url)
+	user.PatchJSON("/api/bbs/me", map[string]string{"name": "清溪", "avatar": url}).AssertOK().AssertJSONPath("avatar", url)
+	other.GetJSON("/api/bbs/users?keyword=alice").AssertOK().AssertJSONPath("items.0.avatar", url)
+	c.GetJSON("/api/bbs/users/@alice").AssertOK().AssertJSONPath("avatar", url)
+	admin.GetJSON(community+"/users?keyword=alice").AssertOK().AssertJSONPath("data.items.0.avatar", url)
+	c.Get(url+"?thumb=0").AssertOK().AssertHeader("Content-Type", "image/png").AssertHeader("Cache-Control", "private, no-cache")
+	c.Get(fmt.Sprintf("/api/bbs/users/%d/avatar", uid)).AssertStatus(404)
+	c.Get(fmt.Sprintf("/api/bbs/users/%d/attachments/%d", uid, me.AvatarID)).AssertStatus(404)
+	c.Get(models.AvatarURL(me.UniqueID, file.ID)).AssertStatus(404)
+	c.Get(models.AvatarURL(other.GetJSON("/api/profile").AssertOK().JSON[models.User]().UniqueID, me.AvatarID)).AssertStatus(404)
+	admin.PatchJSON(fmt.Sprintf("%s/users/%d/status", community, uid), map[string]int{"value": 2}).AssertOK()
+	c.Get(url).AssertStatus(404)
+}
+
 func TestForumResourceUsage(t *testing.T) {
 	c, manager := communityAdmin(t)
 	alice, uid := forumUser(c, "alice")
@@ -29,7 +54,7 @@ func TestForumResourceUsage(t *testing.T) {
 	file := bob.PostJSON("/api/attachments/resolve", map[string]any{"path": shared}).AssertOK().JSON[attachmentResult]().Data
 	avatar := bob.PatchJSON("/api/bbs/me", map[string]any{"avatar_id": file.ID}).AssertOK().JSON[models.User]()
 	bob.PatchJSON("/api/bbs/me", map[string]any{"avatar": "https://example.com/broken.png"}).AssertStatus(422)
-	msg := bob.PostJSON(conversations, map[string]any{"user_id": uid, "request_id": "message", "content": "私信正文不可见", "attachment_ids": []int64{file.ID}}).
+	msg := bob.PostJSON(conversations, map[string]any{"user_id": publicUID(c, uid), "request_id": "message", "content": "私信正文不可见", "attachment_ids": []int64{file.ID}}).
 		AssertOK().JSON[actions.ChatMessage]()
 	bob.PostJSON(conversations+"/lobby/messages", map[string]any{"request_id": "lobby", "content": "公共消息", "attachment_ids": []int64{file.ID}}).AssertOK()
 	for table, pair := range map[string][2]int64{

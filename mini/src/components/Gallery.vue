@@ -1,10 +1,11 @@
 <script setup lang="ts">
+  import { attachmentPath } from '../../../resources/js/api/community'
   import Taro from '@tarojs/taro'
   import { computed } from 'vue'
-  import { layout, resource } from '../forum'
+  import { layout, site } from '../forum'
 
   const props = defineProps<{ base: string; ids: number[] }>()
-  const urls = computed(() => props.ids.map((id) => resource(props.base + '/attachments/' + id)))
+  const urls = computed(() => props.ids.map((id) => site + attachmentPath(props.base, id)))
 </script>
 <template>
   <view

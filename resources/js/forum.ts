@@ -1,3 +1,4 @@
+import { attachmentPath } from './api/community'
 import { site } from './platform'
 import { computed, ref, reactive, shallowRef, watch } from 'vue'
 import { locale, t } from './i18n'
@@ -43,10 +44,27 @@ export function notice(message: string) {
 export function openImages(images: string[], index = 0) {
   gallery.value = { images, index }
 }
+export const question = ref({ message: '', action: '' })
+export const confirmation = ref<HTMLDialogElement>()
+export function confirmAction(message: string, action = '删除') {
+  const dialog = confirmation.value!
+  question.value = { message, action }
+  dialog.returnValue = ''
+  dialog.showModal()
+  return new Promise<boolean>((resolve) => {
+    dialog.onclose = () => resolve(dialog.returnValue === 'confirm')
+  })
+}
 export const moderator = computed(() => viewer.value?.moderator === 1 && !muteNotice.value)
 export async function ban(user: Profile) {
-  if (!confirm(t('确认封禁 {name}？该账号将立即退出，无法再次登录。', { name: user.name }))) return
-  await api('/users/' + user.id + '/ban', 'POST')
+  if (
+    !(await confirmAction(
+      t('确认封禁 {name}？该账号将立即退出，无法再次登录。', { name: user.name }),
+      '封禁用户'
+    ))
+  )
+    return
+  await api('/users/' + user.unique_id + '/ban', 'POST')
   notice(t('账号已封禁'))
 }
 export function boardName(name: string) {
@@ -82,8 +100,9 @@ export async function loadProfile() {
   loadingProfile.value = true
   try {
     viewer.value = await bbs.profile()
-    localStorage.setItem('bbs.viewer', String(viewer.value.id))
-    layout.value = (localStorage.getItem('bbs.layout.' + viewer.value.id) || 'auto') as Layout
+    localStorage.setItem('bbs.viewer', viewer.value.unique_id)
+    layout.value = (localStorage.getItem('bbs.layout.' + viewer.value.unique_id) ||
+      'auto') as Layout
   } catch {
     if (token.value) notice(t('暂时无法获取个人资料，请重试'))
   } finally {
@@ -94,7 +113,7 @@ export function imageURLs(resource: 'topics' | 'replies', post: Topic | Reply) {
   return (
     post.image_ids
       ?.filter((id) => !('inline_ids' in post && post.inline_ids?.includes(id)))
-      .map((id) => site + '/api/bbs/' + resource + '/' + post.id + '/attachments/' + id) || []
+      .map((id) => site + attachmentPath('/' + resource + '/' + post.id, id)) || []
   )
 }
 export async function markNotice(id: number) {

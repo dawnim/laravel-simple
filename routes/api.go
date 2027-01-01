@@ -100,7 +100,6 @@ func API(route *routing.Router, _ *config.Config) {
 	signed.Delete("/topics/{id}/favorite", reactions.Favorite)
 
 	public.Get("/users/{id}", forumusers.Show)
-	public.Get("/users/{id}/avatar", media.Show)
 	signed.Get("/users", forumusers.Index)
 	signed.Post("/users/{id}/ban", forumusers.Ban)
 	signed.Patch("/me", forumusers.Update)
@@ -125,6 +124,9 @@ func API(route *routing.Router, _ *config.Config) {
 	signed.Put("/conversations/{id}/block", conversationblocks.Update)
 	signed.Delete("/conversations/{id}/block", conversationblocks.Update)
 	signed.Delete("/messages/{id}", messages.Destroy)
+	signed.Put("/messages/{id}/attachments/{attachment}/played", media.Played)
+	signed.Put("/messages/{id}/reaction", messages.Reaction)
+	signed.Delete("/messages/{id}/reaction", messages.Reaction)
 }
 
 func version(*web.Request) *web.Response {

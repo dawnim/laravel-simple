@@ -123,14 +123,14 @@ func Index(r *web.Request) *web.Response {
 			meta.Description = lang.Get(r, meta.Description)
 		}
 	}
-	f.UserID = 0
+	f.UserID = ""
 	if id := r.PathValue("user"); id != "" {
 		user, err := forumusers.Profile(r, id)
 		if err != nil {
 			return web.Fail(err)
 		}
 		page.Profile = &user
-		f.UserID = user.ID
+		f.UserID = user.UniqueID
 		page.Title = lang.Get(r, ":name发布的主题", "name", user.Name)
 		meta.Description = page.Title
 	}

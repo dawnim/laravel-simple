@@ -2,8 +2,8 @@ package actions
 
 import (
 	"context"
-	"fmt"
 	"slices"
+	"strings"
 
 	admin "github.com/dawnim/laravel-go-server/models"
 	"github.com/dawnim/laravel-go-server/services"
@@ -40,18 +40,32 @@ func SyncFiles(ctx context.Context, uid int64, kind string, old, ids []int64) ([
 	return owner.SyncReferences(ctx, "bbs_"+kind, old, ids, kind != "message")
 }
 
-func ChatAttachments(ctx context.Context, ids []int64) (map[int64]ChatAttachment, error) {
+func ChatAttachments(ctx context.Context, ids []int64, uid int64) (map[int64]ChatAttachment, error) {
 	if len(ids) == 0 {
 		return nil, nil
 	}
-	rows, err := db.Table("admin_attachments as a").Join("admin_files as f", "f.id", "=", "a.file_id").
+	q := db.Table("admin_attachments as a").Join("admin_files as f", "f.id", "=", "a.file_id").
 		WhereEq("a.owner_type", "user").WhereEq("a.scope", "bbs_message").WhereIn("a.id", ids).
-		Select("a.id", "a.name", "f.size", "f.mime").Get[ChatAttachment](ctx)
+		Select("a.id", "a.name", "f.size", "f.mime")
+	if uid != 0 {
+		plays := db.Table("bbs_message_plays").WhereColumn("attachment_id", "=", "a.id").WhereEq("user_id", uid)
+		q = q.SelectExists(plays, "played")
+	}
+	rows, err := q.Get[ChatAttachment](ctx)
 	files := make(map[int64]ChatAttachment, len(rows))
 	for _, row := range rows {
+		row.Mime = ChatMime(row.Mime, row.Name)
 		files[row.ID] = row
 	}
 	return files, err
+}
+
+// Android 的 M4A 录音使用通用 MPEG-4 容器，iOS 则带有 M4A 标记。
+func ChatMime(mime, name string) string {
+	if mime == "audio/x-m4a" || mime == "video/mp4" && strings.HasSuffix(strings.ToLower(name), ".m4a") {
+		return "audio/mp4"
+	}
+	return mime
 }
 
 func SetAvatar(ctx context.Context, user *models.User, fileID int64) error {
@@ -66,11 +80,11 @@ func SetAvatar(ctx context.Context, user *models.User, fileID int64) error {
 	if err != nil {
 		return err
 	}
-	user.AvatarID, user.Avatar = 0, ""
+	user.AvatarID = 0
 	if len(ids) > 0 {
 		user.AvatarID = ids[0]
-		user.Avatar = fmt.Sprintf("/api/bbs/users/%d/avatar?v=%d", user.ID, user.AvatarID)
 	}
+	user.Avatar = models.AvatarURL(user.UniqueID, user.AvatarID)
 	return services.BindAttachments(ctx, "users", user.ID, ids)
 }
 

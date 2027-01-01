@@ -24,7 +24,7 @@ func Index(r *web.Request) *web.Response {
 			return q.WhereEq("unique_id", keyword).OrWhere("username", "like", username+"%").OrWhere("name", "like", "%"+keyword+"%")
 		}).OrderByRaw("case when username = ? then 0 when username like ? then 1 else 2 end", username, username+"%")
 	}
-	users, err := q.OrderBy("id").Limit(8).Get[models.Profile](r)
+	users, err := models.LoadProfiles(r, q.OrderBy("id").Limit(8))
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -44,9 +44,11 @@ func Profile(ctx context.Context, id string) (models.Profile, error) {
 	if name, ok := strings.CutPrefix(id, "@"); ok {
 		q = q.WhereEq("username", strings.ToLower(name))
 	} else {
-		q = q.WhereEq("id", id)
+		q = q.WhereEq("unique_id", id)
 	}
-	return q.Select("login_region").First[models.Profile](ctx)
+	user, err := q.Select("login_region").First[models.Profile](ctx)
+	user.Avatar = models.AvatarURL(user.UniqueID, user.AvatarID)
+	return user, err
 }
 
 type Input struct {
@@ -84,6 +86,7 @@ func Update(r *web.Request) *web.Response {
 				return web.Errorf(422, "昵称应为 1～40 个字符")
 			}
 		}
+		user.Avatar = models.AvatarURL(user.UniqueID, user.AvatarID)
 		if f.AvatarID > 0 || f.Avatar.Present && handlers.Text(f.Avatar) != user.Avatar {
 			if f.AvatarID <= 0 && handlers.Text(f.Avatar) != "" {
 				return web.Errorf(422, "请先导入头像")

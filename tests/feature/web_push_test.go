@@ -82,7 +82,7 @@ func TestWebPushBinding(t *testing.T) {
 	bob.PutJSON(webPushAPI, sub).AssertStatus(204)
 	alice.GetJSON(webPushAPI).AssertOK().AssertJSONPath("endpoint", "")
 	bob.GetJSON(webPushAPI).AssertOK().AssertJSONPath("endpoint", sub.Endpoint).AssertDontSee(sub.Keys.Auth)
-	dm := map[string]any{"user_id": bobID, "content": "private", "request_id": "first"}
+	dm := map[string]any{"user_id": publicUID(c, bobID), "content": "private", "request_id": "first"}
 	msg := alice.PostJSON(conversations, dm).AssertOK().JSON[actions.ChatMessage]()
 	alice.PostJSON(conversations, dm).AssertOK()
 	bob.PutJSON(conversations+"/"+msg.ConversationCode+"/read", map[string]int64{"last_read_id": msg.ID}).AssertOK()

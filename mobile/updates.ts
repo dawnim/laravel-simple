@@ -1,75 +1,73 @@
 import { CapacitorUpdater as updater } from '@capgo/capacitor-updater'
-import { SecureStoragePlugin as storage } from 'capacitor-secure-storage-plugin'
 import { site, type MobileApp } from '../resources/js/platform'
-import { t } from '../resources/js/i18n'
+import { locale, t } from '../resources/js/i18n'
 
 const versions = new Intl.Collator('en', { numeric: true })
 const semver = /^\d+\.\d+\.\d+$/
 
 export async function updates(platform: MobileApp['platform']) {
-  const { native, bundle } = await updater.current()
+  const [{ native, bundle }, rollback] = await Promise.all([
+    updater.current(),
+    updater.getFailedUpdate()
+  ])
   const resourceVersion = bundle.id === 'builtin' ? native : bundle.version
-  const key = 'bbs.update.' + site + '.' + native
-  const saved = await storage.get({ key }).catch(() => null)
-  let update: { version: string; id?: string } | null = saved && JSON.parse(saved.value)
-  // WebView 退出时 localStorage 可能还没落盘。更新标记与登录凭据一样交给原生存储。
-  async function remember(version: string, id?: string) {
-    await storage.set({ key, value: JSON.stringify({ version, id }) })
-    update = { version, id }
-  }
+  const ignore = 'bbs.ignore.' + site + '.' + platform
+  const key = 'bbs.failed.' + site + '.' + native
+  if (rollback?.bundle) localStorage.setItem(key, rollback.bundle.version)
+  const failed = localStorage.getItem(key)
 
-  const rollback = await updater.getFailedUpdate()
-  if (rollback?.bundle) await remember(rollback.bundle.version)
-  // next() 在切到后台时也可能换包。只在新 WebView 启动时切换。
-  if (update?.id && !sessionStorage.getItem('bbs.started')) {
-    await storage.remove({ key })
-    try {
-      await updater.set({ id: update.id })
-    } catch {
-      await remember(update.version)
-    }
-  }
-  sessionStorage.setItem('bbs.started', '1')
-
-  let checking: Promise<string> | undefined
-  async function check() {
-    const res = await fetch(site + '/api/bbs/app-update', { signal: AbortSignal.timeout(10000) })
+  async function check(manual: boolean) {
+    const res = await fetch(site + '/api/bbs/app-update', {
+      signal: AbortSignal.timeout(manual ? 10000 : 2000)
+    })
     if (!res.ok) throw new Error(res.statusText)
     const policy = await res.json()
     const min = policy[platform + '_min']
+    const latest = policy[platform + '_latest']
     const url = policy[platform + '_url']
-    if (url && semver.test(min) && versions.compare(native, min) < 0) {
+    const force = semver.test(min) && versions.compare(native, min) < 0
+    const offer =
+      semver.test(latest) &&
+      versions.compare(native, latest) < 0 &&
+      (manual || localStorage.getItem(ignore) !== latest)
+    const pub = import.meta.env.HOT_PUBLIC_KEY
+    const { version, sha256, notes, signature, size } = policy.bundle ?? {}
+    const hot =
+      policy.enabled &&
+      pub &&
+      policy.bundle?.site === site &&
+      policy.bundle.native === native &&
+      semver.test(version) &&
+      versions.compare(version, resourceVersion) > 0 &&
+      version !== failed
+
+    // 强制升级优先。普通整包提示不阻止兼容的资源更新。
+    if (url && (force || (!hot && offer))) {
       const dialog = document.querySelector<HTMLDialogElement>('#upgrade')!
-      dialog.dataset.force = policy.force ? '1' : ''
+      if (force) dialog.dataset.force = '1'
+      else delete dialog.dataset.force
       dialog.oncancel = (event) => {
-        if (policy.force) event.preventDefault()
+        if (force) event.preventDefault()
       }
-      dialog.querySelector('h3')!.textContent = t('请更新 App')
-      dialog.querySelector('p')!.textContent = t('当前版本过低，请下载安装新版本。')
+      dialog.querySelector('h3')!.textContent = force ? t('请更新 App') : t('发现 App 新版本')
+      dialog.querySelector('p')!.textContent = force
+        ? t('当前版本过低，请下载安装新版本。')
+        : t('可升级至 v:version，获取最新功能。', { version: latest })
       const link = dialog.querySelector('a')!
       link.href = new URL(url, site).href
       link.textContent = t('立即更新')
-      const later = dialog.querySelector('button')!
-      later.textContent = t('稍后再说')
-      later.hidden = policy.force
+      const skip = dialog.querySelector<HTMLButtonElement>('[value=ignore]')!
+      skip.textContent = t('忽略此版本')
+      skip.onclick = () => localStorage.setItem(ignore, latest)
+      dialog.querySelector('[value=later]')!.textContent = t('稍后再说')
+      dialog.querySelector<HTMLElement>('.row')!.hidden = force
       dialog.showModal()
-      return t('请更新 App')
+      return ''
     }
-
-    const pub = import.meta.env.HOT_PUBLIC_KEY
     if (!policy.enabled || !pub) return t('暂未开启热更新')
-    if (update?.id) return t('更新已下载，下次启动时生效')
-    const { version, sha256, notes, signature } = policy.bundle ?? {}
-    if (
-      policy.bundle?.site !== site ||
-      policy.bundle.native !== native ||
-      !semver.test(version) ||
-      versions.compare(version, resourceVersion) <= 0
-    )
-      return t('已是最新版本')
-    if (version === update?.version) return t('此版本启动失败，已回滚')
+    if (!hot) return version === failed ? t('此版本启动失败，已回滚') : t('已是最新版本')
 
-    // 签名绑定站点、兼容版本、资源版本、文件摘要和说明，下载时由原生插件核对 ZIP。
+    // 先校验站点、原生版本、资源版本、文件摘要和说明，再由原生插件核对 ZIP。
     const algorithm = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }
     const bytes = (value: string) => Uint8Array.from(atob(value), (c) => c.charCodeAt(0))
     const publicKey = await crypto.subtle.importKey('spki', bytes(pub), algorithm, false, [
@@ -77,22 +75,94 @@ export async function updates(platform: MobileApp['platform']) {
     ])
     const message = new TextEncoder().encode(JSON.stringify([site, native, version, sha256, notes]))
     if (!(await crypto.subtle.verify(algorithm, publicKey, bytes(signature), message)))
-      throw new Error('热更新签名无效')
-    const next = await updater.download({
-      version,
-      checksum: sha256,
-      url: site + '/updates/' + version + '.zip'
+      throw new Error(t('热更新签名无效'))
+
+    if (manual) {
+      const prompt = document.querySelector<HTMLDialogElement>('#confirm-update')!
+      prompt.querySelector('h3')!.textContent = t('发现资源更新')
+      prompt.querySelector('p')!.textContent = t('更新至 v:version 后将重新加载应用。', { version })
+      prompt.querySelector('[value=apply]')!.textContent = t('立即更新')
+      prompt.querySelector('[value=cancel]')!.textContent = t('取消')
+      prompt.returnValue = ''
+      prompt.showModal()
+      await new Promise((resolve) => prompt.addEventListener('close', resolve, { once: true }))
+      if (prompt.returnValue !== 'apply') return ''
+    }
+
+    const splash = document.querySelector<HTMLDialogElement>('.forum-start')!
+    const stage = splash.querySelector('strong')!
+    const progress = splash.querySelector('progress')!
+    const detail = splash.querySelector('small')!
+    const total = size
+      ? ' · ' +
+        (size / 1e6).toLocaleString(locale.value, {
+          style: 'unit',
+          unit: 'megabyte',
+          maximumFractionDigits: 2
+        })
+      : ''
+    const label = 'v' + version + total
+    const listener = await updater.addListener('updaterEvent', ({ type, data }) => {
+      if (type !== 'download' || data.bundle.version !== version) return
+      progress.value = data.percent
+      detail.textContent = label + ' · ' + data.percent + '%'
+      if (data.percent === 100) stage.textContent = t('正在验证资源…')
     })
-    await remember(version, next.id)
-    return t('更新已下载，下次启动时生效')
+    stage.textContent = t('正在更新资源')
+    progress.value = 0
+    detail.textContent = label
+    splash.dataset.force = '1'
+    splash.oncancel = (event) => event.preventDefault()
+    splash.querySelector('div')!.hidden = false
+    if (manual) splash.showModal()
+    try {
+      // 若下载后被系统中断，复用已通过同一份签名和摘要校验的资源。
+      const { bundles } = await updater.list({ raw: true })
+      if (bundles.some((item) => item.version === version && item.status === 'downloading'))
+        return t('正在更新资源')
+      const cached = bundles.find(
+        (item) => item.version === version && item.status === 'pending' && item.checksum === sha256
+      )
+      const next =
+        cached ??
+        (await updater.download({
+          version,
+          checksum: sha256,
+          url: site + '/updates/' + version + '.zip'
+        }))
+      if (document.hidden)
+        await new Promise((resolve) =>
+          document.addEventListener('visibilitychange', resolve, { once: true })
+        )
+      stage.textContent = t('正在启动新版本…')
+      progress.value = 100
+      detail.textContent = label
+      if (manual)
+        sessionStorage.setItem(
+          'bbs.update.path',
+          location.pathname + location.search + location.hash
+        )
+      await updater.set({ id: next.id })
+      return ''
+    } catch (error) {
+      sessionStorage.removeItem('bbs.update.path')
+      throw error
+    } finally {
+      if (manual) splash.close()
+      else {
+        delete splash.dataset.force
+        splash.querySelector('div')!.hidden = true
+      }
+      await listener.remove()
+    }
   }
+
+  // 首次载入的新资源必须先完成页面挂载，由 main.ts 确认启动成功。
+  if (bundle.id === 'builtin' || bundle.status === 'success') await check(false).catch(console.warn)
   return {
     version: native,
     resourceVersion,
     releaseNotes: import.meta.env.HOT_NOTES,
-    checkUpdate: () =>
-      (checking ??= check().finally(() => {
-        checking = undefined
-      }))
+    checkUpdate: () => check(true)
   }
 }

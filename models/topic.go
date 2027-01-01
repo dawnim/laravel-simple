@@ -8,8 +8,9 @@ import (
 type Topic struct {
 	ID            int64            `json:"id"`
 	BoardID       int64            `json:"board_id"`
-	UserID        int64            `json:"user_id"`
+	UserID        int64            `json:"-"`
 	Region        string           `json:"region"`
+	Place         string           `json:"place,omitempty"`
 	RequestID     string           `json:"-"`
 	Title         *string          `json:"title"`
 	Text          string           `json:"text"`

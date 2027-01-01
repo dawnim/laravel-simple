@@ -29,6 +29,14 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+@media (pointer: coarse) {
+  html,
+  body,
+  #forum {
+    touch-action: pan-x pan-y;
+  }
+}
+
 :root[data-theme='dark'] {
   --danger: #ff889d;
   --ink: #eff4fa;
@@ -273,6 +281,12 @@ main.shell {
   height: 38px;
   color: var(--accent);
   stroke-width: 1.5;
+  box-sizing: content-box;
+  padding: 14px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 77% 18%, #ffbf66 0 4px, transparent 5px),
+    linear-gradient(var(--tint), transparent);
 }
 .filters {
   gap: 8px;
@@ -339,8 +353,8 @@ main.shell {
   .stack {
     gap: 10px;
   }
-  .columns .panel,
-  .reading .panel,
+  .columns .panel:not(dialog),
+  .reading .panel:not(dialog),
   .write,
   .settings,
   .inbox {
@@ -378,4 +392,23 @@ main.shell {
 }
 [aria-checked='true'] .toggle::before {
   transform: translateX(18px);
+}
+
+.toast::before {
+  content: '';
+  display: inline-block;
+  width: 19px;
+  height: 19px;
+  margin-right: 8px;
+  vertical-align: -4px;
+  background: var(--island) center / contain no-repeat;
+}
+:is(.history, #replies, .settings) .empty:not(:has(button))::before {
+  content: '';
+  width: min(235px, 100%);
+  aspect-ratio: 444 / 183;
+  background: var(--bay) center / contain no-repeat;
+  -webkit-mask-image: linear-gradient(90deg, transparent, black 23% 92%, transparent);
+  mask-image: linear-gradient(90deg, transparent, black 23% 92%, transparent);
+  margin-top: -24px;
 }

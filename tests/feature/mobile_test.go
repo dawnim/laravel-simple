@@ -53,7 +53,7 @@ func TestMobileSessions(t *testing.T) {
 	c.AssertDatabaseHas("user_tokens", db.Values{"user_id": aliceID, "push_token": "ios1"})
 	ios.PostJSON("/api/devices", map[string]string{"platform": "ios", "token": "ios2"}).AssertStatus(204)
 	c.AssertDatabaseMissing("user_tokens", db.Values{"push_token": "ios1"})
-	bob.PostJSON(conversations, map[string]any{"user_id": aliceID, "request_id": "hello", "content": "hello"}).AssertOK()
+	bob.PostJSON(conversations, map[string]any{"user_id": publicUID(c, aliceID), "request_id": "hello", "content": "hello"}).AssertOK()
 	push.AssertNothingSent()
 	ios.PostJSON("/api/logout", nil).AssertStatus(204)
 	c.AssertDatabaseMissing("user_tokens", db.Values{"push_token": "ios2"})
@@ -107,7 +107,7 @@ func TestMobilePush(t *testing.T) {
 			return true
 		})
 	}
-	body := map[string]any{"user_id": bobID, "request_id": "first", "content": "private"}
+	body := map[string]any{"user_id": publicUID(c, bobID), "request_id": "first", "content": "private"}
 	msg := alice.PostJSON(conversations, body).AssertOK().JSON[actions.ChatMessage]()
 	alice.PostJSON(conversations, body).AssertOK()
 	check(fmt.Sprintf("/messages/%s#m-%d", msg.ConversationCode, msg.ID))

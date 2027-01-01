@@ -3,6 +3,7 @@
   import { useRouter, useRoute } from 'vue-router'
   import {
     X,
+    ScanLine,
     Languages,
     Check,
     Download,
@@ -22,9 +23,19 @@
   } from 'lucide-vue-next'
   import { bbs } from './api/request'
   import type { SiteFooter } from './types'
-  import { gallery, loadingProfile, loadProfile, mobile, notice, toast, unread } from './forum'
+  import {
+    confirmation,
+    question,
+    gallery,
+    loadingProfile,
+    loadProfile,
+    mobile,
+    notice,
+    toast,
+    unread
+  } from './forum'
   import { login, setSession, token, viewer } from './session'
-  import { languages, locale, t } from './i18n'
+  import { languages, locale, preference, t } from './i18n'
   import { island } from './theme'
   import { listen } from './live'
   import { device } from './platform'
@@ -64,7 +75,7 @@
     if (route.path === '/' && !route.query.board_id && !route.query.keyword)
       return route.query.tab === 'boards' ? 'boards' : 'home'
     if (route.path === '/messages/chat' && !route.query.to) return 'messages'
-    if (Number(route.params.user) === viewer.value?.id) return 'me'
+    if (viewer.value && route.params.user === viewer.value.unique_id) return 'me'
   })
   const pageKey = computed(() => {
     if (inMessages.value) return 'messages'
@@ -72,11 +83,18 @@
   })
   const lastTab = ref({ home: '/', me: '', messages: '/messages/chat' })
   watch(
-    () => viewer.value?.id,
+    () => viewer.value?.unique_id,
     () => {
       lastTab.value = { home: '/', me: '', messages: '/messages/chat' }
     }
   )
+  const scanResult = ref('')
+  const scanned = ref<HTMLDialogElement>()
+  const clipboard = navigator.clipboard
+  async function scan() {
+    scanResult.value = await device.app!.scan()
+    if (scanResult.value) scanned.value?.showModal()
+  }
   const query = ref('')
   const signup = ref(false)
   const busy = ref(false)
@@ -104,10 +122,11 @@
     (path) => {
       if (route.path === '/' && !route.query.keyword && !route.query.board_id && !route.query.tab)
         lastTab.value.home = path
-      if (Number(route.params.user) === viewer.value?.id) lastTab.value.me = path
+      if (viewer.value && route.params.user === viewer.value.unique_id) lastTab.value.me = path
       if (inMessages.value && !mobile.value && !route.query.to) lastTab.value.messages = route.path
       query.value = String(route.query.keyword || '')
       gallery.value = undefined
+      confirmation.value?.close()
       closeMenus()
       if (!token.value && restricted.value) login.value = true
     },
@@ -235,20 +254,30 @@
       >
         <Smartphone />
       </RouterLink>
+      <button v-if="device.app" class="round" :aria-label="t('扫一扫')" @click="scan">
+        <ScanLine />
+      </button>
       <details class="language">
         <summary class="round" :title="t('语言')" :aria-label="t('语言')">
           <Languages />
         </summary>
         <div class="panel pop" @click="closeMenus()">
           <button
+            v-if="device.app"
+            :aria-pressed="preference === 'auto'"
+            @click="preference = 'auto'"
+          >
+            {{ t('自动') }}<Check v-if="preference === 'auto'" class="push" />
+          </button>
+          <button
             v-for="lang in languages"
             :key="lang.code"
             :lang="lang.code"
-            :aria-pressed="locale === lang.code"
-            @click="locale = lang.code"
+            :aria-pressed="preference === lang.code"
+            @click="preference = lang.code"
           >
             {{ lang.name }}
-            <Check v-if="locale === lang.code" class="push" />
+            <Check v-if="preference === lang.code" class="push" />
           </button>
         </div>
       </details>
@@ -268,7 +297,7 @@
           <strong>{{ viewer.name }}</strong>
           <small>@{{ viewer.username }}</small>
           <PalettePicker />
-          <RouterLink :to="lastTab.me || '/u/' + viewer.id">
+          <RouterLink :to="lastTab.me || '/u/' + viewer.unique_id">
             <UserRound />
             {{ t('我的主页') }}
           </RouterLink>
@@ -288,10 +317,10 @@
     </div>
   </header>
   <PageBar v-else-if="inDownload">App</PageBar>
-  <PageBar v-else-if="route.path === '/settings'" :fallback="viewer && '/u/' + viewer.id">
+  <PageBar v-else-if="route.path === '/settings'" :fallback="viewer && '/u/' + viewer.unique_id">
     {{ t('个人设置') }}
   </PageBar>
-  <main :class="{ shell: !inDownload }" :key="viewer?.id">
+  <main :class="{ shell: !inDownload }" :key="viewer?.unique_id">
     <section v-if="restricted && token && !viewer" class="panel empty">
       <span v-if="loadingProfile">{{ t('正在加载…') }}</span>
       <template v-else>
@@ -355,11 +384,27 @@
     </button>
     <button
       :aria-pressed="tab === 'me'"
-      @click="viewer ? router.push(lastTab.me || '/u/' + viewer.id) : (login = true)"
+      @click="viewer ? router.push(lastTab.me || '/u/' + viewer.unique_id) : (login = true)"
     >
       <UserRound />{{ t('我的') }}
     </button>
   </nav>
+  <dialog
+    ref="confirmation"
+    class="panel auth confirmation"
+    aria-labelledby="confirm-action"
+    aria-describedby="confirm-body"
+    @click.self="confirmation?.close()"
+  >
+    <form method="dialog" class="stack">
+      <h3 id="confirm-action">{{ t(question.action) }}</h3>
+      <p id="confirm-body">{{ question.message }}</p>
+      <div class="row">
+        <button class="subtle" autofocus>{{ t('取消') }}</button>
+        <button class="primary" value="confirm">{{ t(question.action) }}</button>
+      </div>
+    </form>
+  </dialog>
   <dialog class="auth panel" ref="modal" @close="login = false" @click.self="login = false">
     <form class="stack" @submit.prevent="submit">
       <header class="row">
@@ -429,13 +474,21 @@
       </button>
     </form>
   </dialog>
+  <dialog v-if="device.app" ref="scanned" class="auth panel">
+    <form method="dialog" class="stack">
+      <header class="row">
+        <h3>{{ t('扫码结果') }}</h3>
+        <button class="round push" :aria-label="t('关闭')"><X /></button>
+      </header>
+      <p style="overflow-wrap: anywhere; white-space: pre-wrap; user-select: text">{{
+        scanResult
+      }}</p>
+      <button class="primary" @click="clipboard.writeText(scanResult)">{{ t('复制') }}</button>
+    </form>
+  </dialog>
   <ImagePreview v-if="gallery" v-bind="gallery" @close="gallery = undefined">
     <template v-if="device.app" #default="{ src }">
-      <button
-        class="round save-image"
-        :aria-label="t('保存图片')"
-        @click="device.app.save(src, '')"
-      >
+      <button class="round save-image" :aria-label="t('保存图片')" @click="device.app.save(src)">
         <Download />
       </button>
     </template>

@@ -1,0 +1,78 @@
+.message-body .voice-note,
+.bubble .voice-note {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  width: min(196px, calc(88px + 2px * var(--seconds)));
+  max-width: 100%;
+  box-sizing: border-box;
+  min-height: 42px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.mine .voice-note {
+  flex-direction: row-reverse;
+}
+.voice-note.unplayed::after {
+  content: '';
+  position: absolute;
+  right: -4px;
+  top: -2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent, var(--brand));
+  box-shadow: 0 0 0 2px var(--bg);
+}
+.voice-signal {
+  position: relative;
+  width: 18px;
+  height: 20px;
+  background: radial-gradient(circle at 3px center, currentColor 2px, transparent 2.5px);
+}
+.mine .voice-signal {
+  transform: scaleX(-1);
+}
+.voice-signal::before,
+.voice-signal::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 12px;
+  height: 12px;
+  border: 2px solid transparent;
+  border-right-color: currentColor;
+  border-radius: 50%;
+  box-sizing: content-box;
+}
+.voice-signal::after {
+  width: 22px;
+  height: 22px;
+}
+.playing .voice-signal::before,
+.playing .voice-signal::after {
+  animation: voice-pulse 1s infinite;
+}
+.playing .voice-signal::after {
+  animation-delay: 0.16s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .playing .voice-signal::before,
+  .playing .voice-signal::after {
+    animation: none;
+  }
+}
+@keyframes voice-pulse {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  45%,
+  75% {
+    opacity: 1;
+  }
+}

@@ -18,7 +18,7 @@ func Users(ctx context.Context, ids []int64) (map[int64]models.Profile, error) {
 	if len(ids) == 0 {
 		return nil, nil
 	}
-	users, err := models.Profiles().WhereIn("id", ids).Get[models.Profile](ctx)
+	users, err := models.LoadProfiles(ctx, models.Profiles().WhereIn("id", ids))
 	out := make(map[int64]models.Profile, len(users))
 	for _, u := range users {
 		out[u.ID] = u

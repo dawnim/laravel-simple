@@ -627,6 +627,13 @@ aside.stack {
   width: 13px;
   height: 13px;
 }
+.story .region {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.region.place {
+  color: var(--accent);
+}
 .story .byline {
   flex-wrap: wrap;
   row-gap: 4px;

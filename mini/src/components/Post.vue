@@ -32,13 +32,14 @@
     <view class="row byline">
       <view
         class="row grow"
-        @tap="Taro.navigateTo({ url: '/pages/profile?user=' + topic.author.id })"
+        @tap="Taro.navigateTo({ url: '/pages/profile?user=' + topic.author.unique_id })"
       >
         <Avatar :user="topic.author" />
         <view class="grow">
           <view class="name ellipsis">{{ topic.author.name }}</view>
           <view class="muted small ellipsis">
-            {{ time(topic.created_at) }}{{ topic.region ? ' · ' + topic.region : '' }}
+            {{ time(topic.created_at)
+            }}{{ topic.place || topic.region ? ' · ' + (topic.place || topic.region) : '' }}
           </view>
         </view>
       </view>

@@ -4,6 +4,7 @@
   import { fileSize } from '@dawnim/laravel-admin/media'
   import { createPickerPanel } from '@dawnim/laravel-admin/editor'
   import type { FileChip, useAttachments } from '../composables/attachments'
+  import { confirmAction } from '../forum'
   import { editorLocale, t } from '../i18n'
 
   const props = defineProps<{ attachments: ReturnType<typeof useAttachments>; chat?: boolean }>()
@@ -65,7 +66,7 @@
     else emit('upload', files.value)
   }
   async function remove(id: number) {
-    if (!confirm(t(files.value ? '删除这个附件？' : '删除这张图片？'))) return
+    if (!(await confirmAction(t(files.value ? '删除这个附件？' : '删除这张图片？')))) return
     await props.attachments.remove(id)
     gallery.value = gallery.value.filter((file) => file.id !== id)
     emit('removed', id)

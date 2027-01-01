@@ -25,13 +25,13 @@ func ActiveTokens(ctx context.Context) *db.Query {
 		WhereEq("users.status", 1).WhereGt("user_tokens.expires_at", date.Now(ctx).Unix())
 }
 
-func (u User) MemberID() string { return fmt.Sprintf("user-%d-%d", u.ID, u.SessionID) }
+func (u User) MemberID() string { return fmt.Sprintf("user-%d", u.SessionID) }
 
 func ValidSession(ctx context.Context, channel, member string) bool {
 	var user User
-	if _, err := fmt.Sscanf(member, "user-%d-%d", &user.ID, &user.SessionID); err != nil || user.MemberID() != member || channel != "user."+user.AuthIdentifier() {
+	if _, err := fmt.Sscanf(member, "user-%d", &user.SessionID); err != nil || user.MemberID() != member {
 		return false
 	}
-	ok, err := ActiveTokens(ctx).WhereEq("user_tokens.user_id", user.ID).WhereEq("user_tokens.id", user.SessionID).Exists(ctx)
-	return err == nil && ok
+	number, err := ActiveTokens(ctx).WhereEq("user_tokens.id", user.SessionID).Value[string](ctx, "users.unique_id")
+	return err == nil && channel == "user."+number
 }

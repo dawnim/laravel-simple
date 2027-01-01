@@ -10,6 +10,7 @@ import (
 	"github.com/dawnim/laravel-go-server/services"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
+	"go.laravel.com/str"
 	"go.laravel.com/validation"
 	"go.laravel.com/web"
 
@@ -19,6 +20,7 @@ import (
 type TopicInput struct {
 	Title    validation.Sometimes[*string] `json:"title"`
 	Text     validation.Sometimes[*string] `json:"text"`
+	Place    validation.Sometimes[*string] `json:"place"`
 	Content  validation.Sometimes[*string] `json:"content"`
 	ImageIDs []int64                       `json:"image_ids"`
 }
@@ -59,7 +61,14 @@ func (f TopicInput) Save(ctx context.Context, editor services.Owner, topic *mode
 			return web.Errorf(422, "请输入长帖正文")
 		}
 		topic.Text, f.ImageIDs = post.Summary, post.ImageIDs
+		topic.Place = ""
 	} else {
+		if f.Place.Present {
+			topic.Place = str.Squish(handlers.Text(f.Place))
+			if utf8.RuneCountInString(topic.Place) > 80 {
+				return web.Errorf(422, "地点名称最多 80 个字符")
+			}
+		}
 		if f.Text.Present {
 			topic.Text = strings.ReplaceAll(handlers.Text(f.Text), "\r\n", "\n")
 		}

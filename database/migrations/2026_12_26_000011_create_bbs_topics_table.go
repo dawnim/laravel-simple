@@ -14,6 +14,7 @@ func createBbsTopicsTable(ctx context.Context) error {
 		table.BigInteger("board_id").Comment("版块")
 		table.BigInteger("user_id").Comment("作者")
 		table.String("region").Length(80).Default("").Comment("发布属地")
+		table.String("place").Length(80).Default("").Comment("动态标记地点")
 		table.String("request_id").Length(64).Comment("请求号")
 		table.String("title").Length(200).Nullable().Comment("长帖标题")
 		table.String("text").Length(512).Default("").Comment("动态或摘要")

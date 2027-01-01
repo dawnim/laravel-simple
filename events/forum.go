@@ -1,16 +1,12 @@
 package events
 
-import (
-	"fmt"
-
-	"go.laravel.com/broadcast"
-)
+import "go.laravel.com/broadcast"
 
 // Only opaque change hints leave the HTTP authorization boundary.
 type ForumChanged struct {
-	Name  string  `json:"-"`
-	ID    int64   `json:"id"`
-	Users []int64 `json:"-"`
+	Name  string   `json:"-"`
+	ID    int64    `json:"id"`
+	Users []string `json:"-"`
 }
 
 func (e ForumChanged) BroadcastAs() string { return e.Name }
@@ -23,7 +19,7 @@ func (e ForumChanged) BroadcastOn() []broadcast.Channel {
 	}
 	channels := make([]broadcast.Channel, 0, len(e.Users))
 	for _, id := range e.Users {
-		channels = append(channels, broadcast.Presence(fmt.Sprintf("user.%d", id)))
+		channels = append(channels, broadcast.Presence("user."+id))
 	}
 	return channels
 }

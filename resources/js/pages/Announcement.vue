@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { attachmentPath } from '../api/community'
   import { site } from '../platform'
   import { ref, watchEffect, onMounted, onBeforeUnmount } from 'vue'
   import { useRoute } from 'vue-router'
@@ -52,9 +53,7 @@
         <Body
           markdown
           :text="announcement.content"
-          :attachmentURL="
-            (id) => site + '/api/bbs/announcements/' + announcement!.id + '/attachments/' + id
-          "
+          :attachmentURL="(id) => site + attachmentPath('/announcements/' + announcement!.id, id)"
         />
       </div>
     </article>

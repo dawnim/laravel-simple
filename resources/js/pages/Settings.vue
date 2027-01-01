@@ -8,7 +8,7 @@
   import { mobile, notice, layout, openImages, time } from '../forum'
   import { billReasons } from '../types'
   import { device, mediaURL, site } from '../platform'
-  import { t } from '../i18n'
+  import { languages, preference, t } from '../i18n'
   import { usePage } from '../composables/pages'
   import { useList } from '../composables/list'
   import { useAttachments, type FileChip } from '../composables/attachments'
@@ -44,6 +44,10 @@
   const library = ref<InstanceType<typeof AttachmentLibrary>>()
   const attachments = useAttachments()
   const picker = ref<HTMLInputElement>()
+  const privacyLock = ref(device.app?.privacyLock)
+  async function toggleLock() {
+    if (await device.app!.setPrivacyLock(!privacyLock.value)) privacyLock.value = !privacyLock.value
+  }
   const busy = ref(false)
   watch(
     () => profile.value.avatar,
@@ -92,7 +96,7 @@
       viewer.value = u
       layout.value = chosenLayout.value
       resetAvatar()
-      localStorage.setItem('bbs.layout.' + u.id, layout.value)
+      localStorage.setItem('bbs.layout.' + u.unique_id, layout.value)
       notice(t('资料已更新'))
     } finally {
       busy.value = false
@@ -150,7 +154,7 @@
           @click="
             openImages([
               mediaURL(
-                profile.avatar.startsWith('/') ? profile.avatar + '&thumb=0' : profile.avatar
+                profile.avatar.startsWith('/') ? profile.avatar + '?thumb=0' : profile.avatar
               )
             ])
           "
@@ -202,6 +206,29 @@
       </button>
     </div>
     <WebPush v-if="!device.app" />
+    <template v-else>
+      <div class="filters row">
+        <span>{{ t('语言') }}</span>
+        <button
+          :aria-pressed="preference === 'auto'"
+          :class="{ active: preference === 'auto' }"
+          @click="preference = 'auto'"
+          >{{ t('自动') }}</button
+        >
+        <button
+          v-for="lang in languages"
+          :key="lang.code"
+          :aria-pressed="preference === lang.code"
+          :class="{ active: preference === lang.code }"
+          @click="preference = lang.code"
+          >{{ lang.name }}</button
+        >
+      </div>
+      <button role="switch" class="row" :aria-checked="privacyLock" @click="toggleLock">
+        {{ t('应用锁') }}<i class="push toggle" />
+      </button>
+      <small>{{ t('打开应用或从后台返回时，验证指纹、面容或锁屏密码。') }}</small>
+    </template>
     <section id="points" class="points">
       <h3 class="row">
         {{ t('积分明细') }}

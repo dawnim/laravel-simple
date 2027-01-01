@@ -21,13 +21,14 @@ import (
 )
 
 type appUpdate struct {
-	Enabled    bool           `json:"enabled"`
-	AndroidMin string         `json:"android_min"`
-	IOSMin     string         `json:"ios_min"`
-	Force      bool           `json:"force"`
-	AndroidURL string         `json:"android_url"`
-	IOSURL     string         `json:"ios_url"`
-	Bundle     jsontext.Value `json:"bundle,omitempty"`
+	Enabled       bool           `json:"enabled"`
+	AndroidLatest string         `json:"android_latest"`
+	AndroidMin    string         `json:"android_min"`
+	IOSLatest     string         `json:"ios_latest"`
+	IOSMin        string         `json:"ios_min"`
+	AndroidURL    string         `json:"android_url"`
+	IOSURL        string         `json:"ios_url"`
+	Bundle        jsontext.Value `json:"bundle,omitempty"`
 }
 
 func AppUpdate(r *web.Request) *web.Response {

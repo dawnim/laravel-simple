@@ -27,7 +27,7 @@ flowchart TD
 | 运行环境 | 入口与页面 |
 | --- | --- |
 | 网站、PWA | [main.ts](https://github.com/dawnim/laravel-simple/blob/main/resources/js/main.ts) 注册下载页和生产版 Service Worker。[router.ts](https://github.com/dawnim/laravel-simple/blob/main/resources/js/router.ts) 把网址映射到 Vue 页面 |
-| iOS、Android | [mobile/main.ts](https://github.com/dawnim/laravel-simple/blob/main/mobile/main.ts) 注册相机、相册、分享和凭据存储，再启动同一个路由器。默认加载内置页面，可切换到已验签的[热更新资源](./mobile.md#live-updates) |
+| iOS、Android | [mobile/main.ts](https://github.com/dawnim/laravel-simple/blob/main/mobile/main.ts) 在启动时检查[资源和安装包版本](./mobile.md#live-updates)，通过 `device.app` 向共享 Vue 页面提供扫码、定位、录音、文件保存等[原生能力](./mobile.md#native)，沿用网站路由 |
 | 微信小程序 | [app.config.ts](https://github.com/dawnim/laravel-simple/blob/main/mini/src/app.config.ts) 注册页面。[app.ts](https://github.com/dawnim/laravel-simple/blob/main/mini/src/app.ts) 在启动时恢复用户资料并初始化实时订阅 |
 | 管理后台 | [admin/src/main.ts](https://github.com/dawnim/laravel-simple/blob/main/admin/src/main.ts) 加载后台扩展和业务页面。后台账号通过 `/admin/` 管理社区内容 |
 

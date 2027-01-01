@@ -184,8 +184,8 @@ export async function ban(user: Profile) {
     content: t('确认封禁 {name}？该账号将立即退出，无法再次登录。', { name: user.name })
   })
   if (!confirm) return false
-  await api('/users/' + user.id + '/ban', 'POST')
-  recent.delete('user:' + user.id)
+  await api('/users/' + user.unique_id + '/ban', 'POST')
+  recent.delete('user:' + user.unique_id)
   notice('账号已封禁')
   return true
 }
@@ -212,7 +212,7 @@ export async function loadProfile() {
     if (session !== token.value) return
     viewer.value = user
     profileState.value = undefined
-    layout.value = Taro.getStorageSync('bbs.layout.' + user.id) || 'square'
+    layout.value = Taro.getStorageSync('bbs.layout.' + user.unique_id) || 'square'
   } catch {
     if (session === token.value) profileState.value = 'failed'
   }

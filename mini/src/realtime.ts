@@ -3,9 +3,10 @@ import { ref, shallowRef, watch } from 'vue'
 import { api, forgetTopic, loadProfile, refreshUnread, token, unread, viewer } from './forum'
 
 export const revision = ref(0)
+export const readRevision = ref(0)
 export const topicsChanged = shallowRef(new Set<number>())
 export const inLobby = ref(false)
-export const lobbyChange = shallowRef<{ id: number }>()
+export const messageChange = shallowRef<{ id: number }>()
 const key = process.env.TARO_APP_REVERB_APP_KEY
 const url = process.env.TARO_APP_REVERB_URL + '/app/' + key + '?protocol=7&client=weapp&version=1'
 
@@ -32,7 +33,7 @@ export function listen() {
     { immediate: true }
   )
   watch(
-    () => foreground.value && viewer.value?.id,
+    () => foreground.value && viewer.value?.unique_id,
     (id, _, cleanup) => {
       if (!id) return
       let active = true
@@ -42,12 +43,14 @@ export function listen() {
       let leaveLobby: (() => void) | undefined
       let topics = new Set<number>()
       let inbox = false
+      let receipts = false
 
       function sync(topic?: number) {
         if (!active) return
         // 审核事件带主题 ID，个人互动和断线重连用 0 刷新正在查看的主题。
         if (topic !== undefined) topics.add(topic)
         if (!topic) inbox = true
+        if (topic === 0) receipts = true
         if (pending) return
         pending = setTimeout(() => {
           pending = undefined
@@ -59,6 +62,10 @@ export function listen() {
             inbox = false
             revision.value++
             refreshUnread().catch(() => {})
+          }
+          if (receipts) {
+            receipts = false
+            readRevision.value++
           }
         }, 200)
       }
@@ -103,8 +110,9 @@ export function listen() {
             )
             sync()
           }
-          if (msg.event === 'bbs.lobby.changed') {
-            lobbyChange.value = typeof msg.data === 'string' ? JSON.parse(msg.data) : msg.data
+          if (msg.event === 'bbs.read.changed') receipts = true
+          if (msg.event === 'bbs.lobby.changed' || msg.event === 'bbs.message.changed') {
+            messageChange.value = typeof msg.data === 'string' ? JSON.parse(msg.data) : msg.data
             sync()
           } else if (msg.event === 'bbs.topic.changed') {
             const data = typeof msg.data === 'string' ? JSON.parse(msg.data) : msg.data

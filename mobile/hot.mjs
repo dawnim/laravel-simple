@@ -27,7 +27,7 @@ if (
   !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version) ||
   version.localeCompare(native, 'en', { numeric: true }) <= 0
 )
-  throw new Error('请指定高于 App ' + native + ' 的 HOT_VERSION，例如 1.0.8')
+  throw new Error('请指定高于 App ' + native + ' 的 HOT_VERSION')
 
 const key = readFileSync(secret)
 if (!createPublicKey(key).equals(createPublicKey(readFileSync(pub))))

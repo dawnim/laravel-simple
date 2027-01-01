@@ -1,7 +1,8 @@
 <script setup lang="ts">
+  import { attachmentPath } from '../../../resources/js/api/community'
   import { computed } from 'vue'
   import { Marked } from 'marked'
-  import { resource } from '../forum'
+  import { site } from '../forum'
   const props = defineProps<{ content: string; base: string }>()
   const html = computed(() => {
     const md = new Marked({
@@ -12,7 +13,8 @@
           const id = /^attachment:(\d+)$/.exec(href)?.[1]
           return id
             ? '<img style="display:block;max-width:100%;height:auto;border-radius:10px" src="' +
-                resource(props.base + '/attachments/' + id) +
+                site +
+                attachmentPath(props.base, id) +
                 '"/>'
             : ''
         },

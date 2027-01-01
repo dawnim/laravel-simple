@@ -31,7 +31,7 @@ export async function api<T>(path: string, method = 'GET', data?: unknown): Prom
   }
   const file =
     path.split('?', 1)[0].endsWith('/download') ||
-    (path.startsWith('/messages/') && path.includes('/attachments/'))
+    (url.startsWith('/api/bbs/messages/') && url.includes('/attachments/'))
   const result =
     response.status === 204 ? undefined : file ? await response.blob() : await response.json()
   if (session !== token.value) throw new Error(t('请重新登录'))

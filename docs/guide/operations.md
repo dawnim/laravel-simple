@@ -193,11 +193,16 @@ sudo PREBUILT_HOT_DIR=/var/tmp/tealisle-hot ./deploy.sh --hot-only
 sudo PREBUILT_HOT_DIR=/var/tmp/tealisle-hot ./deploy.sh
 ```
 
-**在服务器自动构建**时，另需配置 `mobile/keys/private.pem` 和 [`mobile/.env.local`](./mobile.md#production)。执行 `sudo ./deploy.sh`，脚本检测到移动端或共享前端变更时，采用目标提交的正式标签（如 `v1.0.8`）。无标签时暂缓热更新，也可执行 `sudo HOT_VERSION=1.0.8 ./deploy.sh` 显式指定版本。原生工程、Capacitor 配置或移动端依赖变化时，请同步提高 Android 和 iOS 的原生版本号并发布完整安装包。
+**在服务器自动构建**时，另需配置 `mobile/keys/private.pem` 和 [`mobile/.env.local`](./mobile.md#production)。执行 `sudo ./deploy.sh`，脚本检测到移动端或共享前端变更时，采用目标提交的正式标签（如 `v1.1.1`）。无标签时暂缓热更新，也可执行 `sudo HOT_VERSION=1.1.1 ./deploy.sh` 显式指定版本。
+
+原生工程、Capacitor 配置或移动端依赖变化时，脚本会跳过自动热更新，并拒绝在本次部署中同时发布 `PREBUILT_HOT_DIR`。请同步提高 Android 和 iOS 的原生版本号并发布完整安装包。
 
 脚本校验原生版本、签名和 ZIP 的 SHA-256，将 ZIP 放入 `public/updates/`，最后原子替换 `manifest.json`，保留最近三个版本。同一版本只允许重发相同的包，不能降级。CLI 的 `bbs` 模板不含 `deploy.sh`，可在自己的发布流程中按相同顺序部署这两个文件。
 
-开启热更新后，请检查 `GET /api/bbs/app-update` 中的 `bundle.native` 和 `bundle.version`，并确认 `/updates/1.0.8.zip` 可以下载。多节点部署时，每个节点应提供同一份清单和资源包。
+用 `curl -fsS https://forum.example.com/api/bbs/app-update` 检查发布结果。多节点部署时，每个节点应提供同一份清单和资源包。此接口返回 `Cache-Control: no-store`，请避免 CDN 缓存更新策略。
+
+- **热更新**　按上例确认 `enabled` 已开启、`bundle.native` 为 `1.1.0`、`bundle.version` 为 `1.1.1`，且 `/updates/1.1.1.zip` 可以下载。服务器保留的历史包与[设备上的资源清理](./mobile.md#live-updates)相互独立。
+- **整包升级**　检查 `android_url`、`android_latest`、`android_min` 和对应的 `ios_` 字段。先试装下载链接中的新包，再按平台[设置最低版本](./mobile.md#app-policy)。
 
 ## Docker 部署 {#docker}
 

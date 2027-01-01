@@ -4,7 +4,6 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/dawnim/laravel-go-server/handlers"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
@@ -19,28 +18,26 @@ func Ban(r *web.Request) *web.Response {
 	if me.Moderator != 1 || actions.CanPost(r) != nil {
 		return web.Abort(403)
 	}
-	id, err := handlers.ID(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-	err = db.Transaction(r, func(ctx context.Context) error {
-		q := db.Table("users").WhereEq("id", id)
-		moderator, err := q.LockForUpdate().Value[int64](ctx, "moderator")
+	var target models.User
+	err := db.Transaction(r, func(ctx context.Context) error {
+		q := db.Table("users").WhereEq("unique_id", r.PathValue("id"))
+		var err error
+		target, err = q.LockForUpdate().Select("id", "moderator").First[models.User](ctx)
 		if err != nil {
 			return err
 		}
-		if moderator == 1 || id == me.ID {
+		if target.Moderator == 1 {
 			return web.Errorf(403, "无法封禁社区管理员")
 		}
 		if _, err = q.Update(ctx, db.Values{"status": 2, "updated_at": date.Now(ctx).Unix()}); err != nil {
 			return err
 		}
-		return actions.RevokeSessions(ctx, id)
+		return actions.RevokeSessions(ctx, target.ID)
 	})
 	if err != nil {
 		return web.Fail(err)
 	}
-	slog.InfoContext(r, "社区封禁", "moderator", me.ID, "user", id)
+	slog.InfoContext(r, "社区封禁", "moderator", me.ID, "user", target.ID)
 	return web.NoContent()
 }
 

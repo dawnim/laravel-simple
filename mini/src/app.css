@@ -298,18 +298,19 @@ input {
 }
 .sheet {
   width: 100%;
-  padding: 14px 16px calc(16px + var(--bottom));
+  padding: 4px 16px calc(16px + var(--bottom));
   border-radius: 22px 22px 0 0;
-  background: var(--surface);
+  background: radial-gradient(circle 3.5px at calc(50% + 7px) 9px, #ffc66b 84%, transparent)
+    var(--surface);
 }
 .sheet::before {
   content: '';
   display: block;
-  height: 4px;
-  width: 36px;
-  background: var(--line);
-  border-radius: 4px;
-  margin: 0 auto 14px;
+  height: 24px;
+  margin-bottom: 4px;
+  background: var(--brand);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 24'%3E%3Cpath d='M106 18l9-14q1.8-2.8 3.6 0l5.4 9q2-2 4 0l6 6q-7-4-12-1t-16 0'/%3E%3Cg fill='none' stroke='black' stroke-linecap='round'%3E%3Cpath d='M110 21q6 2.6 12 1t8-1' stroke-width='2' opacity='.6'/%3E%3Cpath d='M4 15Q24 9 49 15T100 16M140 16Q165 10 191 15T236 15' opacity='.24'/%3E%3Cpath d='M45 19Q68 14 99 20M141 20Q169 15 195 19' opacity='.13'/%3E%3C/g%3E%3C/svg%3E")
+    center / 240px 24px no-repeat;
 }
 .screen.pad {
   padding-top: 6px;

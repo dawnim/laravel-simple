@@ -43,7 +43,7 @@ func TestForumLoginByUsernameOrEmail(t *testing.T) {
 		session := c.PostJSON("/api/login", body).AssertOK().JSON[struct {
 			Token string `json:"token"`
 		}]()
-		c.WithToken(session.Token).GetJSON("/api/profile").AssertOK().AssertJSONPath("id", id)
+		c.WithToken(session.Token).GetJSON("/api/profile").AssertOK().AssertJSONPath("unique_id", publicUID(c, id)).AssertJSONMissingPath("id")
 		body["password"] = "incorrect"
 		c.PostJSON("/api/login", body).AssertStatus(401)
 	}
@@ -61,7 +61,7 @@ func TestForumIdentityReadsPrimary(t *testing.T) {
 	alice, uid := forumUser(c, "alice")
 	alice.GetJSON(webPushAPI).AssertOK().AssertJSONPath("endpoint", "")
 	c.PostJSON("/api/register", map[string]string{"username": "alice", "name": "alice", "email": "other@example.com", "password": "pass1234"}).AssertStatus(409)
-	mobileLogin(c, "alice", "pwa").GetJSON("/api/profile").AssertOK().AssertJSONPath("id", uid)
+	mobileLogin(c, "alice", "pwa").GetJSON("/api/profile").AssertOK().AssertJSONPath("unique_id", publicUID(c, uid)).AssertJSONMissingPath("id")
 	alice.PostJSON("/api/logout", nil).AssertStatus(204)
 	alice.GetJSON("/api/profile").AssertStatus(401)
 }
@@ -94,9 +94,12 @@ func TestInactiveForumSession(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	channel, member := fmt.Sprintf("user.%d", uid), (models.User{ID: uid, SessionID: sid}).MemberID()
+	channel, member := "user."+publicUID(c, uid), (models.User{SessionID: sid}).MemberID()
 	if !models.ValidSession(ctx, channel, member) {
 		t.Fatal("有效会话应可加入本人频道")
+	}
+	if models.ValidSession(ctx, fmt.Sprintf("user.%d", uid), member) || models.ValidSession(ctx, channel, fmt.Sprintf("user-%d-%d", uid, sid)) {
+		t.Fatal("不能用内部用户主键订阅频道")
 	}
 	q := db.Table("users").WhereEq("id", uid)
 	if _, err = q.Update(ctx, db.Values{"status": 2}); err != nil {

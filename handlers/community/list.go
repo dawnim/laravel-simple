@@ -16,23 +16,34 @@ import (
 	"app/models"
 )
 
+// 内部主键只供后台管理操作使用。
+type author struct {
+	models.Profile
+	ID int64 `json:"id"`
+}
+
+type userRow struct {
+	models.User
+	ID int64 `json:"id"`
+}
+
 type TopicRow struct {
 	models.Topic
-	Author    models.Profile `json:"author"`
-	BoardName string         `json:"board_name"`
-	Visible   bool           `json:"visible"`
-	Content   string         `json:"content,omitempty"`
+	Author    author `json:"author"`
+	BoardName string `json:"board_name"`
+	Visible   bool   `json:"visible"`
+	Content   string `json:"content,omitempty"`
 }
 
 type ReplyRow struct {
 	models.Reply
-	Author  models.Profile `json:"author"`
-	Visible bool           `json:"visible"`
+	Author  author `json:"author"`
+	Visible bool   `json:"visible"`
 }
 
 type MessageRow struct {
 	models.Message
-	Author      models.Profile           `json:"author"`
+	Author      author                   `json:"author"`
 	Attachments []actions.ChatAttachment `json:"attachments"`
 }
 
@@ -76,7 +87,7 @@ func Index(resource string) web.Handler {
 			items := make([]TopicRow, len(page.Items))
 			for i, t := range page.Items {
 				board := byID[t.BoardID]
-				items[i] = TopicRow{Topic: t, Author: profiles[t.UserID], BoardName: board.Name, Visible: t.Status == 1 && board.Status == 1}
+				items[i] = TopicRow{Topic: t, Author: author{profiles[t.UserID], t.UserID}, BoardName: board.Name, Visible: t.Status == 1 && board.Status == 1}
 			}
 			return handlers.OK(handlers.Page[TopicRow]{Items: items, Total: page.Total, Page: page.Page, PerPage: page.PerPage})
 		case "replies":
@@ -99,7 +110,7 @@ func Index(resource string) web.Handler {
 			}
 			items := make([]ReplyRow, len(page.Items))
 			for i, row := range page.Items {
-				items[i] = ReplyRow{Reply: row, Author: profiles[row.UserID], Visible: row.Status == 1 && slices.Contains(visible, row.TopicID)}
+				items[i] = ReplyRow{Reply: row, Author: author{profiles[row.UserID], row.UserID}, Visible: row.Status == 1 && slices.Contains(visible, row.TopicID)}
 			}
 			return handlers.OK(handlers.Page[ReplyRow]{Items: items, Total: page.Total, Page: page.Page, PerPage: page.PerPage})
 		case "users":
@@ -116,13 +127,19 @@ func Index(resource string) web.Handler {
 				fields = append(fields, "email")
 			}
 			page, err := handlers.List(r, q.OrderByDesc("id"), f, fields...)
-			if !admin.AllowField(UserFields, "email", "read", "bbs.users", me.CanAll) {
-				for i := range page.Items {
-					page.Items[i].Email = ""
-					page.Items[i].EmailVerifiedAt = nil
-				}
+			if err != nil {
+				return web.Fail(err)
 			}
-			return handlers.Result(page, err)
+			readEmail := admin.AllowField(UserFields, "email", "read", "bbs.users", me.CanAll)
+			items := make([]userRow, len(page.Items))
+			for i, u := range page.Items {
+				u.Avatar = models.AvatarURL(u.UniqueID, u.AvatarID)
+				if !readEmail {
+					u.Email, u.EmailVerifiedAt = "", nil
+				}
+				items[i] = userRow{u, u.ID}
+			}
+			return handlers.OK(handlers.Page[userRow]{Items: items, Total: page.Total, Page: page.Page, PerPage: page.PerPage})
 		case "messages":
 			q := model.Query[models.Message]().WhereEqIf(record > 0, "id", record).WhereEq("conversation_id", models.ConversationID("lobby")).WhereNull("recalled_at").OrderByDesc("id")
 			switch f.Status {
@@ -145,14 +162,14 @@ func Index(resource string) web.Handler {
 			if err != nil {
 				return web.Fail(err)
 			}
-			refs, err := actions.ChatAttachments(r, files)
+			refs, err := actions.ChatAttachments(r, files, 0)
 			if err != nil {
 				return web.Fail(err)
 			}
 			items := make([]MessageRow, len(page.Items))
 			for i, m := range page.Items {
 				m.ConversationCode = "lobby"
-				items[i] = MessageRow{Message: m, Author: profiles[m.SenderID]}
+				items[i] = MessageRow{Message: m, Author: author{profiles[m.SenderID], m.SenderID}}
 				for _, id := range m.AttachmentIDs.V {
 					items[i].Attachments = append(items[i].Attachments, refs[id])
 				}

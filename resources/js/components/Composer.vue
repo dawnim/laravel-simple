@@ -4,6 +4,8 @@
   import {
     ImagePlus,
     Camera,
+    Mic,
+    Keyboard,
     Images,
     X,
     AtSign,
@@ -27,9 +29,10 @@
   import { emojiOnly } from '../api/messages'
   import { keyboardHeights, mobile, muteNotice, notice, openImages } from '../forum'
   import { viewer } from '../session'
-  import { type Profile } from '../types'
+  import { avatarSeed, type Profile } from '../types'
   import { editorLocale as locale, t } from '../i18n'
   import Body from './Body.vue'
+  import VoiceRecorder from './VoiceRecorder.vue'
   import AttachmentLibrary from './AttachmentLibrary.vue'
   import { useAttachments, type FileChip } from '../composables/attachments'
 
@@ -62,7 +65,7 @@
     filePicker = ref<HTMLInputElement>(),
     emoji = ref<HTMLElement>(),
     library = ref<InstanceType<typeof AttachmentLibrary>>()
-  const draft = 'bbs.draft.' + viewer.value!.id + '.' + props.draftKey
+  const draft = 'bbs.draft.u' + viewer.value!.unique_id + '.' + props.draftKey
   const stored = JSON.parse(localStorage.getItem(draft) || 'null')
   const value = ref<string>(stored?.value ?? props.initial ?? '')
   const files = ref<FileChip[]>([])
@@ -73,6 +76,7 @@
   const { cache, chip } = attachments
   const busy = ref(0),
     sending = ref(false),
+    voice = ref(false),
     preview = ref(false)
   const count = computed(() => Array.from(value.value.trim()).length)
   const overflow = computed(() => limit.value > 0 && count.value > limit.value)
@@ -154,6 +158,7 @@
     persist()
   }
   function togglePanel(trigger?: HTMLElement, allFiles = false) {
+    voice.value = false
     const top = window.scrollY
     if (touch) preview.value = false
     const result = trigger
@@ -304,7 +309,7 @@
                 '/users?keyword=' + encodeURIComponent(keyword)
               )
               return items.map((u) => ({
-                id: u.id,
+                id: avatarSeed(u),
                 label: u.name + '  @' + u.username,
                 value: u.username,
                 avatar: u.avatar && mediaURL(u.avatar)
@@ -418,7 +423,8 @@
     @dragover.prevent
     @drop.prevent="!full && $event.dataTransfer && pick($event.dataTransfer.files)"
   >
-    <div v-show="!preview" class="composer-input" :class="{ 'emoji-only': emojiSend }">
+    <VoiceRecorder v-if="voice" :disabled="blocked" @send="pick([$event], true)" />
+    <div v-show="!preview && !voice" class="composer-input" :class="{ 'emoji-only': emojiSend }">
       <div ref="input" @paste="paste" />
       <button
         v-if="emojiSend"
@@ -451,6 +457,21 @@
     </div>
     <div v-if="muteNotice" class="blocked" role="status">{{ muteNotice }}</div>
     <div v-if="!full" class="row compose-tools" @mousedown.prevent>
+      <button
+        v-if="chat && device.app"
+        class="round"
+        :title="t(voice ? '切换到键盘' : '语音消息')"
+        @click="
+          () => {
+            dismiss()
+            voice = !voice
+            if (!voice) nextTick(editor.focus)
+          }
+        "
+      >
+        <Keyboard v-if="voice" />
+        <Mic v-else />
+      </button>
       <button ref="emoji" class="round emoji-toggle" :title="t('表情')" @click="togglePanel()">
         <Smile />
       </button>
@@ -493,7 +514,7 @@
         v-if="kind !== 'chat'"
         class="round"
         :title="t('提到某人')"
-        @click="editor?.insertText('@')"
+        @click="((voice = false), nextTick(() => editor?.insertText('@')))"
       >
         <AtSign />
       </button>
@@ -507,7 +528,7 @@
         <Eye v-else />
       </button>
       <input v-if="chat" ref="filePicker" hidden multiple type="file" @change="selectFiles" />
-      <span v-if="limit" class="push" :class="{ danger: overflow }">
+      <span v-if="limit && (!voice || busy)" class="push" :class="{ danger: overflow }">
         {{
           busy && chat
             ? t('上传中…')

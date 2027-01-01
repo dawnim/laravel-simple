@@ -8,7 +8,7 @@ import (
 type Reply struct {
 	ID        int64            `json:"id"`
 	TopicID   int64            `json:"topic_id"`
-	UserID    int64            `json:"user_id"`
+	UserID    int64            `json:"-"`
 	RequestID string           `json:"-"`
 	ReplyToID *int64           `json:"reply_to_id"`
 	IsQuote   bool             `json:"is_quote"`

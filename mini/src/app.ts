@@ -2,6 +2,7 @@ import { createApp } from 'vue'
 import { notice } from './forum'
 import { listen } from './realtime'
 import './app.css'
+import '../../resources/js/styles/voice.css'
 
 const app = createApp({ onLaunch: listen })
 

@@ -67,8 +67,8 @@
           <div class="people">
             <RouterLink
               v-for="u in members.items"
-              :key="u.id"
-              :to="'/u/' + u.id"
+              :key="u.unique_id"
+              :to="'/u/' + u.unique_id"
               @click="dialog?.close()"
             >
               <Avatar :user="u" /><span>{{ u.name }}</span>

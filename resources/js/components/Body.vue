@@ -15,7 +15,11 @@
   const root = ref<HTMLElement>()
   const router = useRouter()
   const link = (name: string) =>
-    props.mentions ? (props.mentions[name] ? '/u/' + props.mentions[name].id : '') : '/u/@' + name
+    props.mentions
+      ? props.mentions[name]
+        ? '/u/' + props.mentions[name].unique_id
+        : ''
+      : '/u/@' + name
   if (props.markdown) loadMarkdown()
   const body = computed(
     () =>

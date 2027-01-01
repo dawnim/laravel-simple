@@ -1,7 +1,8 @@
 <script setup lang="ts">
   import { computed, ref, watch } from 'vue'
   import Taro, { useDidShow, useDidHide } from '@tarojs/taro'
-  import type { Announcement, Notice, Page, Message } from '../../../resources/js/types'
+  import { excerpt } from '../../../resources/js/api/messages'
+  import type { Announcement, Notice, Page } from '../../../resources/js/types'
   import {
     api,
     auth,
@@ -95,11 +96,6 @@
     }
     await refreshUnread()
   }
-  function excerpt(last?: Message) {
-    if (!last) return t('来聊聊吧')
-    if (last.recalled_at || last.hidden_at) return t('消息已不可见')
-    return last.content || t(last.attachments?.[0]?.mime.startsWith('image/') ? '[图片]' : '[文件]')
-  }
 </script>
 <template>
   <view class="screen pad has-nav" :class="theme" :style="colors">
@@ -154,7 +150,7 @@
             </text>
           </view>
           <view class="row small">
-            <text class="muted ellipsis grow">{{ excerpt(chat.last_message) }}</text>
+            <text class="muted ellipsis grow">{{ excerpt(t, chat.last_message) }}</text>
             <text v-if="chat.unread_count" class="count">{{ chat.unread_count }}</text>
           </view>
         </view>

@@ -87,7 +87,7 @@
       viewer.value = await bbs.updateProfile(name, avatar, avatarId.value)
       avatarId.value = 0
       layout.value = selectedLayout.value
-      Taro.setStorageSync('bbs.layout.' + viewer.value!.id, layout.value)
+      Taro.setStorageSync('bbs.layout.' + viewer.value!.unique_id, layout.value)
       notice('资料已更新')
     } finally {
       busy.value = false

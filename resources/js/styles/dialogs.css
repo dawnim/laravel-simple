@@ -10,9 +10,6 @@ dialog::backdrop {
   padding: 0;
   width: min(390px, 94vw);
 }
-:is(.auth, .versions) form {
-  padding: 26px;
-}
 :is(.auth, .versions) header {
   justify-content: space-between;
 }
@@ -25,4 +22,86 @@ dialog::backdrop {
 .auth label input,
 .settings label input {
   font-weight: 400;
+}
+
+/* 标题右侧留一段海湾，正文和操作区保持纯色。 */
+dialog.panel:not(#privacy),
+dialog.library {
+  background-image: linear-gradient(var(--wash), transparent 86px);
+  box-shadow: 0 20px 72px #081f2a30;
+}
+dialog.panel:not(#privacy, .guide)::before,
+.library .picker::after,
+.lobby-settings .heading::before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+  right: 42px;
+  top: -3px;
+  width: min(52%, 183px);
+  aspect-ratio: 444 / 183;
+  background: var(--bay) center / cover no-repeat;
+  -webkit-mask-image: linear-gradient(90deg, transparent 6%, black 57% 84%, transparent);
+  mask-image: linear-gradient(90deg, transparent 6%, black 57% 84%, transparent);
+}
+dialog.panel.avatar-sources::before {
+  width: min(43%, 157px);
+}
+dialog.library .picker::after {
+  right: 106px;
+  width: min(40%, 167px);
+  top: 0;
+}
+.lobby-settings .heading::before {
+  width: min(28%, 136px);
+  right: auto;
+  left: 0;
+  top: 5px;
+}
+dialog .round {
+  background: var(--glass);
+}
+:is(.auth, .versions) form {
+  gap: 17px;
+  padding: 24px;
+}
+:is(.auth, .versions) h3,
+.avatar-sources h3 {
+  font-size: 18px;
+}
+.auth form > h3:first-child {
+  padding-block: 4px;
+}
+.auth form > p {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.confirmation .row button {
+  flex: 1;
+}
+.confirmation .primary {
+  background: #bf3451;
+}
+:is(.confirmation, #upgrade, #confirm-update) form > h3 {
+  width: 58%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog.panel[open]:not(#privacy),
+  dialog.library[open] {
+    animation: surface-in 170ms ease-out;
+  }
+  @keyframes surface-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}
+
+@media (max-width: 720px), (pointer: coarse) and (max-height: 520px) {
+  .lobby-settings .heading::before {
+    left: auto;
+    right: 0;
+  }
 }

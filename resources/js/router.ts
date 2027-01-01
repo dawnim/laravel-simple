@@ -43,6 +43,22 @@ router.afterEach((_, from, failure) => {
 })
 
 export async function start(session = localStorage.getItem('bbs.token') || '') {
+  // 在触发时判断，兼顾桌面切换到手机模式。预览组件仍会收到触摸事件。
+  const touch = matchMedia('(pointer: coarse)')
+  document.addEventListener(
+    'gesturestart',
+    (e) => {
+      if (touch.matches) e.preventDefault()
+    },
+    { passive: false }
+  )
+  document.addEventListener(
+    'touchmove',
+    (e) => {
+      if (e.touches.length > 1 && e.cancelable) e.preventDefault()
+    },
+    { passive: false }
+  )
   token.value = session
   const app = createApp(App)
   app.config.errorHandler = (err) => notice((err as Error).message)

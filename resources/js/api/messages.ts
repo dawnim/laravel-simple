@@ -1,5 +1,21 @@
 import type { Message } from '../types'
 
+export const reactionChoices = ['👍', '❤️', '😂', '😮', '😢', '🙏', '🔥', '🎉']
+
+// 不为显示时长下载整段录音，旧录音首次播放后从播放器读取。
+export function voiceDuration(name: string) {
+  return Number(/^voice-\d{13}-([1-9]|[1-5]\d|60)\.m4a$/.exec(name)?.[1] || 0)
+}
+
+export function excerpt(t: (key: string) => string, m?: Message) {
+  if (!m) return t('来聊聊吧')
+  if (m.recalled_at || m.hidden_at) return t('消息已不可见')
+  if (m.content) return m.content
+  const mime = m.attachments?.[0]?.mime
+  if (mime?.startsWith('audio/')) return t('[语音]')
+  return t(mime?.startsWith('image/') ? '[图片]' : '[文件]')
+}
+
 export function emojiOnly(text: string) {
   return /^(?:[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\u200d\ufe0f\s]|[#*0-9]\ufe0f?\u20e3)+$/u.test(
     text.trim()

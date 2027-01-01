@@ -159,7 +159,8 @@
   async function manage(item?: Reply) {
     const author = item?.author || topic.value!.author
     const items = moderator.value || !locked.value ? ['编辑', '删除'] : ['删除']
-    if (moderator.value && !author.moderator && author.id !== viewer.value?.id) items.push('封禁用户')
+    if (moderator.value && !author.moderator && author.unique_id !== viewer.value?.unique_id)
+      items.push('封禁用户')
     const { tapIndex } = await Taro.showActionSheet({ itemList: items.map((label) => t(label)) })
     if (items[tapIndex] === '封禁用户') return ban(author)
     if (items[tapIndex] === '编辑') {
@@ -198,7 +199,7 @@
     <template v-else-if="topic">
       <Post :topic="topic" full @reply="reply()">
         <view
-          v-if="moderator || viewer?.id === topic.author.id"
+          v-if="moderator || viewer?.unique_id === topic.author.unique_id"
           id="manage"
           @tap="manage()"
         >
@@ -224,14 +225,16 @@
             <view class="row" style="margin-bottom: 10px">
               <view
                 class="row grow"
-                @tap="Taro.navigateTo({ url: '/pages/profile?user=' + r.author.id })"
+                @tap="Taro.navigateTo({ url: '/pages/profile?user=' + r.author.unique_id })"
               >
                 <Avatar :user="r.author" :size="30" />
                 <text class="name ellipsis">{{ r.author.name }}</text>
-                <text v-if="r.author.id === topic.author.id" class="tag">{{ t('楼主') }}</text>
+                <text v-if="r.author.unique_id === topic.author.unique_id" class="tag">{{
+                  t('楼主')
+                }}</text>
               </view>
               <text class="muted small">{{ time(r.created_at) }}</text>
-              <view v-if="moderator || viewer?.id === r.author.id" @tap="manage(r)">
+              <view v-if="moderator || viewer?.unique_id === r.author.unique_id" @tap="manage(r)">
                 <Glyph name="more-horizontal" />
               </view>
             </view>
@@ -314,7 +317,7 @@
             :reply="writing"
             :base="edit ? '/replies/' + edit.id : ''"
             :existing="edit?.image_ids"
-            :moderating="!!edit && edit.author.id !== viewer?.id"
+            :moderating="!!edit && edit.author.unique_id !== viewer?.unique_id"
           />
         </view>
       </view>

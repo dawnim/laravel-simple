@@ -60,11 +60,11 @@ Community clients request signatures with `POST /api/broadcasting/auth`. The adm
 | Channel | Subscribers | Events |
 | --- | --- | --- |
 | `admin.{id}` | The matching administrator | Admin chat, notifications and export status |
-| `user.{id}` | The matching forum user | Direct messages, interactions and read receipts |
+| `user.{unique_id}` | The matching forum user | Direct messages, interactions and read receipts |
 | `bbs.community` | Signed-in forum users | Board, topic and Chat Plaza availability changes |
 | `bbs.lobby` | Signed-in users while Chat Plaza is open | Chat Plaza updates |
 
-The website, PWA and native apps subscribe through [Laravel Echo](https://github.com/dawnim/laravel-simple/blob/main/resources/js/live.ts). The Mini Program connects with [Taro.connectSocket](https://github.com/dawnim/laravel-simple/blob/main/mini/src/realtime.ts). In network traces, look for the personal channel with its `presence-` prefix, such as `presence-user.42`. Once subscribed, the client joins `private-bbs.community`. It joins `private-bbs.lobby` when the user enters Chat Plaza while it is open.
+The website, PWA and native apps subscribe through [Laravel Echo](https://github.com/dawnim/laravel-simple/blob/main/resources/js/live.ts). The Mini Program connects with [Taro.connectSocket](https://github.com/dawnim/laravel-simple/blob/main/mini/src/realtime.ts). In network traces, look for the personal channel with its `presence-` prefix, such as `presence-user.8203701`. Once subscribed, the client joins `private-bbs.community`. It joins `private-bbs.lobby` when the user enters Chat Plaza while it is open.
 
 The [channel routes](https://github.com/dawnim/laravel-simple/blob/main/routes/channels.go) check the account and sign the subscription. The [application bootstrap](https://github.com/dawnim/laravel-simple/blob/main/bootstrap/app.go) uses `a.UserSession` to validate forum sessions and `a.PrivateChannel` to restrict which private channels a personal connection can join. Update both authorization points when adding a private channel.
 

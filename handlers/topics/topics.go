@@ -21,7 +21,7 @@ import (
 
 type Filters struct {
 	BoardID int64  `json:"board_id"`
-	UserID  int64  `json:"user_id"`
+	UserID  string `json:"user_id"`
 	Sort    string `json:"sort"`
 	Keyword string `json:"keyword"`
 	PerPage int    `json:"per_page"`
@@ -57,7 +57,10 @@ func Index(r *web.Request) *web.Response {
 
 func Feed(ctx context.Context, f Filters, sections []models.Board) *model.Builder[models.Topic] {
 	q := models.PublishedTopics().WhereIn("board_id", model.Keys(sections)).
-		WhereEqIf(f.BoardID != 0, "board_id", f.BoardID).WhereEqIf(f.UserID != 0, "user_id", f.UserID)
+		WhereEqIf(f.BoardID != 0, "board_id", f.BoardID)
+	if f.UserID != "" {
+		q = q.WhereIn("user_id", db.Table("users").Select("id").WhereEq("unique_id", f.UserID))
+	}
 	if keyword := strings.TrimSpace(f.Keyword); keyword != "" {
 		pattern := "%" + keyword + "%"
 		posts := db.Table("bbs_posts").Select("topic_id").WhereLike("content", pattern, false)

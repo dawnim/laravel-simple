@@ -6,7 +6,7 @@ type Message struct {
 	ID               int64            `json:"id"`
 	ConversationID   int64            `json:"-"`
 	ConversationCode string           `db:"-" json:"conversation_id"`
-	SenderID         int64            `json:"sender_id"`
+	SenderID         int64            `json:"-"`
 	RequestID        string           `json:"request_id"`
 	Content          string           `json:"content"`
 	AttachmentIDs    db.JSON[[]int64] `db:"attachment_ids" json:"attachment_ids"`

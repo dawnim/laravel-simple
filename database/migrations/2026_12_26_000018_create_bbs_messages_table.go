@@ -7,7 +7,7 @@ import (
 )
 
 func createBbsMessagesTable(ctx context.Context) error {
-	return schema.Create(ctx, "bbs_messages", func(table *schema.Blueprint) {
+	if err := schema.Create(ctx, "bbs_messages", func(table *schema.Blueprint) {
 		table.Comment("论坛:聊天消息")
 		table.ID()
 		table.ForeignID("conversation_id").Comment("会话")
@@ -22,5 +22,24 @@ func createBbsMessagesTable(ctx context.Context) error {
 		table.BigInteger("hidden_at").Nullable().Comment("隐藏时间")
 		table.Index("conversation_id", "id")
 		table.Index("conversation_id", "sender_id", "request_id")
+	}); err != nil {
+		return err
+	}
+	if err := schema.Create(ctx, "bbs_message_reactions", func(table *schema.Blueprint) {
+		table.Comment("论坛:消息回应")
+		table.ID()
+		table.ForeignID("message_id").Comment("消息")
+		table.BigInteger("user_id").Comment("用户")
+		table.TinyInteger("emoji").Comment("表情编号")
+		table.Unique("message_id", "user_id")
+	}); err != nil {
+		return err
+	}
+	return schema.Create(ctx, "bbs_message_plays", func(table *schema.Blueprint) {
+		table.Comment("论坛:语音已听")
+		table.ID()
+		table.ForeignID("attachment_id").Comment("消息附件")
+		table.BigInteger("user_id").Comment("收听用户")
+		table.Unique("attachment_id", "user_id")
 	})
 }

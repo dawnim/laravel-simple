@@ -1,13 +1,13 @@
 <script setup lang="ts">
   import { mediaURL } from '../platform'
   import { avatarInitial, avatarStyle } from '@dawnim/laravel-admin/media'
-  import type { Profile } from '../types'
+  import { avatarSeed, type Profile } from '../types'
   defineProps<{ user: Profile }>()
 </script>
 <template>
   <span
     class="avatar"
-    :style="avatarStyle(user.id)"
+    :style="avatarStyle(avatarSeed(user))"
     role="img"
     :aria-label="user.name || user.username"
   >

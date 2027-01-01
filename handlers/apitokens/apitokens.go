@@ -104,6 +104,7 @@ func User(r *web.Request) (*models.User, error) {
 		}
 	}
 	session.SessionID = session.TokenID
+	session.Avatar = models.AvatarURL(session.UniqueID, session.AvatarID)
 	return &session.User, nil
 }
 

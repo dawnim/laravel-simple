@@ -193,11 +193,16 @@ sudo PREBUILT_HOT_DIR=/var/tmp/tealisle-hot ./deploy.sh --hot-only
 sudo PREBUILT_HOT_DIR=/var/tmp/tealisle-hot ./deploy.sh
 ```
 
-**To build on the server**, also provision `mobile/keys/private.pem` and [`mobile/.env.local`](./mobile.md#production). When mobile or shared frontend files change, `sudo ./deploy.sh` uses the release tag on the target commit, such as `v1.0.8`. Without a tag it defers the update. To select the version explicitly, run `sudo HOT_VERSION=1.0.8 ./deploy.sh`. When native projects, Capacitor configuration or mobile dependencies change, increment both native versions together and ship a full app build.
+**To build on the server**, also provision `mobile/keys/private.pem` and [`mobile/.env.local`](./mobile.md#production). When mobile or shared frontend files change, `sudo ./deploy.sh` uses the release tag on the target commit, such as `v1.1.1`. Without a tag it defers the update. To select the version explicitly, run `sudo HOT_VERSION=1.1.1 ./deploy.sh`.
+
+When native projects, Capacitor configuration or mobile dependencies change, the script skips automatic live updates and rejects `PREBUILT_HOT_DIR` for that deployment. Increment both native versions together and ship a full app build.
 
 The script checks the native version, signature and ZIP’s SHA-256 digest, installs the ZIP in `public/updates/`, then replaces `manifest.json` atomically. It keeps the latest three versions. You can republish an identical ZIP under the same version. Downgrades are rejected. The CLI’s `bbs` template omits `deploy.sh`. Publish these two files in the same order in your deployment pipeline.
 
-With live updates enabled, check `bundle.native` and `bundle.version` in `GET /api/bbs/app-update` and confirm that `/updates/1.0.8.zip` downloads successfully. All nodes must serve the same manifest and bundle.
+Run `curl -fsS https://forum.example.com/api/bbs/app-update` to verify the deployment. All nodes must serve the same manifest and bundle. The endpoint returns `Cache-Control: no-store`. Keep the update policy out of CDN caches.
+
+- **Live updates** — For this example, check that `enabled` is true, `bundle.native` is `1.1.0`, `bundle.version` is `1.1.1` and `/updates/1.1.1.zip` downloads successfully. Server retention and [on-device cleanup](./mobile.md#live-updates) are independent.
+- **Full upgrades** — Check `android_url`, `android_latest`, `android_min` and the corresponding `ios_` fields. Test the package at the download URL before [setting the minimum version](./mobile.md#app-policy) for each platform.
 
 ## Docker deployment {#docker}
 

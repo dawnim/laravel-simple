@@ -7,11 +7,14 @@ import (
 
 	admin "github.com/dawnim/laravel-go-server/models"
 	"github.com/dawnim/laravel-go-server/services"
+	"go.laravel.com/broadcast"
+	"go.laravel.com/broadcasttest"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 
+	"app/events"
 	"app/models"
 	"app/tests"
 )
@@ -151,7 +154,12 @@ func TestCommunityAccountsAndChat(t *testing.T) {
 	alice.GetJSON(messages).AssertStatus(401)
 	alice.PatchJSON(toggle, off).AssertStatus(401)
 	until := date.Now(c.Context()).Add(time.Hour).Unix()
+	broadcasts := broadcasttest.New(c)
+	channel := broadcast.Presence("user." + publicUID(c, uid))
 	admin.PatchJSON(path+"/mute", map[string]int64{"value": until}).AssertOK()
+	broadcasts.AssertBroadcasted(func(e events.ForumChanged, b broadcasttest.Broadcast) bool {
+		return e.Name == "bbs.user.changed" && e.ID == 0 && len(b.Channels) == 1 && b.Channels[0] == channel
+	})
 	alice.GetJSON("/api/bbs/unread").AssertOK().AssertJSONPath("muted_until", until)
 	body := map[string]string{"content": "hello lobby", "request_id": "public"}
 	alice.PostJSON(lobby, body).AssertStatus(403)
@@ -159,7 +167,7 @@ func TestCommunityAccountsAndChat(t *testing.T) {
 	admin.PatchJSON(path+"/mute", off).AssertOK()
 	alice.GetJSON("/api/bbs/unread").AssertOK().AssertJSONPath("muted_until", nil)
 	public := alice.PostJSON(lobby, body).AssertOK().JSON[models.Message]()
-	private := alice.PostJSON(conversations, map[string]any{"user_id": peer, "request_id": "dm", "content": "private words"}).AssertOK().JSON[models.Message]()
+	private := alice.PostJSON(conversations, map[string]any{"user_id": publicUID(c, peer), "request_id": "dm", "content": "private words"}).AssertOK().JSON[models.Message]()
 	admin.GetJSON(messages).AssertOK().AssertJSONPath("data.total", 1).AssertSee(body["content"]).AssertDontSee("private words")
 	admin.PatchJSON(fmt.Sprintf("%s/%d/hide", messages, private.ID), on).AssertStatus(404)
 	hide := fmt.Sprintf("%s/%d/hide", messages, public.ID)

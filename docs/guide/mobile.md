@@ -15,9 +15,11 @@ pageClass: mobile-guide
 - **[iOS 和 Android App](#run-app)**　分别构建安装包，可调用相机、系统分享和推送。页面修复可用[热更新](#live-updates)，原生插件变更需重新打包。
 - **[微信小程序](#wechat)**　Taro 4 和 Vue 3 编译 `mini/` 下的小程序页面。小程序与网站、App 共用社区接口、数据类型和[主题色](./forum.md#appearance)。
 
-[系统通知](#push) · [下载页](#download) · [开发命令速查](#build) · [模拟器运行](#simulator) · [打包 APK](#debug-apk) · [导出 IPA](#ipa)
+[下载页](#download) · [开发命令速查](#build) · [模拟器运行](#simulator) · [原生能力](#native) · [应用链接](#app-links) · [系统通知](#push) · [热更新](#live-updates) · [整包升级](#app-policy) · [打包 APK](#debug-apk) · [导出 IPA](#ipa)
 
 ## 网站和 PWA {#web}
+
+手机上双击或双指操作不会缩放整个页面。点开图片后，可以双击或双指缩放、拖动查看细节，恢复原始大小后左右滑动切换图片。
 
 1. 在项目根目录执行 `npm run build`，按[部署与维护](./operations.md)发布 Go 服务和 `public/`。将 `/t/{id}` 和 `/announcements/{id}` 等路由交给 Go 渲染，确保[首屏 HTML](./frontend.md#first-paint) 包含公开正文。
 2. 从手机访问 HTTPS 首页。iPhone 在 Safari 的分享菜单中选择「添加到主屏幕」。Android 在浏览器菜单中选择「安装应用」或「添加到主屏幕」。
@@ -186,21 +188,60 @@ REVERB_APP_ALLOWED_ORIGINS=forum.example.com,capacitor://localhost,https://local
 
 ## 原生能力 {#native}
 
-`mobile/main.ts` 接入设备功能，共享页面通过 `resources/js/platform.ts` 调用。新增[插件](../capacitor/basics-using-plugins.md)时，在 `mobile/` 安装依赖，回到项目根目录执行 `npm run mobile:build`，再编译原生工程。
+网站、PWA 和 App 共用 Vue 页面。App 在 [mobile/main.ts](https://github.com/dawnim/laravel-simple/blob/main/mobile/main.ts) 注册原生能力，共享页面通过 [device.app](https://github.com/dawnim/laravel-simple/blob/main/resources/js/platform.ts) 判断能否调用。网页保留文件选择、链接复制和手填地点等入口。
 
-| 场景 | 行为及验证方法 |
+| 入口 | 操作与权限 |
 | --- | --- |
-| 登录 | App 按站点将令牌保存在设备安全存储中。重新启动 App，验证能恢复[有效会话](#session) |
-| 拍照与选图 | [Camera](../capacitor/apis-camera.md) 返回的图片转为 `File`，沿用[论坛上传流程](./media.md#upload)。从设备选图或从个人图库复用旧图，均可发布 |
-| 分享与保存 | [Share](../capacitor/apis-share.md) 分享公开网页地址。保存文件时先写入 [Filesystem](../capacitor/apis-filesystem.md) 缓存，再打开系统分享面板 |
-| 返回 | [App](../capacitor/apis-app.md) 处理应用链接和 Android 返回键。先关闭弹窗、输入面板、全屏编辑器或菜单，再按页面导航返回。在首页没有历史记录时可最小化应用 |
-| 键盘 | 在[聊天](./forum.md#chat)中输入多行文字，确认表情面板不遮挡输入框，键盘发送键只发送一次。调整[键盘](../capacitor/apis-keyboard.md)后再检查横屏和底部安全区 |
+| 个人设置 → 语言 | 默认「自动」。首次启动和回到前台时读取系统语言，优先匹配完整语言代码，再匹配同语种。没有可用翻译时使用英语。手动选择的语言优先，随时可改回「自动」 |
+| 个人设置 → 应用锁 | 先设置系统锁屏密码。开启和关闭都需验证身份。启用后，打开 App 或从后台返回时，可用指纹、面容或锁屏密码解锁。登录令牌仍按站点存入设备安全存储，沿用[会话有效期](#session) |
+| 顶部 → 扫一扫 | 允许使用相机后扫描二维码。本站已注册的页面直接打开，其他 HTTP(S) 网页交给[系统内置浏览器](../capacitor/apis-browser.md)。其他内容显示为可复制的文本 |
+| 发动态 → 定位 | 点击时才读取[当前位置](../capacitor/apis-geolocation.md)，由系统提供城市和街区名称。可以编辑或清空。发布时只提交[地点名称](./forum.md#publish)，不提交坐标 |
+| 聊天 → 麦克风 | 首次允许录音后，重新按住说话，松开发送，上滑松开取消。每条最长 60 秒。录音结果以 M4A 文件进入[聊天](./forum.md#chat) |
+| 拍照与选图 | [Camera](../capacitor/apis-camera.md) 返回的图片转为 `File`，沿用[论坛上传流程](./media.md#upload)。也可从个人图库复用已上传的图片 |
+| 分享帖子 | [Share](../capacitor/apis-share.md) 打开系统分享面板，发送[公开网页地址](./sharing.md) |
+| 图片预览 → 保存图片 | iOS 申请添加照片权限。Android 10 及以上写入相册 `Pictures/TealIsle`，旧版 Android 由用户选择保存位置 |
+| 聊天 → 下载附件 | 打开系统文件选择器，由用户指定文件名和目录。取消时不保存 |
+
+Android 返回键优先关闭弹窗、输入面板、全屏编辑器或菜单，再按页面历史返回。在首页没有历史记录时可最小化应用。调整[键盘](../capacitor/apis-keyboard.md)后，检查聊天的多行输入、表情切换、横屏和底部安全区。
+
+### 在页面调用设备功能 {#plugins}
+
+`mobile/media.ts` 用图片地址保存预览图，用消息编号和附件信息下载聊天文件。后者从本站带登录凭据下载到独立缓存目录，导出或取消后清理。以 `resources/js/components/` 下的 Vue 组件为例，在对应的点击事件中调用。
+
+```ts
+import { device, mediaURL } from '../platform'
+
+// 图片预览中的保存按钮
+await device.app?.save(mediaURL(image.url))
+
+// 附件下载按钮
+await device.app?.save({ message: message.id, file })
+```
+
+以下插件已随原生工程安装。可在 `mobile/` 直接导入，多个页面共用时再接入 `device.app`。新增[插件](../capacitor/basics-using-plugins.md)需在 `mobile/` 安装依赖，检查 iOS 权限说明和 Android 清单，回到项目根目录执行 `npm run mobile:build`，再编译安装包。
+
+| 用途 | 调用方式 |
+| --- | --- |
+| 屏幕常亮 | 页面进入时 `await device.app?.keepAwake(true)`，离开时传 `false`。底层使用 `@capacitor-community/keep-awake` |
+| [网络状态](../capacitor/apis-network.md) | `Network.getStatus()` 读取网络类型。用 `Network.addListener('networkStatusChange', handler)` 监听切换，离开页面时移除监听 |
+| [触感反馈](../capacitor/apis-haptics.md) | `Haptics.impact({ style: ImpactStyle.Light })`，例如开始录音时轻振 |
+| [本地通知](../capacitor/apis-local-notifications.md) | `LocalNotifications.requestPermissions()` 获得授权后用 `schedule()` 安排设备提醒。服务端消息使用[推送](#native-push) |
+| [屏幕方向](../capacitor/apis-screen-orientation.md) | `ScreenOrientation.lock({ orientation: 'landscape' })` 请求横屏，离开时调用 `ScreenOrientation.unlock()` |
+
+### 设备信息与标识 {#device}
+
+在原生入口通过 [Device](../capacitor/apis-device.md) 的 `getInfo()` 读取机型和系统版本，`getLanguageTag()` 获取系统语言。需要设备标识时调用 `await device.app?.deviceId()`。
+
+- **Android**　使用 `Device.getId()`。Android 8.0 及以上的 [ANDROID_ID](https://developer.android.com/reference/android/provider/Settings.Secure#ANDROID_ID) 与应用签名、系统用户和设备有关。更换签名或恢复出厂设置后可能变化。
+- **iOS**　使用 `CapacitorUpdater.getDeviceId()` 返回的随机标识。插件优先保存在钥匙串中。[钥匙串数据在卸载后能否保留](https://developer.apple.com/forums/thread/36442)取决于系统行为。
+
+两个平台都无法保证重装后标识始终相同。账号归属使用服务端用户 ID，身份验证使用有效会话。
 
 ### 更换应用标识和域名 {#app-links}
 
 默认应用标识为 `com.tealisle.bbs`。修改 `mobile/capacitor.config.ts` 中的 `appId` 时，同时修改 iOS 的 Bundle Identifier，以及 Android 的 `applicationId`、`namespace`、原生包路径和 `res/values/strings.xml` 中的标识。
 
-将 `VITE_SITE_URL` 改为目标站点。若希望手机点击帖子链接时打开 App，还需配置网站与应用之间的关联。
+在邮件或消息中直接使用 `https://forum.example.com/t/42` 这样的帖子网址。手机完成域名关联并允许 App 打开链接后，点击即可进入 App 的帖子详情。没有安装 App 时仍可在浏览器阅读。将 `VITE_SITE_URL` 改为目标站点后，按平台配置关联。
 
 - **iOS**　在开发者后台为 App ID 开通 Associated Domains。在 `mobile/ios/App/App/App.entitlements` 填写 `applinks:你的域名`。网站关联文件使用实际的 App ID 前缀和 Bundle ID。参见 [Apple 域名关联](https://developer.apple.com/documentation/xcode/supporting-associated-domains)。
 - **Android**　更新 `mobile/android/app/src/main/AndroidManifest.xml` 的 `android:host`。网站关联文件填写应用包名和发布签名证书的 SHA-256 指纹。启用 Play App Signing 的项目使用应用签名证书，上传证书的指纹可能不同。参见 [Android 网站关联](https://developer.android.com/training/app-links/configure-assetlinks)。
@@ -277,41 +318,54 @@ flowchart TD
 
 ### App 热更新 {#live-updates}
 
-打开「我的」，点个人卡片右下角的 `app v1.0.7 · res v1.0.8`，可查看更新说明或手动检查更新。前者是安装包版本，后者是正在运行的页面资源版本。使用内置资源时两者相同。
+打开「我的」，点个人卡片右下角的 `app v1.1.0 · res v1.1.1`，可查看更新说明或手动检查更新。前者是安装包版本，后者是正在运行的页面资源版本。使用内置资源时两者相同。
 
 **首次打包**时在项目根目录执行一次 `npm run hot:keys`。将 `mobile/keys/private.pem` 存放在可信的签名环境并安全备份，切勿提交或上传到站点公开目录。构建 APK 或 IPA 时需有对应的 `public.pem`。未内置公钥的旧包要先升级一次整包。
 
-**发布页面修复**时，假设 Android 的 `versionName` 和 iOS 的 `MARKETING_VERSION` 都是 `1.0.7`。沿用整包构建时的 [`mobile/.env.local`](#production)，在根目录执行以下命令。
+**发布页面修复**时，假设 Android 的 `versionName` 和 iOS 的 `MARKETING_VERSION` 都是 `1.1.0`。沿用整包构建时的 [`mobile/.env.local`](#production)，在根目录执行以下命令。
 
 ```sh
-HOT_VERSION=1.0.8 HOT_NOTES='修复评论区布局' npm run build:hot
+HOT_VERSION=1.1.1 HOT_NOTES='修复评论区布局' npm run build:hot
 ```
 
-把 `mobile/build/hot/` 下的 `1.0.8.zip` 和 `manifest.json` 一起[发布到站点](./operations.md#hot)。`HOT_NOTES` 可省略。资源版本使用三段数字，必须高于原生版本和已发布的资源版本。签名绑定站点和原生版本。此包只适用于同一站点、原生版本为 `1.0.7` 的设备。
+把 `mobile/build/hot/` 下的 `1.1.1.zip` 和 `manifest.json` 一起[发布到站点](./operations.md#hot)。`HOT_NOTES` 可省略。资源版本使用三段数字，必须高于原生版本和已发布的资源版本。签名绑定站点和原生版本。此包只适用于同一站点、原生版本为 `1.1.0` 的设备。
+
+**冷启动时自动更新。** App 启动时读取 `GET /api/bbs/app-update`，最多等 2 秒获取策略。发现兼容的资源包后，启动页展示版本号、下载进度和验证状态，完成后自动重载。无需确认或再次启动。检查超时、下载或校验失败时继续使用当前资源。从后台返回不会触发更新。
+
+**使用中手动检查。** 在「我的」点击版本号，选择「检查更新」。发现新的资源包时，点「立即更新」才会下载和重载，取消可继续使用当前页面。重载后尝试回到原页面。更新说明可随时点击版本号查看。
 
 ```mermaid
 flowchart TD
-    A[启动后检查更新] --> B{有兼容新版？}
-    B -->|否| C[继续使用当前版本]
-    B -->|是| D[验签、后台下载并核对 SHA-256]
-    D -->|失败| C
-    D -->|成功| E[下次冷启动加载新资源]
-    E --> F{按时就绪？}
-    F -->|是| G[保留新版]
-    F -->|否| H[回滚并跳过失败版本]
+    A[读取平台更新策略] --> B{要求升级安装包？}
+    B -->|是| C[提示安装新版]
+    B -->|否| D{有兼容的新版资源？}
+    D -->|否| E[检查可选整包升级]
+    D -->|有| F[验证签名]
+    F -->|自动或手动确认| G[下载并核对 SHA-256]
+    G -->|通过| H[重载并挂载页面]
+    H -->|按时就绪| I[确认成功并清理旧资源]
+    H -->|超时| J[回滚并跳过失败版本]
 ```
 
-更新不会打断输入。切到后台再回来仍使用当前资源。测试时先登录并保存草稿，确认下载完成后彻底退出再打开，检查版本、登录状态与草稿。新资源启动超时会触发 [Capacitor Updater 回滚](https://capgo.app/docs/plugins/updater/self-hosted/manual-update/)。修复后用更高的版本号重新发布。
+[更新逻辑](https://github.com/dawnim/laravel-simple/blob/main/mobile/updates.ts)核对站点、原生版本和资源版本，并验证签名与 ZIP 摘要。新资源加载后，[入口](https://github.com/dawnim/laravel-simple/blob/main/mobile/main.ts)在首个页面挂载后调用 `notifyAppReady()`。当前 `appReadyTimeout` 为 20 秒。超时会回到上次可用资源或安装包内置页面，同一原生版本跳过本次失败的资源版本。修复时请提高 `HOT_VERSION`。
 
-在后台「系统设置 → 应用更新」调整策略。
+沿用 [Capacitor Updater 的清理策略](https://capgo.app/docs/plugins/updater/api/)。新版启动成功后，插件清理上一个下载版本，也会清理失败的资源包。安装包内置页面始终可用。服务器另行[保留最近三份资源包](./operations.md#hot)。
 
-| 设置 | 行为 |
+### 整包升级策略 {#app-policy}
+
+先发布并试装新包，配置对应平台的[下载地址](#download)，再到「系统设置 → 应用更新」填写三段式版本号。Android 和 iOS 独立配置，比较的是 `app` 版本。各版本字段默认留空，未填写下载地址的平台不会弹出整包升级提示。
+
+| 设置 | 生效条件 |
 | --- | --- |
-| 开启热更新 | 默认开启。关闭后停止新下载。已下载的资源仍在下次冷启动生效，整包升级提示不受影响 |
-| Android 最低版本、iOS 最低版本 | 默认留空。设为 `1.0.7` 等版本号并配置对应的[下载地址](#download)后，更低版本会收到整包升级提示 |
-| 强制整包升级 | 默认关闭。开启后，低于最低版本的用户无法跳过升级提示。先验证下载链接可用 |
+| 开启热更新 | 默认开启。关闭后停止分发新资源，仍可提示整包升级 |
+| Android 最低版本、iOS 最低版本 | 低于最低版本时必须升级，无法跳过。优先级高于热更新 |
+| Android 最新版本、iOS 最新版本 | 低于最新版本时可选升级。有兼容的新资源时先热更新。「稍后再说」允许下次启动提醒，「忽略此版本」只跳过当前站点、当前平台的这一个版本。手动检查仍可看到 |
 
-原生代码、权限或插件变化需发整包。iOS 发布前核对 [App Store 审核指南 2.5.2](https://developer.apple.com/app-store/review/guidelines/#software-requirements)，不得通过下载代码新增或改变应用功能。
+例如最低版本为 `1.1.0`，最新版本为 `1.1.2`，且没有新资源时，`1.0.9` 必须升级，`1.1.0` 和 `1.1.1` 可选升级，`1.1.2` 不再提示。最低版本应小于或等于可下载的版本。
+
+**上线前验证。** 在测试站登录并保存草稿，分别验证启动时自动安装、手动检查后取消、断网启动。用测试密钥发布一个不调用 `notifyAppReady()` 的测试包，确认超时后回滚。再次启动，核对 `app` 和 `res`、登录状态及草稿，确认没有反复下载失败版本。
+
+原生代码、权限、插件或内置公钥变化需要发整包。先升级旧客户端，才能使用新增的原生能力。iOS 发布前核对 [App Store 审核指南 2.5.2](https://developer.apple.com/app-store/review/guidelines/#software-requirements)，不得通过下载代码新增或改变应用功能。
 
 ### Android 打包与试装 {#debug-apk}
 

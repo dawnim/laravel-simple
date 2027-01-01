@@ -1,6 +1,7 @@
 package media
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -15,24 +16,23 @@ import (
 )
 
 func Show(r *web.Request) *web.Response {
-	id, err := handlers.ID(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-	resource := r.PathValue("resource")
-	if resource == "" {
-		fileID, err := model.Query[models.User]().WhereEq("id", id).WhereEq("status", 1).Value[int64](r, "avatar_id")
-		if err != nil {
-			return web.Fail(err)
-		}
-		return Serve(r, fileID, true)
-	}
 	fileID, err := r.PathInt("attachment")
 	if err != nil || fileID <= 0 {
 		return web.Abort(404)
 	}
+	resource := r.PathValue("resource")
+	var id int64
+	if resource != "users" {
+		id, err = handlers.ID(r)
+		if err != nil {
+			return web.Fail(err)
+		}
+	}
 	var visible bool
 	switch resource {
+	case "users":
+		visible, err = model.Query[models.User]().WhereEq("unique_id", r.PathValue("id")).WhereEq("status", 1).
+			WhereEq("avatar_id", fileID).Exists(r)
 	case "announcements":
 		visible, err = models.VisibleAnnouncements(r).WhereEq("id", id).WhereJSONContains("image_ids", fileID).Exists(r)
 	case "topics":
@@ -44,8 +44,7 @@ func Show(r *web.Request) *web.Response {
 		if user == nil {
 			return web.Abort(401)
 		}
-		visible, err = model.Query[models.Message]().WhereEq("id", id).WhereNull("recalled_at").WhereNull("hidden_at").
-			WhereIn("conversation_id", actions.VisibleConversations(r, user.ID).Select("id")).WhereJSONContains("attachment_ids", fileID).Exists(r)
+		visible, err = messageFile(r, user.ID, id, fileID).Exists(r)
 	}
 	if err != nil {
 		return web.Fail(err)
@@ -54,6 +53,48 @@ func Show(r *web.Request) *web.Response {
 		return web.Abort(404)
 	}
 	return Serve(r, fileID, resource != "messages")
+}
+
+func messageFile(ctx context.Context, uid, id, fileID int64) *db.Query {
+	return db.Table("bbs_messages").WhereEq("id", id).WhereNull("recalled_at").WhereNull("hidden_at").
+		WhereIn("conversation_id", actions.VisibleConversations(ctx, uid).Select("id")).WhereJSONContains("attachment_ids", fileID)
+}
+
+func Played(r *web.Request) *web.Response {
+	id, err := handlers.ID(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	fileID, err := r.PathInt("attachment")
+	if err != nil || fileID <= 0 {
+		return web.Abort(404)
+	}
+	uid := models.CurrentUser(r).ID
+	err = db.Transaction(r, func(ctx context.Context) error {
+		sender, err := messageFile(ctx, uid, id, fileID).SharedLock().Value[int64](ctx, "sender_id")
+		if err != nil {
+			return err
+		}
+		files, err := actions.ChatAttachments(ctx, []int64{fileID}, 0)
+		if err != nil {
+			return err
+		}
+		if !strings.HasPrefix(files[fileID].Mime, "audio/") {
+			return web.Errorf(404, "语音消息不存在")
+		}
+		if sender == uid {
+			return nil
+		}
+		created, err := db.Table("bbs_message_plays").InsertOrIgnore(ctx, db.Values{"user_id": uid, "attachment_id": fileID})
+		if err != nil || created == 0 {
+			return err
+		}
+		return actions.Changed(ctx, "bbs.message.changed", id, uid)
+	})
+	if err != nil {
+		return web.Fail(err)
+	}
+	return web.NoContent()
 }
 
 // Serve streams an attachment after the caller verifies its business record.
@@ -74,7 +115,11 @@ func Serve(r *web.Request, fileID int64, public bool) *web.Response {
 		return web.Fail(err)
 	}
 	if !strings.HasPrefix(f.Mime, "image/") || f.Mime == "image/svg+xml" {
-		return web.DiskDownload(disk, f.Path, f.Name).WithHeader("Cache-Control", "private, no-store")
+		res := web.DiskDownload(disk, f.Path, f.Name).WithHeader("Cache-Control", "private, no-store")
+		if mime := actions.ChatMime(f.Mime, f.Name); strings.HasPrefix(mime, "audio/") {
+			res.WithHeader("Content-Type", mime)
+		}
+		return res
 	}
 	// 头像保留透明背景和动图，JPEG 照片优先使用预览。
 	query := r.URL.Query()
@@ -90,7 +135,7 @@ func Serve(r *web.Request, fileID int64, public bool) *web.Response {
 	}
 	// 列表图和带版本的头像可短暂复用，原图每次校验可见性。DiskFile 处理条件请求。
 	policy := "private, no-cache"
-	if !avatar && preview || avatar && query.Get("v") == fmt.Sprint(fileID) {
+	if preview || avatar && !query.Has("thumb") {
 		policy = "private, max-age=300, must-revalidate"
 	}
 	return res.WithHeader("Cache-Control", policy).WithHeader("ETag", fmt.Sprintf(`"%s-%t"`, f.SHA256, thumb))

@@ -30,14 +30,18 @@ func Update(r *web.Request) *web.Response {
 		if input.LastReadID <= read {
 			return nil
 		}
-		if _, err := db.Table("bbs_messages").WhereEq("conversation_id", member.ConversationID).WhereEq("id", input.LastReadID).Value[int64](ctx, "id"); err != nil {
+		peer, err := db.Table("bbs_messages as msg").
+			Join("bbs_conversation_users as peer", "peer.conversation_id", "=", "msg.conversation_id").
+			WhereEq("msg.conversation_id", member.ConversationID).WhereEq("msg.id", input.LastReadID).
+			WhereNe("peer.user_id", uid).Value[int64](ctx, "peer.user_id")
+		if err != nil {
 			return err
 		}
 		read = input.LastReadID
 		if _, err := db.Table("bbs_conversation_users").WhereEq("id", member.ID).Update(ctx, db.Values{"last_read_id": read}); err != nil {
 			return err
 		}
-		return actions.Changed(ctx, "bbs.read.changed", read, uid)
+		return actions.Changed(ctx, "bbs.read.changed", read, uid, peer)
 	})
 	if err != nil {
 		return web.Fail(err)

@@ -21,7 +21,9 @@
       if (matchMedia('(pointer: coarse)').matches) {
         TouchViewer.value = (await import('vant/es/image-preview')).default
       } else {
-        DesktopViewer.value = (await import('element-plus/es/components/image-viewer/index.mjs')).default
+        DesktopViewer.value = (
+          await import('element-plus/es/components/image-viewer/index.mjs')
+        ).default
       }
     } catch (error) {
       console.warn(error)
@@ -146,13 +148,13 @@
     z-index: 9999;
     top: calc(12px + env(safe-area-inset-top));
     right: 16px;
-    background: #20313bf2;
+    background: color-mix(in srgb, var(--fill) 30%, #17252d);
   }
   .image-preview .save-image {
     left: 16px;
   }
   .el-image-viewer__wrapper {
-    --el-text-color-regular: #20313bf2;
+    --el-text-color-regular: color-mix(in srgb, var(--fill) 30%, #17252d);
     --el-transition-duration: 0.18s;
     --viewer-bottom: calc(18px + env(safe-area-inset-bottom));
     touch-action: none;

@@ -10,11 +10,11 @@ import (
 )
 
 type User struct {
-	ID               int64  `json:"id"`
+	ID               int64  `json:"-"`
 	UniqueID         string `json:"unique_id"`
 	Username         string `json:"username"`
 	LoginRegion      string `json:"login_region,omitempty"`
-	Avatar           string `json:"avatar"`
+	Avatar           string `db:"-" json:"avatar"`
 	AvatarID         int64  `json:"avatar_id"`
 	Status           int64  `db:",default" json:"status"`
 	Balance          int64  `json:"balance"`
@@ -36,16 +36,32 @@ func (u User) AuthRememberToken() string { return "" }
 
 func CurrentUser(ctx context.Context) *User { return auth.User[User](ctx) }
 
+func AvatarURL(uniqueID string, fileID int64) string {
+	if fileID == 0 || uniqueID == "" {
+		return ""
+	}
+	return "/api/bbs/users/" + uniqueID + "/attachments/" + strconv.FormatInt(fileID, 10)
+}
+
 type Profile struct {
 	Moderator   int64  `json:"moderator"`
-	ID          int64  `json:"id"`
+	ID          int64  `json:"-"`
 	UniqueID    string `json:"unique_id"`
 	Username    string `json:"username"`
 	Name        string `json:"name"`
 	LoginRegion string `json:"login_region,omitempty"`
-	Avatar      string `json:"avatar"`
+	AvatarID    int64  `json:"-"`
+	Avatar      string `db:"-" json:"avatar"`
 }
 
 func Profiles() *db.Query {
-	return db.Table("users").Select("id", "unique_id", "username", "name", "avatar", "moderator")
+	return db.Table("users").Select("id", "unique_id", "username", "name", "avatar_id", "moderator")
+}
+
+func LoadProfiles(ctx context.Context, q *db.Query) ([]Profile, error) {
+	users, err := q.Get[Profile](ctx)
+	for i, user := range users {
+		users[i].Avatar = AvatarURL(user.UniqueID, user.AvatarID)
+	}
+	return users, err
 }

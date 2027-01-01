@@ -55,7 +55,7 @@ if (action === '--check') process.exit()
 if (mkdirSync(dest, { recursive: true })) chmodSync(dest, 0o755)
 const temp = mkdtempSync(join(dest, '.hot-'))
 try {
-  const manifest = JSON.stringify({ site, version, native, sha256, notes, signature })
+  const manifest = JSON.stringify({ site, version, native, sha256, notes, signature, size: zip.length })
   for (const [name, data] of [
     [file, zip],
     ['manifest.json', manifest]

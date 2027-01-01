@@ -19,7 +19,7 @@ import (
 )
 
 type NewMessage struct {
-	UserID        int64   `json:"user_id"`
+	UserID        string  `json:"user_id"`
 	RequestID     string  `json:"request_id"`
 	Content       string  `json:"content"`
 	AttachmentIDs []int64 `json:"attachment_ids"`
@@ -32,13 +32,6 @@ func SendMessage(ctx context.Context, code string, in NewMessage) (models.Messag
 	var message models.Message
 	if err := CanPost(ctx); err != nil {
 		return message, err
-	}
-	first := code == ""
-	if first {
-		if in.UserID <= 0 || in.UserID == uid {
-			return message, web.Errorf(422, "请选择其他用户")
-		}
-		code = fmt.Sprintf("dm:%d:%d", min(uid, in.UserID), max(uid, in.UserID))
 	}
 	limit := 2000
 	if code == "lobby" {
@@ -70,45 +63,43 @@ func SendMessage(ctx context.Context, code string, in NewMessage) (models.Messag
 
 	err := db.Transaction(ctx, func(ctx context.Context) error {
 		now := date.Now(ctx).Unix()
-		var added int64
-		if first {
+		var added, recipient int64
+		var conversation *db.Query
+		if code == "" {
 			var err error
-			added, err = db.Table("bbs_conversations").InsertOrIgnore(ctx, db.Values{"code": code, "last_message_id": 0, "created_at": now, "updated_at": now})
+			recipient, err = db.Table("users").WhereEq("unique_id", in.UserID).WhereEq("status", 1).Value[int64](ctx, "id")
 			if err != nil {
 				return err
 			}
+			if recipient == uid {
+				return web.Errorf(422, "请选择其他用户")
+			}
+			key := fmt.Sprintf("dm:%d:%d", min(uid, recipient), max(uid, recipient))
+			added, err = db.Table("bbs_conversations").InsertOrIgnore(ctx, db.Values{"code": key, "last_message_id": 0, "created_at": now, "updated_at": now})
+			if err != nil {
+				return err
+			}
+			conversation = db.Table("bbs_conversations").WhereEq("code", key)
+		} else {
+			conversation = models.ConversationID(code)
 		}
 		// Lock only this conversation so committed IDs stay in cursor order across workers.
-		conversationID, err := db.Table("bbs_conversations").WhereEq("code", code).LockForUpdate().Value[int64](ctx, "id")
+		conversationID, err := conversation.LockForUpdate().Value[int64](ctx, "id")
 		if err != nil {
 			return err
 		}
-		peer := in.UserID
 		if added > 0 {
 			if err := db.Table("bbs_conversation_users").Insert(ctx,
 				db.Values{"conversation_id": conversationID, "user_id": uid, "last_read_id": 0},
-				db.Values{"conversation_id": conversationID, "user_id": peer, "last_read_id": 0},
+				db.Values{"conversation_id": conversationID, "user_id": recipient, "last_read_id": 0},
 			); err != nil {
 				return err
 			}
-		} else if code != "lobby" {
-			members, err := model.Query[models.ConversationUser]().WhereEq("conversation_id", conversationID).LockForUpdate().Get(ctx)
-			if err != nil {
-				return err
-			}
-			if len(members) != 2 || members[0].UserID != uid && members[1].UserID != uid {
-				return web.Errorf(404, "会话不存在")
-			}
-			if members[0].BlockedAt != nil || members[1].BlockedAt != nil {
-				return web.Errorf(403, "当前无法发送私信")
-			}
-			peer = members[0].UserID
-			if peer == uid {
-				peer = members[1].UserID
-			}
 		}
+		var peer int64
 		if code != "lobby" {
-			if _, err := model.Query[models.User]().WhereEq("status", 1).WhereEq("id", peer).Value[int64](ctx, "id"); err != nil {
+			peer, err = privatePeer(ctx, conversationID, uid)
+			if err != nil {
 				return err
 			}
 		}
@@ -157,8 +148,29 @@ func SendMessage(ctx context.Context, code string, in NewMessage) (models.Messag
 		}
 		return Changed(ctx, "bbs.message.changed", message.ID, uid, peer)
 	})
+	if code == "" {
+		code = models.DirectCode(message.ConversationID)
+	}
 	message.ConversationCode = code
 	return message, err
+}
+
+func privatePeer(ctx context.Context, conversationID, uid int64) (int64, error) {
+	members, err := model.Query[models.ConversationUser]().WhereEq("conversation_id", conversationID).LockForUpdate().Get(ctx)
+	if err != nil {
+		return 0, err
+	}
+	if len(members) != 2 || members[0].UserID != uid && members[1].UserID != uid {
+		return 0, web.Errorf(404, "会话不存在")
+	}
+	if members[0].BlockedAt != nil || members[1].BlockedAt != nil {
+		return 0, web.Errorf(403, "当前无法发送私信")
+	}
+	peer := members[0].UserID
+	if peer == uid {
+		peer = members[1].UserID
+	}
+	return model.Query[models.User]().WhereEq("status", 1).WhereEq("id", peer).Value[int64](ctx, "id")
 }
 
 func RecallMessage(ctx context.Context, id int64) error {
@@ -198,6 +210,14 @@ func RecallMessage(ctx context.Context, id int64) error {
 
 // 保留消息 ID 用于分页和引用，移除正文及附件引用。
 func clearMessage(ctx context.Context, message *models.Message) error {
+	if _, err := db.Table("bbs_message_reactions").WhereEq("message_id", message.ID).Delete(ctx); err != nil {
+		return err
+	}
+	if len(message.AttachmentIDs.V) > 0 {
+		if _, err := db.Table("bbs_message_plays").WhereIn("attachment_id", message.AttachmentIDs.V).Delete(ctx); err != nil {
+			return err
+		}
+	}
 	if _, err := SyncFiles(ctx, message.SenderID, "message", message.AttachmentIDs.V, nil); err != nil {
 		return err
 	}

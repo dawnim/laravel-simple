@@ -9,10 +9,11 @@
     UsersRound,
     MessageCircleMore
   } from 'lucide-vue-next'
+  import { excerpt } from '../../api/messages'
   import { bbs } from '../../api/request'
   import { mobile, refreshUnread, time, unread } from '../../forum'
   import { requireLogin, viewer } from '../../session'
-  import type { Profile, Conversation, Message, Notice } from '../../types'
+  import type { Profile, Conversation, Notice } from '../../types'
   import { usePage } from '../../composables/pages'
   import { useList } from '../../composables/list'
   import { t } from '../../i18n'
@@ -59,13 +60,14 @@
   const selected = computed<Conversation | undefined>(() => {
     if (route.query.to)
       return (
-        conversations.value?.find((c) => c.peer?.id === Number(route.query.to)) ||
-        (pending.value?.id === Number(route.query.to)
+        conversations.value?.find((c) => c.peer?.unique_id === route.query.to) ||
+        (pending.value?.unique_id === route.query.to
           ? {
               id: '',
               peer: pending.value,
               unread_count: 0,
               last_read_id: 0,
+              peer_last_read_id: 0,
               first_unread_id: 0,
               blocked: false
             }
@@ -108,11 +110,6 @@
     const user = await bbs.user(String(to))
     if (route.query.to === to) pending.value = user
   })
-  function excerpt(m?: Message) {
-    if (!m) return t('来聊聊吧')
-    if (m.recalled_at || m.hidden_at) return t('消息已不可见')
-    return m.content || (m.attachments?.[0]?.mime.startsWith('image/') ? t('[图片]') : t('[文件]'))
-  }
   async function readAll() {
     await bbs.readNotices(notifications.value!.through_id)
     await Promise.all([loadNotices(), refreshUnread()])
@@ -168,7 +165,7 @@
           <i v-else class="peer-icon"><UsersRound /></i>
           <div>
             <b>{{ c.peer?.name || t('聊天广场') }}</b>
-            <small>{{ excerpt(c.last_message) }}</small>
+            <small>{{ excerpt(t, c.last_message) }}</small>
           </div>
           <sup v-if="c.unread_count">{{ c.unread_count }}</sup>
         </RouterLink>
@@ -272,7 +269,7 @@
     </section>
     <Chat
       v-else-if="selected"
-      :key="selected.id || selected.peer?.id"
+      :key="selected.id || selected.peer?.unique_id"
       :conversation="selected"
       @refresh="loadConversations"
       @preview="selected.last_message = $event"
@@ -288,7 +285,11 @@
       />
       <div class="empty" v-else>
         <MessageCircleMore />
-        <button v-if="detail" @click="loadConversations">{{ t('重新加载') }}</button>
+        <template v-if="detail && conversations && !route.query.to">
+          {{ t('会话不存在') }}
+          <RouterLink to="/messages/chat" replace>{{ t('返回消息列表') }}</RouterLink>
+        </template>
+        <button v-else-if="detail" @click="loadConversations">{{ t('重新加载') }}</button>
         <template v-else>{{ t('选择一条会话开始聊天') }}</template>
       </div>
     </template>

@@ -1,6 +1,7 @@
 package messages
 
 import (
+	"net/http"
 	"slices"
 
 	"go.laravel.com/model"
@@ -12,7 +13,7 @@ import (
 
 func Index(r *web.Request) *web.Response {
 	code := r.PathValue("id")
-	conversation, err := actions.VisibleConversations(r, models.CurrentUser(r).ID).WhereEq("code", code).First(r)
+	conversation, err := actions.VisibleConversations(r, models.CurrentUser(r).ID).WhereEq("id", models.ConversationID(code)).First(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -69,7 +70,7 @@ func Index(r *web.Request) *web.Response {
 	}
 	after := len(rows) > 0 && rows[len(rows)-1].ID < conversation.LastMessageID
 	for i := range rows {
-		rows[i].ConversationCode = conversation.Code
+		rows[i].ConversationCode = code
 	}
 	items, err := actions.ChatMessages(r, rows)
 	if err != nil {
@@ -117,6 +118,28 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	return web.NoContent()
+}
+
+func Reaction(r *web.Request) *web.Response {
+	id, err := r.PathInt("id")
+	if err != nil {
+		return web.Fail(err)
+	}
+	var emoji *string
+	if r.Method == http.MethodPut {
+		input, err := r.Bind[struct {
+			Emoji string `json:"emoji"`
+		}]()
+		if err != nil {
+			return web.Fail(err)
+		}
+		emoji = &input.Emoji
+	}
+	items, err := actions.ReactToMessage(r, id, emoji)
+	if err != nil {
+		return web.Fail(err)
+	}
+	return web.JSON(map[string]any{"reactions": items})
 }
 
 func Moderate(r *web.Request) *web.Response {

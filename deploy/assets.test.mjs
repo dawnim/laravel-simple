@@ -47,6 +47,7 @@ test('热更新只发布签名匹配的兼容版本，保留最近三份资源',
     assert.notEqual(publish('1.0.12', options).status, 0)
   }
   assert.equal(JSON.parse(readFileSync(entry)).version, '1.0.11')
+  assert.equal(JSON.parse(readFileSync(entry)).size, Buffer.byteLength('1.0.11'))
   assert.equal(readFileSync(join(dest, '1.0.11.zip'), 'utf8'), '1.0.11')
   assert.ok(!existsSync(join(dest, '1.0.12.zip')))
 })

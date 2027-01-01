@@ -39,9 +39,9 @@
         <view class="lobby-people">
           <button
             v-for="user in members.items"
-            :key="user.id"
+            :key="user.unique_id"
             class="small"
-            @tap="Taro.navigateTo({ url: '/pages/profile?user=' + user.id })"
+            @tap="Taro.navigateTo({ url: '/pages/profile?user=' + user.unique_id })"
           >
             <Avatar :user="user" :size="44" />
             <view class="ellipsis">{{ user.name }}</view>

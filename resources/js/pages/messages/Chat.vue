@@ -4,6 +4,8 @@
   import { useRoute, useRouter } from 'vue-router'
   import {
     ArrowDown,
+    Check,
+    CheckCheck,
     ShieldBan,
     ShieldCheck,
     SquarePen,
@@ -22,6 +24,7 @@
     mobile,
     moderator,
     ban,
+    confirmAction,
     muteNotice,
     notice,
     unread,
@@ -43,7 +46,7 @@
   import LobbySettings from './LobbySettings.vue'
   import { usePage } from '../../composables/pages'
   import { unavailable } from '../../composables/list'
-  import { mergeMessages } from '../../api/messages'
+  import { mergeMessages, reactionChoices } from '../../api/messages'
   const requestId = createSubmission()
   const props = defineProps<{ conversation: Conversation }>()
   const emit = defineEmits<{ refresh: []; preview: [message: Message] }>()
@@ -69,6 +72,13 @@
   const reply = ref<Message>()
   const quote = ref(false)
   const active = ref<number>()
+  watch(
+    active,
+    (id) => {
+      if (id) container.value?.querySelector('.message-tools')?.scrollIntoView({ block: 'nearest' })
+    },
+    { flush: 'post' }
+  )
   const editor = ref<HTMLDialogElement>()
   const edit = ref({ id: 0, content: '' })
   const saving = ref(false)
@@ -89,7 +99,7 @@
     newest = 0,
     timer = 0
 
-  const draftKey = 'chat.' + (props.conversation.peer?.id || id)
+  const draftKey = 'chat.' + (props.conversation.peer?.unique_id || id)
   watch([() => reply.value?.id, quote], () => (pending.value = undefined))
   async function history(mode: HistoryMode, target = 0) {
     if (!id) return
@@ -236,6 +246,11 @@
   watch(resync, () => {
     if (!lobby || unread.lobby_enabled) history('sync')
   })
+  // 广场语音是否已听只同步给本人的其他设备。
+  if (lobby)
+    watch(privateChange, (change) => {
+      if (change && messages.value.some((m) => m.id === change.id)) history('sync', change.id)
+    })
   watch(lobby ? lobbyChange : privateChange, (change) => {
     if (!change || document.hidden) return
     if (change.id <= (messages.value.at(-1)?.id || 0)) {
@@ -349,7 +364,7 @@
         attachment_ids: draft.ids,
         reply_to_id: target?.id,
         is_quote: !!target && quote.value,
-        user_id: id ? undefined : props.conversation.peer!.id
+        user_id: id ? undefined : props.conversation.peer!.unique_id
       }
       const result = await bbs.send(id, { ...data, request_id: requestId(data) })
       requestId.reset()
@@ -398,7 +413,7 @@
   async function recall(msg: Message, remove = false) {
     active.value = undefined
     if (remove) {
-      if (!confirm(t('确定删除这条消息吗？'))) return
+      if (!(await confirmAction(t('确定删除这条消息吗？')))) return
       await bbs.deleteMessage(msg.id)
     } else await bbs.recall(msg.id)
     msg.recalled_at = Math.floor(Date.now() / 1000)
@@ -415,6 +430,11 @@
   function longPress(id: number) {
     timer = window.setTimeout(() => (active.value = id), 480)
   }
+  async function react(msg: Message, emoji: string) {
+    active.value = undefined
+    await bbs.reactMessage(msg, emoji)
+    if (!down.value && !after.value) await nextTick(latest)
+  }
   function respond(msg: Message, withQuote: boolean) {
     reply.value = msg
     quote.value = withQuote
@@ -430,7 +450,11 @@
 <template>
   <section class="conversation">
     <PageBar fallback="/messages/chat">
-      <RouterLink v-if="conversation.peer" :to="'/u/' + conversation.peer.id" class="row author">
+      <RouterLink
+        v-if="conversation.peer"
+        :to="'/u/' + conversation.peer.unique_id"
+        class="row author"
+      >
         <Avatar v-if="!mobile" :user="conversation.peer" />
         <span class="author-name">{{ conversation.peer.name }}</span>
       </RouterLink>
@@ -482,34 +506,74 @@
           :id="'m-' + m.id"
           class="msg"
           :data-id="m.id"
-          :class="{ mine: m.sender?.id === viewer?.id }"
+          :class="{ mine: m.sender?.unique_id === viewer?.unique_id }"
         >
           <small v-if="m.recalled_at || m.hidden_at" class="unavailable">
             {{ m.recalled_at ? t('消息已撤回') : t('消息已隐藏') }}
           </small>
           <template v-else>
-            <RouterLink :to="'/u/' + m.sender.id"><Avatar :user="m.sender" /></RouterLink>
+            <RouterLink :to="'/u/' + m.sender.unique_id"><Avatar :user="m.sender" /></RouterLink>
             <div class="bubble-wrap">
               <div class="row msg-info">
                 {{ m.sender.name }}
                 <time>{{ time(m.created_at) }}</time>
+                <template v-if="!lobby && m.sender.unique_id === viewer?.unique_id">
+                  <CheckCheck
+                    v-if="m.id <= conversation.peer_last_read_id"
+                    class="read"
+                    :aria-label="t('已读')"
+                  />
+                  <Check v-else :aria-label="t('未读')" />
+                </template>
               </div>
-              <div
-                class="bubble"
-                @click.stop
-                @contextmenu.prevent="active = m.id"
-                @touchstart="longPress(m.id)"
-                @touchmove="release"
-                @touchend="release"
-              >
-                <button v-if="m.quote" class="quoted" @click="history('open', m.reply_to_id)">
-                  {{ m.quote.name }}
-                  {{ m.quote.content || (m.quote.name ? t('[附件]') : t('原消息已不可见')) }}
+              <div class="row bubble-line">
+                <div
+                  class="bubble"
+                  @click.stop
+                  @contextmenu.prevent="active = m.id"
+                  @touchstart="longPress(m.id)"
+                  @touchmove="release"
+                  @touchend="release"
+                  @touchcancel="release"
+                >
+                  <button v-if="m.quote" class="quoted" @click="history('open', m.reply_to_id)">
+                    {{ m.quote.name }}
+                    {{ m.quote.content || (m.quote.name ? t('[附件]') : t('原消息已不可见')) }}
+                  </button>
+                  <Body v-if="m.content" :text="m.content" :mentions="mentions" />
+                  <ChatFiles v-if="m.attachments?.length" :message="m" @resize="adjustHistory" />
+                </div>
+                <button
+                  class="round more-actions"
+                  :aria-expanded="active === m.id"
+                  :aria-label="t('消息操作')"
+                  @click.stop="active = active === m.id ? undefined : m.id"
+                >
+                  <Ellipsis />
                 </button>
-                <Body v-if="m.content" :text="m.content" :mentions="mentions" />
-                <ChatFiles v-if="m.attachments?.length" :message="m" @resize="adjustHistory" />
+              </div>
+              <div v-if="m.reactions?.length" class="message-reactions row">
+                <button
+                  v-for="item in m.reactions"
+                  :key="item.emoji"
+                  :aria-pressed="item.mine"
+                  @click="react(m, item.emoji)"
+                >
+                  <span>{{ item.emoji }}</span
+                  >{{ item.count }}
+                </button>
               </div>
               <div v-if="active === m.id" class="message-tools row" @click.stop>
+                <div class="reaction-picker" role="group" :aria-label="t('表情回应')">
+                  <button
+                    v-for="emoji in reactionChoices"
+                    :key="emoji"
+                    :aria-pressed="m.reactions?.some((item) => item.mine && item.emoji === emoji)"
+                    @click="react(m, emoji)"
+                  >
+                    {{ emoji }}
+                  </button>
+                </div>
                 <button @click="respond(m, false)">
                   <Reply />
                   {{ t('回复') }}
@@ -523,7 +587,10 @@
                   {{ t('复制') }}
                 </button>
                 <button
-                  v-if="m.sender.id === viewer?.id && Date.now() / 1000 - m.created_at <= 120"
+                  v-if="
+                    m.sender.unique_id === viewer?.unique_id &&
+                    Date.now() / 1000 - m.created_at <= 120
+                  "
                   @click="recall(m)"
                 >
                   <Undo2 />
@@ -533,7 +600,7 @@
                   <button @click="editMessage(m)"><SquarePen />{{ t('编辑') }}</button>
                   <button @click="recall(m, true)"><Trash2 />{{ t('删除') }}</button>
                   <button
-                    v-if="m.sender.id !== viewer?.id && !m.sender.moderator"
+                    v-if="m.sender.unique_id !== viewer?.unique_id && !m.sender.moderator"
                     @click="
                       () => {
                         active = undefined
@@ -546,13 +613,6 @@
                 </template>
               </div>
             </div>
-            <button
-              class="round more-actions"
-              :aria-label="t('消息操作')"
-              @click.stop="active = active === m.id ? undefined : m.id"
-            >
-              <Ellipsis />
-            </button>
           </template>
         </div>
       </template>

@@ -20,7 +20,7 @@ func RevokeSessions(ctx context.Context, id int64) error {
 	}
 	return db.AfterCommit(ctx, func(ctx context.Context) error {
 		for _, sid := range sessions {
-			services.Disconnect(ctx, models.User{ID: id, SessionID: sid}.MemberID())
+			services.Disconnect(ctx, models.User{SessionID: sid}.MemberID())
 		}
 		return nil
 	})

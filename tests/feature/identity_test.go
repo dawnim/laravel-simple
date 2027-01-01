@@ -28,7 +28,18 @@ func TestForumUserNumber(t *testing.T) {
 	if err != nil || len(number) < 7 || strings.Contains(number, "4") {
 		t.Fatal(number, err)
 	}
-	user.GetJSON("/api/profile").AssertOK().AssertJSONPath("unique_id", number)
+	user.GetJSON("/api/profile").AssertOK().AssertJSONPath("unique_id", number).AssertJSONMissingPath("id")
+	c.GetJSON("/api/bbs/users/"+number).AssertOK().AssertJSONPath("username", "river").AssertJSONMissingPath("id")
+	c.GetJSON(fmt.Sprintf("/api/bbs/users/%d", id)).AssertStatus(404)
+	c.Get(fmt.Sprintf("/u/%d", id)).AssertStatus(404)
+	topic := user.PostJSON(feed, map[string]any{"board_id": 1, "request_id": "demo", "text": "海边"}).AssertOK().
+		AssertJSONMissingPath("user_id").AssertJSONMissingPath("author.id").AssertJSONPath("author.unique_id", number).JSON[models.Topic]()
+	path := fmt.Sprintf("/t/%d", topic.ID)
+	user.PostJSON(fmt.Sprintf("%s/%d/replies", feed, topic.ID), map[string]string{"request_id": "reply", "content": "听风"}).AssertOK().
+		AssertJSONMissingPath("user_id").AssertJSONMissingPath("author.id").AssertJSONPath("author.unique_id", number)
+	c.Get(path).AssertOK().AssertSeeHTML(`href="/u/` + number + `"`).AssertDontSeeHTML(fmt.Sprintf(`href="/u/%d"`, id)).AssertDontSeeHTML(`"user_id":`)
+	c.GetJSON(fmt.Sprintf("%s?user_id=%d", feed, id)).AssertOK().AssertJSONPath("total", 0)
+	manager.GetJSON(community+"/users").AssertOK().AssertJSONPath("data.items.0.id", id)
 	user.GetJSON("/api/bbs/users?keyword="+number).AssertOK().AssertJSONPath("items.0.unique_id", number)
 	user.PatchJSON("/api/bbs/me", map[string]string{"name": "溪流", "unique_id": "1234567"}).
 		AssertOK().AssertJSONPath("name", "溪流").AssertJSONPath("unique_id", number)
@@ -72,7 +83,7 @@ func TestProfileLoginRegion(t *testing.T) {
 	c.GetJSON(path).AssertOK().AssertJSONPath("login_region", "杭州市")
 	login["password"] = "pass1234"
 	c.WithIP("2001:4860:4860::8888").PostJSON("/api/login", login).AssertOK()
-	c.Get(fmt.Sprintf("/u/%d", id)).AssertOK().AssertSee("纽约").AssertDontSee("2001:4860:4860::8888")
+	c.Get(fmt.Sprintf("/u/%s", publicUID(c, id))).AssertOK().AssertSee("纽约").AssertDontSee("2001:4860:4860::8888")
 	user.WithIP("8.8.8.8").PostJSON(feed, map[string]any{"board_id": 1, "text": "旅途", "request_id": "trip"}).AssertOK().AssertJSONPath("region", "美国")
 	c.GetJSON(path).AssertOK().AssertJSONPath("login_region", "纽约")
 	c.WithIP("10.0.0.8").PostJSON("/api/login", login).AssertOK()
@@ -93,4 +104,23 @@ func TestPublishedRegion(t *testing.T) {
 	user.WithIP("1.1.1.1").PostJSON(feed, map[string]any{"board_id": 1, "text": "无城市", "request_id": "d"}).AssertOK().AssertJSONPath("region", "昆士兰")
 	user.WithIP("8.8.8.8").PostJSON(feed, map[string]any{"board_id": 1, "text": "仅国家", "request_id": "e"}).AssertOK().AssertJSONPath("region", "美国")
 	user.WithIP("10.0.0.8").PostJSON(feed, map[string]any{"board_id": 1, "text": "内网", "request_id": "c"}).AssertOK().AssertJSONPath("region", "")
+}
+
+func TestMomentPlace(t *testing.T) {
+	c := regionClient(t)
+	user, _ := forumUser(c, "june")
+	topic := user.WithIP("223.5.5.5").PostJSON(feed, map[string]any{
+		"board_id": 1, "request_id": "walk", "text": "春日散步",
+		"place": " 西湖\n 断桥 ", "region": "伪造", "latitude": 30.234, "longitude": 120.123,
+	}).AssertOK().AssertJSONPath("region", "杭州市").AssertJSONPath("place", "西湖 断桥").
+		AssertJSONMissingPath("latitude").AssertJSONMissingPath("longitude").JSON[models.Topic]()
+	path := fmt.Sprintf("%s/%d", feed, topic.ID)
+	c.GetJSON(feed).AssertOK().AssertJSONPath("items.0.place", "西湖 断桥")
+	c.Get(fmt.Sprintf("/t/%d", topic.ID)).AssertOK().AssertSeeHTML("西湖 断桥")
+	user.PatchJSON(path, map[string]string{"text": "晚风"}).AssertOK().AssertJSONPath("place", "西湖 断桥")
+	user.PatchJSON(path, map[string]string{"place": strings.Repeat("岛", 81)}).AssertStatus(422)
+	user.PatchJSON(path, map[string]string{"place": "湖滨"}).AssertOK().AssertJSONPath("place", "湖滨")
+	user.PatchJSON(path, map[string]string{"place": ""}).AssertOK().AssertJSONMissingPath("place").AssertJSONPath("region", "杭州市")
+	user.PatchJSON(path, map[string]string{"place": "西湖"}).AssertOK()
+	user.PatchJSON(path, map[string]string{"title": "游记", "content": "长文"}).AssertOK().AssertJSONMissingPath("place")
 }
