@@ -4,7 +4,9 @@
 
 ## 选图与复用 {#library}
 
-发动态、回复或聊天时，点图库图标查看最近的图片。聊天时还可以点回形针查看最近的附件。电脑端在按钮旁弹出小窗，手机端在键盘位置展开。
+发动态时，点图库图标或「添加图片」打开个人图库。点左上角的「＋」从本机上传，新图会自动选中。图片上的数字表示顺序，再点一次即可取消选择。点「完成」返回动态，点图片右上角的「×」只移除这次的配图，图库里的原图会保留。
+
+回复或聊天时，点图库图标查看最近的图片。聊天时还可以点回形针查看最近的附件。电脑端在按钮旁弹出小窗，手机端在键盘位置展开。
 
 点「＋」从本机选择图片或文件。要找更早的内容，点右上角的「个人图库」或「我的附件」，按文件名搜索。微信小程序还可以在「个人图库」的搜索框粘贴[图片公开地址](#sharing)，点「添加图片」完成导入。
 
@@ -101,7 +103,9 @@ export async function uploadImages(files: File[]) {
 
 客户端先计算 SHA-256，再请求 `/api/attachments/preflight`。预检只复用当前用户有权使用的附件。需要传输时，8 MiB 以内的文件直接上传，更大的文件按 4 MiB 分片，重试时跳过已完成的分片。
 
-[提交动态](./forum.md#publish)时把返回的编号数组传入 `image_ids`。这里需要的是 `admin_attachments.id`。保存后，使用接口返回的主题附件编号访问 `/api/bbs/topics/{id}/attachments/{attachment}`，不再使用提交前的图库编号。
+[提交动态](./forum.md#publish)时，将图库附件编号（`admin_attachments.id`）按最终展示顺序放入 `image_ids`。保存后，使用接口返回的主题附件编号访问 `/api/bbs/topics/{id}/attachments/{attachment}`。
+
+作者编辑自己的动态时，请求 `GET /api/bbs/topics/{id}?preview=1`。若原图仍在个人图库，`gallery_ids` 会将主题附件编号映射到图库编号，供选图时标记已选项。调整顺序时，原有配图沿用主题附件编号，新增配图使用图库编号，一起按新顺序提交。即使作者已从图库移除原图，也可以调整原有配图的顺序。
 
 [用户路由](https://github.com/dawnim/laravel-simple/blob/main/routes/api.go)通过 `UserAttachments` 绑定当前账号。[图片读取接口](https://github.com/dawnim/laravel-simple/blob/main/handlers/media/media.go)会核对主题可见性与附件归属。粘贴本站图片时调用 `/api/attachments/resolve`，导入外部图片时调用 `/api/attachments/remote`。普通网页链接仍以文字显示。
 

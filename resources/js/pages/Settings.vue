@@ -1,7 +1,17 @@
 <script setup lang="ts">
   import { onMounted, ref, watch } from 'vue'
   import { useRoute } from 'vue-router'
-  import { Camera, Eye, Upload, Check, Images, X } from 'lucide-vue-next'
+  import {
+    Camera,
+    Eye,
+    Upload,
+    Check,
+    Images,
+    X,
+    Fingerprint,
+    LockKeyhole,
+    ChevronRight
+  } from 'lucide-vue-next'
   import { imageAccept } from '@dawnim/laravel-admin/media'
   import { api, upload, bbs } from '../api/request'
   import { requireLogin, viewer } from '../session'
@@ -44,10 +54,7 @@
   const library = ref<InstanceType<typeof AttachmentLibrary>>()
   const attachments = useAttachments()
   const picker = ref<HTMLInputElement>()
-  const privacyLock = ref(device.app?.privacyLock)
-  async function toggleLock() {
-    if (await device.app!.setPrivacyLock(!privacyLock.value)) privacyLock.value = !privacyLock.value
-  }
+  const privacy = device.app?.privacy
   const busy = ref(false)
   watch(
     () => profile.value.avatar,
@@ -213,21 +220,44 @@
           :aria-pressed="preference === 'auto'"
           :class="{ active: preference === 'auto' }"
           @click="preference = 'auto'"
-          >{{ t('自动') }}</button
         >
+          {{ t('自动') }}
+        </button>
         <button
           v-for="lang in languages"
           :key="lang.code"
           :aria-pressed="preference === lang.code"
           :class="{ active: preference === lang.code }"
           @click="preference = lang.code"
-          >{{ lang.name }}</button
         >
+          {{ lang.name }}
+        </button>
       </div>
-      <button role="switch" class="row" :aria-checked="privacyLock" @click="toggleLock">
-        {{ t('应用锁') }}<i class="push toggle" />
-      </button>
-      <small>{{ t('打开应用或从后台返回时，验证指纹、面容或锁屏密码。') }}</small>
+      <section v-if="privacy" class="privacy">
+        <h3>{{ t('应用锁') }}</h3>
+        <small>{{ t('打开应用或从后台返回时验证身份。') }}</small>
+        <button
+          class="row"
+          role="switch"
+          :aria-checked="privacy.enabled"
+          @click="privacy.edit('pattern')"
+        >
+          <LockKeyhole />{{ t('图案解锁') }}<i class="push toggle" />
+        </button>
+        <button
+          class="row"
+          role="switch"
+          :aria-checked="privacy.biometric"
+          :disabled="!privacy.enabled"
+          @click="privacy.edit('biometric')"
+        >
+          <Fingerprint />{{ t('指纹或面容解锁') }}<i class="push toggle" />
+        </button>
+        <button v-if="privacy.enabled" class="row change" @click="privacy.edit('change')">
+          {{ t('修改解锁图案') }}<ChevronRight class="push" />
+        </button>
+        <small v-else>{{ t('请先设置解锁图案，再开启指纹或面容解锁。') }}</small>
+      </section>
     </template>
     <section id="points" class="points">
       <h3 class="row">
@@ -348,6 +378,20 @@
       border-radius: 20px 20px 0 0;
     }
   }
+  .privacy button {
+    width: 100%;
+    min-height: 48px;
+    font-size: 15px;
+  }
+  .privacy svg {
+    color: var(--accent);
+  }
+  .privacy .change {
+    padding-left: 28px;
+    color: var(--accent);
+    font-size: 14px;
+  }
+  .privacy,
   .points,
   .bill {
     border-top: 1px solid var(--line);

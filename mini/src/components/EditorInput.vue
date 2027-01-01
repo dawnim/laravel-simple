@@ -14,6 +14,7 @@
     emojiSend?: boolean
     available?: number
     sending?: boolean
+    selection?: number[]
   }>()
   const value = defineModel<string>({ required: true })
   const emit = defineEmits<{
@@ -31,6 +32,7 @@
   const panel = ref<Panel | ''>(props.reply === 'emoji' ? 'emoji' : '')
   const focused = ref(props.reply === 'keyboard')
   const height = ref(0)
+  const library = ref<InstanceType<typeof Library>>()
   let cursor = -1
   let panelHeight = Math.min(280, Math.round(Taro.getWindowInfo().windowHeight * 0.38))
   const space = computed(() => (panel.value ? panelHeight : height.value))
@@ -47,6 +49,11 @@
     if (index !== undefined && index >= 0) cursor = index
   }
   function toggle(name: Panel) {
+    if (name === 'images' && props.selection) {
+      close()
+      library.value?.open(9)
+      return
+    }
     panel.value = panel.value === name ? '' : name
     focused.value = !panel.value
     if (panel.value && height.value) Taro.hideKeyboard()
@@ -64,11 +71,14 @@
     if (height.value) Taro.hideKeyboard()
   }
   onBeforeUnmount(close)
-  defineExpose({ insert, close })
+  defineExpose({ insert, close, toggle })
 </script>
 
 <template>
-  <view class="editor-input" :class="{ 'chat-entry': chat, 'reply-entry': reply }">
+  <view
+    class="editor-input"
+    :class="{ 'chat-entry': chat, 'reply-entry': reply, 'moment-entry': selection && !space }"
+  >
     <view class="entry-text">
       <textarea
         :id="chat ? 'chat-input' : 'content'"
@@ -129,6 +139,7 @@
       </button>
       <slot />
     </view>
+    <slot v-if="!space" name="photos" />
     <view class="entry-panel" :style="{ height: space ? space + 'px' : 'var(--bottom)' }">
       <scroll-view v-if="panel === 'emoji'" :scroll-y="true" style="height: 100%">
         <view class="entry-emojis">
@@ -136,6 +147,8 @@
         </view>
       </scroll-view>
       <Library
+        ref="library"
+        :selection="selection"
         :panel="panel === 'emoji' ? '' : panel"
         :available="available"
         :instant="chat"
@@ -163,6 +176,9 @@
   .composer .entry-text textarea {
     height: 100%;
     line-height: 1.75;
+  }
+  .moment-entry .entry-text {
+    flex: 0 0 clamp(86px, 14vh, 140px);
   }
   .reply-entry {
     max-height: calc(100vh - 110px);

@@ -66,35 +66,11 @@
         color: inherit;
         opacity: 0.85;
       }
-      :is(.forum-start, #privacy) img {
+      .forum-start img {
         content: var(--island);
       }
-      #privacy[open] {
-        display: grid;
-        place-content: center;
-        justify-items: center;
-        gap: 18px;
-        width: 100%;
-        height: 100%;
-        max-width: none;
-        max-height: none;
-        border: 0;
-        padding: 0;
-        background: var(--bg);
-      }
-      body:has(#privacy[open]) > :not(#privacy) {
+      body:has(#privacy[open]) > :not(#app-lock) {
         visibility: hidden;
-      }
-      #privacy::before {
-        content: '';
-        position: fixed;
-        inset: auto 0 0;
-        height: min(29vh, 245px);
-        background: var(--bay) center bottom / contain no-repeat;
-        pointer-events: none;
-      }
-      #upgrade .row {
-        justify-content: space-around;
       }
     </style>
   </head>
@@ -109,21 +85,8 @@
       </div>
       <a href=""></a>
     </dialog>
-    <dialog id="privacy" data-force="1">
-      <img src="../public/pwa/island.svg" width="68" height="68" alt="" />
-      <button class="primary"></button>
-    </dialog>
-    <dialog id="upgrade" class="panel auth" aria-labelledby="upgrade-title">
-      <form method="dialog" class="stack">
-        <h3 id="upgrade-title"></h3>
-        <p></p>
-        <a class="primary" target="_blank" rel="noopener"></a>
-        <div class="row">
-          <button value="ignore" class="quiet"></button>
-          <button value="later"></button>
-        </div>
-      </form>
-    </dialog>
+    <div id="app-lock"></div>
+    <div id="app-update"></div>
     <dialog id="confirm-update" class="panel auth" aria-labelledby="confirm-title">
       <form method="dialog" class="stack">
         <h3 id="confirm-title"></h3>

@@ -27,7 +27,11 @@ export const galleryMode = computed(() =>
 )
 narrow.onchange = (e) => (mobile.value = e.matches)
 export const toast = ref('')
-export const gallery = shallowRef<{ images: string[]; index: number }>()
+export const gallery = shallowRef<{
+  images: string[]
+  index: number
+  onChange?: (index: number) => void
+}>()
 watch(viewer, (user) => {
   if (user) return
   Object.assign(unread, emptyUnread)
@@ -41,8 +45,8 @@ export function notice(message: string) {
   clearTimeout(timer)
   timer = window.setTimeout(() => (toast.value = ''), 2800)
 }
-export function openImages(images: string[], index = 0) {
-  gallery.value = { images, index }
+export function openImages(images: string[], index = 0, onChange?: (index: number) => void) {
+  gallery.value = { images, index, onChange }
 }
 export const question = ref({ message: '', action: '' })
 export const confirmation = ref<HTMLDialogElement>()

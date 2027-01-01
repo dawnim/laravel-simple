@@ -27,6 +27,7 @@ Use the table to locate common files. For changes across clients, see the [commu
 | Add a color palette | `resources/js/palettes.json` and the [interface translations](./forum.md#languages) |
 | Change the HTML returned for a public topic | `handlers/forum/` and `resources/views/forum.html` |
 | Adjust the camera or the system share sheet | `mobile/main.ts` and the corresponding [native project](./mobile.md#native) |
+| Customize [app lock](./mobile.md#app-lock) | `mobile/Privacy.vue`, `mobile/PatternGrid.vue` and `mobile/privacy.ts` |
 
 ### laravel-simple
 
@@ -65,7 +66,9 @@ laravel-simple/
 ├── mobile/
 │   ├── main.ts              # App entry and native features
 │   ├── media.ts             # Location, recording, photo and file export
-│   ├── privacy.ts           # App lock and device authentication
+│   ├── Privacy.vue          # App lock setup and full-screen lock
+│   ├── PatternGrid.vue      # 3 × 3 pattern input
+│   ├── privacy.ts           # Pattern verification and secure storage for app lock
 │   ├── updates.ts           # Startup checks, live updates and full upgrade prompts
 │   ├── hot.mjs              # Generate keys and sign resource bundles
 │   ├── vite.config.ts       # Build web assets for the app

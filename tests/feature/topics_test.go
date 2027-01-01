@@ -122,6 +122,35 @@ func TestForumReplies(t *testing.T) {
 	c.GetJSON(path).AssertOK().AssertJSONPath("reply_count", 0).AssertJSONPath("last_reply_at", nil)
 }
 
+func TestMomentGalleryIDs(t *testing.T) {
+	c, manager := communityAdmin(t)
+	alice, _ := forumUser(c, "alice")
+	bob, uid := forumUser(c, "bobby")
+	photo := webtest.FakeImage("file", "island.png", 32, 32)
+	first := alice.Upload("/api/attachments", nil, photo).AssertOK().JSON[attachmentResult]().Data.ID
+	second := alice.Upload("/api/attachments", nil, webtest.FakeImage("file", "sea.png", 64, 32)).AssertOK().JSON[attachmentResult]().Data.ID
+	bob.Upload("/api/attachments", nil, photo).AssertOK()
+	topic := alice.PostJSON(feed, map[string]any{"request_id": "moment", "board_id": 1, "image_ids": []int64{second, first}}).
+		AssertOK().AssertJSONMissingPath("gallery_ids").JSON[models.Topic]()
+	path := fmt.Sprintf("%s/%d", feed, topic.ID)
+	preview := path + "?preview=1"
+	a, b := topic.ImageIDs.V[0], topic.ImageIDs.V[1]
+	alice.GetJSON(preview).AssertOK().AssertHeader("Cache-Control", "private, no-store").
+		AssertJSONPath(fmt.Sprintf("gallery_ids.%d", a), second).AssertJSONPath(fmt.Sprintf("gallery_ids.%d", b), first)
+	alice.GetJSON(path).AssertOK().AssertJSONMissingPath("gallery_ids")
+	c.GetJSON(preview).AssertOK().AssertJSONMissingPath("gallery_ids")
+	bob.GetJSON(preview).AssertOK().AssertJSONMissingPath("gallery_ids")
+	manager.PatchJSON(fmt.Sprintf("%s/users/%d/moderate", community, uid), map[string]int{"value": 1}).AssertOK()
+	bob.GetJSON(preview).AssertOK().AssertJSONMissingPath("gallery_ids")
+
+	alice.DeleteJSON(fmt.Sprintf("/api/attachments/%d", first)).AssertOK()
+	alice.PatchJSON(path, map[string]any{"image_ids": []int64{b, a}}).AssertOK().AssertJSONMissingPath("gallery_ids")
+	alice.GetJSON(preview).AssertOK().AssertJSONPath("image_ids.0", b).AssertJSONPath("image_ids.1", a).
+		AssertJSONCount("gallery_ids", 1).AssertJSONPath(fmt.Sprintf("gallery_ids.%d", a), second)
+	alice.DeleteJSON(fmt.Sprintf("/api/attachments/%d", second)).AssertOK()
+	alice.GetJSON(preview).AssertOK().AssertJSONCount("image_ids", 2).AssertJSONMissingPath("gallery_ids")
+}
+
 func TestForumTopicImages(t *testing.T) {
 	c, admin := communityAdmin(t)
 	alice, _ := forumUser(c, "alice")
@@ -148,6 +177,7 @@ func TestForumTopicImages(t *testing.T) {
 	reload.Get(thumb).AssertStatus(304)
 	alice.PatchJSON(path, map[string]string{"title": "海边", "content": fmt.Sprintf("![图](attachment:%d)\n![图](attachment:%d)", ref, file.ID)}).AssertOK().
 		AssertJSONPath("content", fmt.Sprintf("![图](attachment:%d)\n![图](attachment:%d)", ref, ref)).AssertJSONCount("image_ids", 1)
+	alice.GetJSON(path + "?preview=1").AssertOK().AssertJSONMissingPath("gallery_ids")
 	c.AssertDatabaseCount("admin_files", 1)
 	alice.PatchJSON(path, map[string]string{"content": "无图"}).AssertOK().AssertJSONCount("image_ids", 0)
 	reload.Get(thumb).AssertStatus(404)

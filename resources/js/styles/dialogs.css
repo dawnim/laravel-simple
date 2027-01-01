@@ -31,7 +31,6 @@ dialog.library {
   box-shadow: 0 20px 72px #081f2a30;
 }
 dialog.panel:not(#privacy, .guide)::before,
-.library .picker::after,
 .lobby-settings .heading::before {
   content: '';
   pointer-events: none;
@@ -47,11 +46,6 @@ dialog.panel:not(#privacy, .guide)::before,
 }
 dialog.panel.avatar-sources::before {
   width: min(43%, 157px);
-}
-dialog.library .picker::after {
-  right: 106px;
-  width: min(40%, 167px);
-  top: 0;
 }
 .lobby-settings .heading::before {
   width: min(28%, 136px);
@@ -83,7 +77,7 @@ dialog .round {
 .confirmation .primary {
   background: #bf3451;
 }
-:is(.confirmation, #upgrade, #confirm-update) form > h3 {
+:is(.confirmation, #confirm-update) form > h3 {
   width: 58%;
 }
 @media (prefers-reduced-motion: no-preference) {

@@ -1,9 +1,8 @@
 import { attachmentPath } from '../resources/js/api/community'
-import { Capacitor, registerPlugin } from '@capacitor/core'
+import { Capacitor, registerPlugin, type HttpOptions } from '@capacitor/core'
 import { Device } from '@capacitor/device'
-import { Directory, Filesystem } from '@capacitor/filesystem'
+import { Directory, Filesystem, type ProgressListener } from '@capacitor/filesystem'
 import { FileTransfer } from '@capacitor/file-transfer'
-import { Geolocation } from '@capacitor/geolocation'
 import { NativeGeocoder } from '@capgo/capacitor-nativegeocoder'
 import { CapacitorAudioRecorder as recorder } from '@capgo/capacitor-audio-recorder'
 import { Haptics, ImpactStyle } from '@capacitor/haptics'
@@ -20,6 +19,27 @@ const files = registerPlugin<{
     album: boolean
   }): Promise<{ saved: boolean }>
 }>('FileExport')
+
+export async function downloadToCache(
+  request: HttpOptions,
+  path: string,
+  progress?: ProgressListener
+) {
+  // Android 10 及以下的 FileTransfer 即使写应用缓存也会请求外部存储权限。
+  const legacy =
+    Capacitor.getPlatform() === 'android' && (await Device.getInfo()).androidSDKVersion! < 30
+  const options = { ...request, disableRedirects: true, progress: !!progress }
+  const output = { directory: Directory.Cache, path }
+  const listener =
+    progress && (await (legacy ? Filesystem : FileTransfer).addListener('progress', progress))
+  try {
+    if (legacy) await Filesystem.downloadFile({ ...options, ...output })
+    else
+      await FileTransfer.downloadFile({ ...options, path: (await Filesystem.getUri(output)).uri })
+  } finally {
+    await listener?.remove()
+  }
+}
 
 let saving = false
 export const save: MobileApp['save'] = async (source) => {
@@ -51,16 +71,13 @@ export const save: MobileApp['save'] = async (source) => {
       name = file.name
       mime = file.mime
       // 私信附件只从本站鉴权接口下载，不把令牌交给外部链接。
-      const request = {
-        url: site + attachmentPath('/messages/' + message, file.id),
-        headers: { Authorization: 'Bearer ' + session },
-        disableRedirects: true
-      }
-      // Android 10 及以下的 FileTransfer 即使写应用缓存也会请求外部存储权限。
-      if (Capacitor.getPlatform() === 'android' && (await Device.getInfo()).androidSDKVersion! < 30)
-        await Filesystem.downloadFile({ ...request, ...output })
-      else
-        await FileTransfer.downloadFile({ ...request, path: (await Filesystem.getUri(output)).uri })
+      await downloadToCache(
+        {
+          url: site + attachmentPath('/messages/' + message, file.id),
+          headers: { Authorization: 'Bearer ' + session }
+        },
+        output.path
+      )
     }
     if (session !== token.value) return
     const { saved } = await files.save({ id, name, mime, album: typeof source === 'string' })
@@ -73,22 +90,17 @@ export const save: MobileApp['save'] = async (source) => {
   }
 }
 
-export async function place() {
-  const { coords } = await Geolocation.getCurrentPosition({
-    enableHighAccuracy: true,
-    timeout: 10000
-  })
+export async function place(latitude: number, longitude: number) {
   const {
     addresses: [address]
-  } = await NativeGeocoder.reverseGeocode({
-    latitude: coords.latitude,
-    longitude: coords.longitude,
-    useLocale: true
-  })
+  } = await NativeGeocoder.reverseGeocode({ latitude, longitude, useLocale: true })
+  if (!address) return ''
   const city = address.locality || address.subAdministrativeArea || address.administrativeArea
-  const label = [...new Set([city, address.subLocality].filter(Boolean))].join(' · ')
-  if (!label) throw new Error(t('无法获取位置，请手动填写'))
-  return label
+  return [...new Set([city, address.subLocality, address.thoroughfare].filter(Boolean))].join(' · ')
+}
+
+export function impact() {
+  Haptics.impact({ style: ImpactStyle.Light }).catch(() => {})
 }
 
 export async function startRecording() {
@@ -98,7 +110,7 @@ export async function startRecording() {
     return false
   }
   await recorder.startRecording({ bitRate: 48000, sampleRate: 24000, resetToPlaybackOnStop: true })
-  Haptics.impact({ style: ImpactStyle.Light }).catch(() => {})
+  impact()
   return true
 }
 

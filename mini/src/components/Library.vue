@@ -10,6 +10,7 @@
     panel?: '' | 'images' | 'files'
     available?: number
     disabled?: boolean
+    selection?: number[]
   }>()
   const emit = defineEmits<{
     select: [files: Attachment[]]
@@ -27,6 +28,7 @@
   )
   const files = ref<(Attachment & { src: string })[]>([])
   const selected = ref<Attachment[]>([])
+  const order = computed(() => props.selection ?? selected.value.map((file) => file.id))
   const busy = ref(false)
   const uploading = ref(false)
   const more = ref(false)
@@ -47,11 +49,12 @@
           encodeURIComponent(keyword)
       )
       if (task !== current) return
+      const thumbs = new Map(files.value.map((f) => [f.id, f.src]))
       const list = await Promise.all(
         result.items.map(async (f) => ({
           ...f,
           src: f.mime.startsWith('image/')
-            ? await download('/api/attachments/' + f.id + '/download?thumb=1')
+            ? thumbs.get(f.id) || (await download('/api/attachments/' + f.id + '/download?thumb=1'))
             : ''
         }))
       )
@@ -88,7 +91,12 @@
     if (uploading.value || props.disabled) return
     if (editing.value) return remove(file)
     if (compact.value || props.instant || limit.value === 1) return accept([file])
-    const index = selected.value.findIndex((f) => f.id === file.id)
+    const index = order.value.indexOf(file.id)
+    if (props.selection) {
+      if (index >= 0) emit('removed', file.id)
+      else if (order.value.length < limit.value) emit('select', [file])
+      return
+    }
     if (index >= 0) selected.value.splice(index, 1)
     else if (selected.value.length < limit.value) selected.value.push(file)
   }
@@ -106,7 +114,7 @@
   async function add(local = false) {
     if (busy.value || uploading.value || props.disabled) return
     if (!local && !link.value) return load()
-    if (selected.value.length >= count.value) return
+    if (order.value.length >= count.value) return
     const task = ++current
     uploading.value = true
     emit('uploading', true)
@@ -118,11 +126,18 @@
         const result = await Taro.chooseMessageFile({ count: count.value, type: 'all' })
         for (const file of result.tempFiles)
           chosen.push(await upload(file.path, file.name, session))
-      } else chosen.push(...(await photos(count.value - selected.value.length)))
-      if (task === current) {
+      } else chosen.push(...(await photos(count.value - order.value.length)))
+      if (task !== current) return
+      if (!props.selection) {
         files.value = []
-        accept(selected.value.concat(chosen))
+        return accept(selected.value.concat(chosen))
       }
+      query.value = ''
+      await load()
+      emit(
+        'select',
+        chosen.map((f) => files.value.find((item) => item.id === f.id) ?? f)
+      )
     } finally {
       uploading.value = false
       emit('uploading', false)
@@ -152,15 +167,25 @@
           <view class="title">{{ t(attachments ? '我的附件' : '个人图库') }}</view>
           <view v-if="instant && !editing" class="small muted">{{ t('选择后立即发送') }}</view>
         </view>
+        <template v-if="selection">
+          <text class="small muted">{{ t('已选 {n}/9', { n: order.length }) }}</text>
+          <button class="primary" :disabled="uploading" @tap="limit = 0">{{ t('完成') }}</button>
+        </template>
         <button
-          v-if="files.length || editing"
+          v-else-if="files.length || editing"
           class="manage"
           :class="editing ? 'brand' : 'muted'"
           @tap="editing = !editing"
         >
           {{ t(editing ? '完成' : '管理') }}
         </button>
-        <button class="round" :disabled="uploading" :aria-label="t('关闭')" @tap="limit = 0">
+        <button
+          v-if="!selection"
+          class="round"
+          :disabled="uploading"
+          :aria-label="t('关闭')"
+          @tap="limit = 0"
+        >
           <Glyph name="close" :size="18" />
         </button>
       </view>
@@ -221,13 +246,19 @@
             v-if="!editing"
             id="library-local"
             class="local tint brand"
-            :disabled="busy || uploading || disabled || selected.length >= count"
+            :disabled="busy || uploading || disabled || order.length >= count"
             @tap="add(true)"
           >
             <Glyph name="plus" color="brand" :size="26" />
             <text class="small">{{ t('本机图片') }}</text>
           </button>
-          <view v-for="file in files" :key="file.id" class="asset photo" @tap="toggle(file)">
+          <view
+            v-for="file in files"
+            :key="file.id"
+            class="asset photo"
+            :class="{ dim: selection && order.length >= count && !order.includes(file.id) }"
+            @tap="toggle(file)"
+          >
             <image class="thumb" mode="aspectFill" :src="file.src" />
             <view v-if="editing" class="erase">
               <Glyph name="remove" color="white" :size="14" />
@@ -235,14 +266,12 @@
             <view
               v-else-if="!instant && limit > 1"
               class="pick"
-              :class="{ picked: selected.some((f) => f.id === file.id) }"
+              :class="{ picked: order.includes(file.id) }"
             >
-              <Glyph
-                v-if="selected.some((f) => f.id === file.id)"
-                name="check"
-                color="white"
-                :size="13"
-              />
+              <text v-if="selection && order.includes(file.id)">{{
+                order.indexOf(file.id) + 1
+              }}</text>
+              <Glyph v-else-if="order.includes(file.id)" name="check" color="white" :size="13" />
             </view>
           </view>
         </view>
@@ -253,7 +282,11 @@
           {{ t('这里还没有内容') }}
         </view>
       </scroll-view>
-      <view v-if="!instant && !editing && limit > 1" class="row" style="margin-top: 12px">
+      <view
+        v-if="!selection && !instant && !editing && limit > 1"
+        class="row"
+        style="margin-top: 12px"
+      >
         <button
           class="primary grow"
           :disabled="!selected.length || uploading"
@@ -321,6 +354,9 @@
     gap: 5px;
     width: 100%;
   }
+  .library .dim {
+    opacity: 0.5;
+  }
   .library .thumb {
     position: absolute;
     inset: 0;
@@ -368,6 +404,9 @@
   }
   .pick.picked {
     background: var(--brand);
+    color: white;
+    font-size: 12px;
+    font-weight: 600;
   }
   .erase {
     left: 6px;

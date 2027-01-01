@@ -39,14 +39,18 @@ Choose **Publish** and select a board. Drafts stay on the current device. Both f
 
 On phones, the website, PWA and apps show **Feed**, **Boards**, **+**, **Messages** and **Me** along the bottom. Tap **+** to start a post or article, choose a board and tap **Publish** in the top right. When reading a topic, tap the board name at the top to browse that board. Use **…** to share or copy the link.
 
-On desktop, the emoji and [photo](./media.md#library) pickers open beside their buttons without moving the text box. On phones, either picker takes the place of the keyboard. Insert several emoji, then tap the keyboard icon to resume typing at the cursor.
+On phones, insert several emoji, then tap the keyboard icon to resume typing at the cursor.
 
-- **Posts** accept up to 512 characters and nine photos. A single image or a text-only update is enough. For short posts and replies, preview or remove selected images before tapping the submit button.
+- **Posts** accept up to 512 characters and nine photos. You can post just text or photos. Tap the gallery icon or **Add photos** to open [My photos](./media.md#library). Select photos in order and tap **Done**. Drag to reorder them on desktop. On phones and in WeChat, press and hold first. Drafts save the order. After publishing, choose **Edit** to change it.
 - **Articles** combine text and inline images. Select **Write article**, enter a title of 1–200 characters, and write the body in Markdown. Paste an image or choose one from [My photos](./media.md). The feed extracts an excerpt and thumbnails. The article displays each image where you placed it.
+
+The preview adjusts to the number of photos. Choose **Compact** or **Square** under **Settings → Photo layout**. **Auto** uses Compact on desktop and Square on phones. Readers see their preferred layout with the photos in the order you chose.
 
 On a phone, open a photo and swipe to browse. Double-tap or pinch to zoom, drag to inspect details and tap once to close. In the app, use the download button at the top left to save the current photo.
 
-**Public place.** Enter a place on a short post, or tap **Locate** in the app and allow location access to get a suggestion. Edit the name or clear it before publishing. You can still type a place or publish if you deny access. Only the name goes into the post. Readers can see it, so leave out details such as a house number.
+**Public place.** Type a place on a short post, or tap **Locate** on the web (HTTPS or localhost), in the PWA or in the app. Allow location access, pick a nearby place, then edit or clear the name if you like. If you deny access or the search returns no results, you can still type a name or post without one.
+
+The client only [looks up nearby places](./mobile.md#nearby) when you tap **Locate**. The forum receives only the final place name. Readers can see it, so leave out details such as a house number.
 
 Articles and short posts without a tagged place show the region recorded at publication. Profiles show the region of the last successful sign-in. The server looks up the city from the IP address, then the state or province, then the country. Unknown regions are hidden. IP addresses remain private.
 

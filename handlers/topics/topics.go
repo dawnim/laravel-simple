@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/dawnim/laravel-go-server/handlers"
+	"github.com/dawnim/laravel-go-server/services"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/lang"
@@ -29,11 +30,12 @@ type Filters struct {
 
 type Item struct {
 	models.Topic
-	Author    models.Profile `json:"author"`
-	BoardName string         `json:"board_name"`
-	BoardIcon string         `json:"board_icon"`
-	Content   string         `json:"content,omitempty"`
-	PageTitle string         `json:"page_title,omitempty"`
+	Author     models.Profile  `json:"author"`
+	BoardName  string          `json:"board_name"`
+	BoardIcon  string          `json:"board_icon"`
+	Content    string          `json:"content,omitempty"`
+	PageTitle  string          `json:"page_title,omitempty"`
+	GalleryIDs map[int64]int64 `json:"gallery_ids,omitempty"`
 	Interaction
 	Mentions map[string]models.Profile `json:"mentions"`
 }
@@ -129,7 +131,8 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	var ctx context.Context = r
-	if !r.URL.Query().Has("preview") {
+	query := r.URL.Query()
+	if !query.Has("preview") {
 		if err := recordView(r, id); err != nil {
 			return web.Fail(err)
 		}
@@ -139,10 +142,10 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return respond(r, topic)
+	return respond(r, topic, query.Get("preview") == "1")
 }
 
-func respond(r *web.Request, topic models.Topic) *web.Response {
+func respond(r *web.Request, topic models.Topic, preview bool) *web.Response {
 	item, err := Detail(r, topic)
 	if err != nil {
 		return web.Fail(err)
@@ -152,7 +155,25 @@ func respond(r *web.Request, topic models.Topic) *web.Response {
 		return web.Fail(err)
 	}
 	item.Interaction = states[topic.ID]
-	return web.JSON(item)
+	user := models.CurrentUser(r)
+	if !preview || topic.Title != nil || len(topic.ImageIDs.V) == 0 || user == nil || user.ID != topic.UserID {
+		return web.JSON(item)
+	}
+
+	// 发布时图片生成独立引用，只有作者编辑动态时才关联回自己的图库。
+	gallery := services.Library("user", user.ID).Select("id", "file_id")
+	rows, err := db.Table("admin_attachments as a").
+		JoinSub(gallery, "g", "g.file_id", "=", "a.file_id").
+		WhereIn("a.id", topic.ImageIDs.V).Select("a.id", "g.id as gallery_id").
+		Get[struct{ ID, GalleryID int64 }](r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	item.GalleryIDs = make(map[int64]int64, len(rows))
+	for _, row := range rows {
+		item.GalleryIDs[row.ID] = row.GalleryID
+	}
+	return web.JSON(item).WithHeader("Cache-Control", "private, no-store")
 }
 
 func Detail(ctx context.Context, topic models.Topic) (*Item, error) {

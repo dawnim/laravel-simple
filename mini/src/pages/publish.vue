@@ -24,6 +24,7 @@
   const id = Number(params.id || 0)
   const boards = ref<Board[]>([])
   const existing = ref<number[]>([])
+  const galleryIds = ref<Record<number, number>>()
   const board = computed(() => boards.value.find((item) => item.id === draft.board))
   const draft = reactive({
     board: Number(params.board || 0),
@@ -55,6 +56,7 @@
         draft.place = topic.place || ''
         draft.content = topic.content || topic.text
         existing.value = topic.image_ids
+        galleryIds.value = topic.gallery_ids
         draft.ids = topic.title ? [] : [...existing.value]
         moderating.value = user.unique_id !== topic.author.unique_id
       }
@@ -142,38 +144,6 @@
           {{ t('发布') }}
         </button>
       </view>
-      <view class="row between small muted">
-        <picker
-          v-if="boards.length"
-          :range="boards"
-          :value="boards.indexOf(board!)"
-          range-key="name"
-          @change="draft.board = boards[Number($event.detail.value)].id"
-        >
-          <view class="row">
-            {{ t('发布到') }}
-            <text class="brand name">{{ board && t(board.name) }}</text>
-            <Glyph name="down" :size="16" />
-          </view>
-        </picker>
-        <text v-else>{{ t('暂无可发布的版块') }}</text>
-        <text class="ellipsis">{{ t('草稿自动保存在此设备') }}</text>
-      </view>
-      <input
-        v-if="draft.article"
-        id="title"
-        v-model="draft.title"
-        class="post-title"
-        :placeholder="t('写一个标题')"
-        :maxlength="200"
-      />
-      <input
-        v-else
-        v-model="draft.place"
-        class="field"
-        :placeholder="t('公开地点（选填）')"
-        :maxlength="80"
-      />
       <Composer
         v-model="draft.content"
         v-model:ids="draft.ids"
@@ -182,11 +152,55 @@
         :moderating="moderating"
         :base="id ? '/topics/' + id : ''"
         :existing="existing"
-      />
+        :gallery-ids="galleryIds"
+      >
+        <view class="column draft-meta">
+          <view class="row between small muted">
+            <picker
+              v-if="boards.length"
+              :range="boards"
+              :value="boards.indexOf(board!)"
+              range-key="name"
+              @change="draft.board = boards[Number($event.detail.value)].id"
+            >
+              <view class="row">
+                {{ t('发布到') }}
+                <text class="brand name">{{ board && t(board.name) }}</text>
+                <Glyph name="down" :size="16" />
+              </view>
+            </picker>
+            <text v-else>{{ t('暂无可发布的版块') }}</text>
+            <text class="ellipsis">{{ t('草稿自动保存在此设备') }}</text>
+          </view>
+          <input
+            v-if="draft.article"
+            id="title"
+            v-model="draft.title"
+            class="post-title"
+            :placeholder="t('写一个标题')"
+            :maxlength="200"
+          />
+          <input
+            v-else
+            v-model="draft.place"
+            class="field"
+            :placeholder="t('公开地点（选填）')"
+            :maxlength="80"
+          />
+        </view>
+      </Composer>
     </view>
   </view>
 </template>
 <style>
+  .composer > .draft-meta {
+    margin-bottom: 12px;
+  }
+  .draft-media .draft-meta {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
   .publishing.screen {
     height: 100vh;
     padding-bottom: 0;

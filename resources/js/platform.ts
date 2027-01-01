@@ -13,18 +13,25 @@ export interface MobileApp {
   resourceVersion: string
   releaseNotes?: string
   checkUpdate(): Promise<string>
+  setSystemBars(dark: boolean): Promise<void>
   saveToken(token: string): Promise<void>
   share(url: string): Promise<void>
   save(source: string | { message: number; file: Attachment }): Promise<void>
-  place(): Promise<string>
+  position(options: PositionOptions): Promise<{ coords: { latitude: number; longitude: number } }>
+  place(latitude: number, longitude: number): Promise<string>
   startRecording(): Promise<boolean>
   getCurrentAmplitude(): Promise<{ value: number }>
   stopRecording(): Promise<File>
   cancelRecording(): Promise<void>
+  impact(): void
   scan(): Promise<string>
   deviceId(): Promise<string>
-  privacyLock: boolean
-  setPrivacyLock(enabled: boolean): Promise<boolean>
+  privacy: {
+    readonly enabled: boolean
+    readonly biometric: boolean
+    edit(action: 'pattern' | 'change' | 'biometric'): void
+    protect(): Promise<void>
+  }
   keepAwake(enabled: boolean): Promise<void>
   photos(limit: number, camera?: boolean): Promise<File[]>
 }

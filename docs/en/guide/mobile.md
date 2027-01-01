@@ -47,7 +47,7 @@ Set these URLs in the server’s `.env` and restart the Go service.
 
 Both platform links accept HTTPS URLs or site paths starting with `/`. Leave a platform’s URL blank to show instructions for adding the website to the home screen.
 
-To distribute Android builds from the forum, put the [signed release APK](#debug-apk) in `public/downloads/tealisle.apk` and set `BBS_ANDROID_URL=/downloads/tealisle.apk`. Git ignores APKs in this directory, so upload each new build separately. Keep debug builds, signing keys and password files out of `public/`.
+To distribute Android builds from the forum, put the [signed release APK](#debug-apk) in `public/downloads/`. Include the version in the filename to avoid serving a cached build, for example `BBS_ANDROID_URL=/downloads/tealisle-1.1.2.apk`. Git ignores APKs in this directory. Upload each new build and update the URL before configuring [full app upgrades](#app-policy). Keep debug builds, signing keys and password files out of `public/`.
 
 ## Run the app {#run-app}
 
@@ -188,14 +188,14 @@ REVERB_APP_ALLOWED_ORIGINS=forum.example.com,capacitor://localhost,https://local
 
 ## Native features {#native}
 
-The website, PWA and apps share Vue pages. The app registers native features in [mobile/main.ts](https://github.com/dawnim/laravel-simple/blob/main/mobile/main.ts). Shared pages check [device.app](https://github.com/dawnim/laravel-simple/blob/main/resources/js/platform.ts) before calling them. On the web, users can still select files, copy links and enter places manually.
+The website, PWA and apps share Vue pages. The app registers native features in [mobile/main.ts](https://github.com/dawnim/laravel-simple/blob/main/mobile/main.ts). Shared pages check [device.app](https://github.com/dawnim/laravel-simple/blob/main/resources/js/platform.ts) before calling them.
 
 | Where | Behavior and permissions |
 | --- | --- |
 | Settings → Language | **Auto** reads the system language on launch and resume. It checks for an exact locale, then a translation in the same language, falling back to English. A manual choice takes priority until you switch back to **Auto**. |
-| Settings → App lock | Set a screen lock on the device first. Enabling or disabling the feature requires authentication. When enabled, unlock with a fingerprint, facial recognition or device passcode on launch and resume. The app keeps tokens in secure storage per site. [Session expiry](#session) still applies. |
+| Settings → App lock | [Set an unlock pattern](#app-lock) first, then optionally enable fingerprint or face unlock. The app locks on launch and when you return from the background. |
 | Header → Scan QR code | Allow camera access. A registered page on the forum opens in the app. Other HTTP(S) pages open in the [system browser view](../capacitor/apis-browser.md). Other content appears as text you can copy. |
-| Short post → Locate | Tapping **Locate** requests the [current position](../capacitor/apis-geolocation.md). The system suggests a city and neighborhood. Edit or clear the [place name](./forum.md#publish) before posting. Coordinates stay out of the post. |
+| Short post → Locate | Allow access to the [current position](../capacitor/apis-geolocation.md) and pick a [nearby place](#nearby). Edit, clear or type the [place name](./forum.md#publish) before posting. |
 | Chat → Microphone | After granting microphone access, hold to talk again. Release to send, or slide up and release to cancel. Each recording lasts up to 60 seconds and is sent to [chat](./forum.md#chat) as an M4A file. |
 | Camera and photos | The app converts [Camera](../capacitor/apis-camera.md) results into `File` objects for the [forum upload flow](./media.md#upload). Users can also reuse photos from their forum library. |
 | Share a post | [Share](../capacitor/apis-share.md) opens the system share sheet with the [public URL](./sharing.md). |
@@ -203,6 +203,23 @@ The website, PWA and apps share Vue pages. The app registers native features in 
 | Chat → Download attachment | Use the system file picker to choose a filename and directory. Cancel to leave without saving. |
 
 The Android back button closes open dialogs, input panels, the full-screen editor or menus before navigating back. On the home page with no history, it minimizes the app. After changing [keyboard behavior](../capacitor/apis-keyboard.md), check multiline chat input, emoji switching, landscape mode and the bottom safe area.
+
+### App lock {#app-lock}
+
+1. In **Settings → App lock**, enable pattern unlock. Connect at least **four distinct dots** on the 3 × 3 grid in one stroke. Draw the same pattern again to confirm. You can use the pattern on its own.
+2. To add fingerprint or face unlock, draw your current pattern, then complete the device’s strong biometric check. A fingerprint icon now appears below the grid. Draw your pattern directly or tap the icon to open the system prompt. If you cancel, you can still draw your pattern. App lock does not automatically fall back to the device passcode.
+
+After five consecutive incorrect patterns, wait 30 seconds before drawing another. Changing the pattern or turning off an unlock method requires authentication. Turning off biometrics keeps the pattern active. Turning off the pattern disables both methods.
+
+If you used app lock before upgrading, verify your identity with the previous system prompt the first time you open the updated app. Then set a pattern and choose whether to enable biometrics.
+
+The device keeps pattern verification data and per-site login tokens in secure storage. App lock does not change [session expiry](#session).
+
+### Nearby places {#nearby}
+
+On the web (HTTPS or localhost), in the PWA and in the app, the client reads coordinates only after the user taps **Locate** and grants access. It rounds latitude and longitude to three decimal places and queries Photon directly for nearby places. The app also asks the system’s reverse geocoder for a place name. The forum receives only the final name, without coordinates.
+
+The default endpoint is `https://photon.komoot.io/reverse`. The [public demo server](https://github.com/komoot/photon#demo-server) is for occasional queries and has no uptime guarantee. For production, host Photon yourself or use a compatible service. To override the default, set `VITE_PHOTON_URL` to the full reverse geocoding URL in the project’s root `.env` for the website and PWA or `mobile/.env.local` for the app. Rebuild the affected client after changing the URL.
 
 ### Use device features in a page {#plugins}
 
@@ -363,7 +380,19 @@ Publish and test the new package, configure its [download URL](#download), then 
 
 For example, set the minimum to `1.1.0` and the latest to `1.1.2`. With no new assets, `1.0.9` requires an upgrade, `1.1.0` and `1.1.1` offer one, and `1.1.2` shows no prompt. Keep the minimum at or below the version available to download.
 
-**Before release**, sign in on a test site and save a draft. Check automatic installation on launch, cancellation after a manual check and startup offline. Using test keys, publish a test bundle that omits `notifyAppReady()` and verify rollback after timeout. Relaunch and check `app`, `res`, the session and the draft. The failed version should not download again.
+**Android APKs distributed from your website**
+
+1. Keep the original signing key, increase `versionCode` and `versionName`, then run `npm run build:apk`. Point `BBS_ANDROID_URL` to the `.apk` file on the forum’s HTTPS site. Set **Latest Android app** to the APK’s `versionName`.
+2. Tap **Update now** to see download progress in the app. If the download fails, retry from the same screen. The app verifies the package name, version and signature before installation.
+3. If Android requires permission, tap **Open settings**, allow TealIsle to install apps, then return to TealIsle. Confirm the update in the Android installer. If you cancel, tap **Continue installation** in the same dialog to reuse the download.
+
+The direct APK includes compressed native libraries for all four CPU architectures. This reduces the download size. Android extracts the libraries for the device during installation.
+
+TealIsle for Android `1.1.0` and earlier lack the native installer. Use your phone’s browser to download the new APK from the site and install it over the existing app to keep local data. Future APK downloads run inside the app. A live update cannot add the native installer.
+
+**Store distribution.** Run `npm run build:android` to build the Google Play AAB and set `BBS_ANDROID_URL` to the store listing. Use `BBS_IOS_URL` for iOS. Tapping **Update now** opens the corresponding store.
+
+**Before release**, sign in on a test site and save a draft. After a full upgrade, reopen the app and check the installed version, session and draft. For live updates, check automatic updates on cold start, cancellation after a manual check and startup offline. Using test keys, publish a test bundle that omits `notifyAppReady()` and verify rollback after timeout. The failed version should not download again on relaunch.
 
 Ship a full build when changing native code, permissions, plugins or the embedded public key. Older clients need that build to use the new native features. Review [App Store guideline 2.5.2](https://developer.apple.com/app-store/review/guidelines/#software-requirements) before distributing iOS builds. Do not download code that introduces or changes app functionality.
 

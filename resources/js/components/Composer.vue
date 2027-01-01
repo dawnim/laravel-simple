@@ -1,7 +1,9 @@
 <script setup lang="ts">
   import { device, site, mediaURL } from '../platform'
-  import { onMounted, onBeforeUnmount, ref, computed, watch, nextTick } from 'vue'
+  import { onMounted, onBeforeUnmount, ref, computed, watch, nextTick, reactive } from 'vue'
+  import { VueDraggable } from 'vue-draggable-plus'
   import {
+    Plus,
     ImagePlus,
     Camera,
     Mic,
@@ -27,7 +29,7 @@
   import { isImage, imageAccept, imageAddress, type Attachment } from '@dawnim/laravel-admin/media'
   import { api, bbs, upload } from '../api/request'
   import { emojiOnly } from '../api/messages'
-  import { keyboardHeights, mobile, muteNotice, notice, openImages } from '../forum'
+  import { galleryMode, keyboardHeights, mobile, muteNotice, notice, openImages } from '../forum'
   import { viewer } from '../session'
   import { avatarSeed, type Profile } from '../types'
   import { editorLocale as locale, t } from '../i18n'
@@ -46,6 +48,7 @@
     draftKey: string
     initial?: string
     images?: { id: number; url: string; inline?: boolean }[]
+    galleryIds?: Record<number, number>
     placeholder?: string
     save: (draft: Draft) => Promise<void>
     disabled?: boolean
@@ -53,6 +56,7 @@
   }>()
   const emit = defineEmits<{ change: []; sent: [] }>()
   const full = computed(() => props.kind === 'article')
+  const moment = computed(() => props.kind === 'moment')
   const chat = computed(() => ['chat', 'lobby'].includes(props.kind))
   const touch = !!device.app || (mobile.value && matchMedia('(pointer: coarse)').matches)
   const reply = computed(() => props.kind === 'reply')
@@ -69,6 +73,8 @@
   const stored = JSON.parse(localStorage.getItem(draft) || 'null')
   const value = ref<string>(stored?.value ?? props.initial ?? '')
   const files = ref<FileChip[]>([])
+  // 编辑动态时，已发布图片使用帖子引用 ID，勾选与去重则按个人图库 ID。
+  const galleryId = (id: number) => props.galleryIds?.[id] ?? id
   const emojiSend = computed(
     () => chat.value && touch && !files.value.length && emojiOnly(value.value)
   )
@@ -81,6 +87,7 @@
   const count = computed(() => Array.from(value.value.trim()).length)
   const overflow = computed(() => limit.value > 0 && count.value > limit.value)
   const blocked = computed(() => !!(busy.value || sending.value || muteNotice.value))
+  const addPhoto = computed(() => !preview.value && !props.moderating && files.value.length < 9)
   const canSend = computed(
     () =>
       !blocked.value &&
@@ -126,7 +133,8 @@
     if (!input.value) return
     emit('change')
     const ids = files.value.map(({ id, mime, name }) => ({ id, mime, name }))
-    if (!value.value && !ids.length) localStorage.removeItem(draft)
+    // 编辑纯图动态时，空数组表示已主动移除全部原图。
+    if (!value.value && !ids.length && !props.images?.length) localStorage.removeItem(draft)
     else localStorage.setItem(draft, JSON.stringify({ value: value.value, ids }))
   }
   function attachmentURL(id: number) {
@@ -136,12 +144,18 @@
     return '/u/@' + name
   }
   async function previewFile(file: FileChip) {
-    if (file.url.startsWith('blob:') && !file.original) {
-      const url = await api<string>(`/api/attachments/${file.id}/download`)
-      if (!input.value || !cache.has(file.id) || file.original) return URL.revokeObjectURL(url)
-      file.original = url
+    const photos = moment.value ? files.value : [file]
+    const images = reactive(photos.map((f) => f.original || f.url))
+    async function loadOriginal(index: number) {
+      const photo = photos[index]
+      if (photo.original || !photo.url.startsWith('blob:')) return
+      const url = await api<string>(`/api/attachments/${photo.id}/download`)
+      if (!cache.has(photo.id) || !input.value || photo.original) return URL.revokeObjectURL(url)
+      images[index] = photo.original = url
     }
-    openImages([file.original || file.url])
+    const index = photos.indexOf(file)
+    await loadOriginal(index)
+    if (input.value) openImages(images, index, loadOriginal)
   }
   const markup = (img: EditorImage) => `![${t('图片')}](attachment:${img.id})`
   function add(items: FileChip[]) {
@@ -151,8 +165,8 @@
         editor.insertText((text) => text + pictures.map(markup).join('\n'), false)
       return
     }
-    const merged = new Map(files.value.map((f) => [f.id, f]))
-    items.forEach((f) => merged.set(f.id, f))
+    const merged = new Map(files.value.map((f) => [galleryId(f.id), f]))
+    for (const file of items) if (!merged.has(file.id)) merged.set(file.id, file)
     files.value = Array.from(merged.values()).slice(0, 9)
     if (merged.size > 9) notice(t('最多添加 9 个附件'))
     persist()
@@ -173,6 +187,10 @@
     emojis?.close()
     library.value?.close()
     preview.value = false
+  }
+  function openLibrary() {
+    dismiss()
+    return library.value?.open()
   }
   async function choosePhoto(camera = false) {
     if (!device.app) return picker.value?.click()
@@ -246,7 +264,7 @@
         )
       return
     }
-    files.value = files.value.filter((f) => f.id !== id)
+    files.value = files.value.filter((f) => f.id !== id && galleryId(f.id) !== id)
     persist()
   }
   async function removeImage(image: EditorImage) {
@@ -410,7 +428,7 @@
     dismiss,
     summary: computed(() => value.value.trim() || (files.value.length ? t('[图片]') : '')),
     convert,
-    openLibrary: () => library.value?.open(),
+    openLibrary,
     send,
     focus: (withEmoji = false) => (withEmoji ? togglePanel() : editor?.focus())
   })
@@ -418,7 +436,7 @@
 <template>
   <div
     class="composer"
-    :class="{ full, chat, touch, docked, compact: !full }"
+    :class="{ full, chat, touch, docked, moment, compact: !full }"
     :data-picker-anchor="!full && !chat ? '' : undefined"
     @dragover.prevent
     @drop.prevent="!full && $event.dataTransfer && pick($event.dataTransfer.files)"
@@ -443,7 +461,7 @@
       :markdown="reply"
       :attachmentURL="attachmentURL"
     />
-    <div class="row added" v-if="files.length">
+    <div class="row added" v-if="!moment && files.length">
       <div v-for="file in files" :key="file.id" :title="file.name || t('图片')">
         <img v-if="file.url" :src="file.url" :alt="t('待上传图片')" @click="previewFile(file)" />
         <span v-else>
@@ -476,7 +494,7 @@
         <Smile />
       </button>
       <button
-        v-if="!moderating && !chat && !touch"
+        v-if="reply && !moderating && !touch"
         class="round"
         :title="t('上传图片')"
         @click="choosePhoto()"
@@ -488,7 +506,7 @@
         class="round photo-toggle"
         :title="t('个人图库')"
         :disabled="blocked"
-        @click="togglePanel($event.currentTarget as HTMLElement)"
+        @click="moment ? openLibrary() : togglePanel($event.currentTarget as HTMLElement)"
       >
         <Images />
       </button>
@@ -555,11 +573,50 @@
         {{ t('发布') }}
       </button>
     </footer>
+    <div v-if="moment && (files.length || addPhoto)" class="moment-photos">
+      <VueDraggable
+        v-if="files.length"
+        v-model="files"
+        class="image-gallery"
+        :class="[galleryMode, 'tiles-' + files.length]"
+        handle="img"
+        :disabled="blocked || preview || files.length < 2"
+        :delay="220"
+        :delay-on-touch-only="true"
+        :touch-start-threshold="6"
+        :animation="160"
+        @start="device.app?.impact()"
+        @update="persist"
+      >
+        <button
+          v-for="file in files"
+          :key="file.id"
+          @click="previewFile(file)"
+          @keydown.delete.prevent="!preview && removeFile(file.id)"
+        >
+          <img :src="file.url" :alt="file.name || t('图片')" draggable="false" />
+          <span v-if="!preview" :title="t('移除')" @click.stop="removeFile(file.id)">
+            <X />
+          </span>
+        </button>
+      </VueDraggable>
+      <div v-if="!preview" class="row photo-actions">
+        <button v-if="addPhoto" class="add-photo" :disabled="blocked" @click="openLibrary">
+          <Plus :size="18" />{{ t('添加图片') }}
+        </button>
+        <small v-if="!moderating">{{ files.length }}/9</small>
+        <small v-if="files.length > 1" class="push">
+          {{ t(touch ? '长按拖动调整顺序' : '拖动调整顺序') }}
+        </small>
+      </div>
+    </div>
     <input ref="picker" hidden multiple type="file" :accept="imageAccept" @change="selectFiles" />
     <AttachmentLibrary
       v-if="(!full || touch) && !moderating"
       ref="library"
       :chat="chat"
+      :selection="moment ? files.map((f) => galleryId(f.id)) : undefined"
+      :uploading="moment && !!busy"
       :attachments="attachments"
       @select="chat ? sendAttachments([$event]) : add([$event])"
       @upload="$event ? filePicker?.click() : choosePhoto()"

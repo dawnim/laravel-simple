@@ -4,23 +4,25 @@
   import { computed } from 'vue'
   import { layout, site } from '../forum'
 
-  const props = defineProps<{ base: string; ids: number[] }>()
-  const urls = computed(() => props.ids.map((id) => site + attachmentPath(props.base, id)))
+  const props = defineProps<{ base?: string; ids: number[] }>()
+  const urls = computed(() => props.ids.map((id) => site + attachmentPath(props.base!, id)))
 </script>
 <template>
   <view
-    v-if="urls.length"
+    v-if="ids.length"
     class="photos"
-    :class="['photos-' + urls.length, layout === 'compact' ? 'compact' : 'square']"
+    :class="['photos-' + ids.length, layout === 'compact' ? 'compact' : 'square']"
   >
-    <view
-      v-for="url in urls"
-      :key="url"
-      class="photo"
-      @tap.stop="Taro.previewImage({ urls, current: url })"
-    >
-      <image :src="url + '?thumb=1'" mode="aspectFill" :lazy-load="true" />
-    </view>
+    <slot>
+      <view
+        v-for="url in urls"
+        :key="url"
+        class="photo"
+        @tap.stop="Taro.previewImage({ urls, current: url })"
+      >
+        <image :src="url + '?thumb=1'" mode="aspectFill" :lazy-load="true" />
+      </view>
+    </slot>
   </view>
 </template>
 <style>

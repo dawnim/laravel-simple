@@ -27,6 +27,7 @@ flowchart TD
 | 添加主题色 | `resources/js/palettes.json` 和[界面翻译](./forum.md#languages) |
 | 调整公开帖子在网页源代码中的内容 | `handlers/forum/` 和 `resources/views/forum.html` |
 | 调整拍照或系统分享功能 | `mobile/main.ts` 和相应的[原生工程](./mobile.md#native) |
+| 调整[应用锁](./mobile.md#app-lock) | `mobile/Privacy.vue`、`mobile/PatternGrid.vue` 和 `mobile/privacy.ts` |
 
 ### laravel-simple
 
@@ -65,7 +66,9 @@ laravel-simple/
 ├── mobile/
 │   ├── main.ts              # App 入口与原生能力
 │   ├── media.ts             # 定位、语音录制、相册保存与文件导出
-│   ├── privacy.ts           # 应用锁与系统身份验证
+│   ├── Privacy.vue          # 应用锁设置流程与全屏锁定界面
+│   ├── PatternGrid.vue      # 九宫格手势输入
+│   ├── privacy.ts           # 图案校验与应用锁安全存储
 │   ├── updates.ts           # 启动检查、热更新和整包升级提示
 │   ├── hot.mjs              # 生成密钥与签名资源包
 │   ├── vite.config.ts       # 构建 App 内置的网页资源

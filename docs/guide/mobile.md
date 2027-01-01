@@ -47,7 +47,7 @@ pageClass: mobile-guide
 
 两个平台的链接均可使用 HTTPS 网址或以 `/` 开头的站内路径。某个平台留空时，下载页会引导该平台的用户将网站添加到主屏幕。
 
-如果用论坛直接分发 Android 安装包，将[已签名的发布版 APK](#debug-apk) 放到 `public/downloads/tealisle.apk`，再设置 `BBS_ANDROID_URL=/downloads/tealisle.apk`。该目录下的 APK 不随 Git 部署，更新时需单独上传。调试包、签名私钥和密码文件都不能放进 `public/`。
+如果用论坛直接分发 Android 安装包，将[已签名的发布版 APK](#debug-apk) 放到 `public/downloads/`。建议文件名带版本号，例如 `BBS_ANDROID_URL=/downloads/tealisle-1.1.2.apk`，以免用户下载到缓存的旧包。该目录下的 APK 不随 Git 部署，每次更新需单独上传并调整地址，再配置[整包升级](#app-policy)。调试包、签名私钥和密码文件都不能放进 `public/`。
 
 ## 首次运行 App {#run-app}
 
@@ -188,14 +188,14 @@ REVERB_APP_ALLOWED_ORIGINS=forum.example.com,capacitor://localhost,https://local
 
 ## 原生能力 {#native}
 
-网站、PWA 和 App 共用 Vue 页面。App 在 [mobile/main.ts](https://github.com/dawnim/laravel-simple/blob/main/mobile/main.ts) 注册原生能力，共享页面通过 [device.app](https://github.com/dawnim/laravel-simple/blob/main/resources/js/platform.ts) 判断能否调用。网页保留文件选择、链接复制和手填地点等入口。
+网站、PWA 和 App 共用 Vue 页面。App 在 [mobile/main.ts](https://github.com/dawnim/laravel-simple/blob/main/mobile/main.ts) 注册原生能力，共享页面通过 [device.app](https://github.com/dawnim/laravel-simple/blob/main/resources/js/platform.ts) 判断能否调用。
 
 | 入口 | 操作与权限 |
 | --- | --- |
 | 个人设置 → 语言 | 默认「自动」。首次启动和回到前台时读取系统语言，优先匹配完整语言代码，再匹配同语种。没有可用翻译时使用英语。手动选择的语言优先，随时可改回「自动」 |
-| 个人设置 → 应用锁 | 先设置系统锁屏密码。开启和关闭都需验证身份。启用后，打开 App 或从后台返回时，可用指纹、面容或锁屏密码解锁。登录令牌仍按站点存入设备安全存储，沿用[会话有效期](#session) |
+| 个人设置 → 应用锁 | 先[设置解锁图案](#app-lock)，再按需开启指纹或面容解锁。打开 App 或从后台返回时需要解锁 |
 | 顶部 → 扫一扫 | 允许使用相机后扫描二维码。本站已注册的页面直接打开，其他 HTTP(S) 网页交给[系统内置浏览器](../capacitor/apis-browser.md)。其他内容显示为可复制的文本 |
-| 发动态 → 定位 | 点击时才读取[当前位置](../capacitor/apis-geolocation.md)，由系统提供城市和街区名称。可以编辑或清空。发布时只提交[地点名称](./forum.md#publish)，不提交坐标 |
+| 发动态 → 定位 | 授权后读取[当前位置](../capacitor/apis-geolocation.md)，从[附近地点](#nearby)选择一个。发布前可修改、清空或手填[地点名称](./forum.md#publish) |
 | 聊天 → 麦克风 | 首次允许录音后，重新按住说话，松开发送，上滑松开取消。每条最长 60 秒。录音结果以 M4A 文件进入[聊天](./forum.md#chat) |
 | 拍照与选图 | [Camera](../capacitor/apis-camera.md) 返回的图片转为 `File`，沿用[论坛上传流程](./media.md#upload)。也可从个人图库复用已上传的图片 |
 | 分享帖子 | [Share](../capacitor/apis-share.md) 打开系统分享面板，发送[公开网页地址](./sharing.md) |
@@ -203,6 +203,23 @@ REVERB_APP_ALLOWED_ORIGINS=forum.example.com,capacitor://localhost,https://local
 | 聊天 → 下载附件 | 打开系统文件选择器，由用户指定文件名和目录。取消时不保存 |
 
 Android 返回键优先关闭弹窗、输入面板、全屏编辑器或菜单，再按页面历史返回。在首页没有历史记录时可最小化应用。调整[键盘](../capacitor/apis-keyboard.md)后，检查聊天的多行输入、表情切换、横屏和底部安全区。
+
+### 应用锁 {#app-lock}
+
+1. 在「个人设置 → 应用锁」打开「图案解锁」。在九宫格中一笔连过至少 **4 个不同的点**，再画一次相同的图案确认。只用图案解锁时，设置到这里就完成了。
+2. 如需开启「指纹或面容解锁」，先画出当前图案，再通过系统的强生物识别验证。开启后，九宫格下方会出现指纹图标。可以直接画图案，也可以点图标唤起系统验证。取消验证后仍可画图案，应用锁不会自动改用手机锁屏密码。
+
+连续画错 5 次后，图案解锁会暂停 30 秒。修改图案或关闭任一解锁方式时，都需要验证身份。关闭指纹或面容解锁会保留图案，关闭图案解锁则会同时关闭两种方式。
+
+如果升级前已开启应用锁，首次打开新版时先按原来的系统方式验证身份，再设置图案。之后可自行选择是否开启指纹或面容解锁。
+
+图案校验数据保存在设备安全存储中。登录令牌仍按站点分别保存，应用锁不改变[会话有效期](#session)。
+
+### 附近地点 {#nearby}
+
+网页（HTTPS 或 localhost）、PWA 和 App 都在用户点「定位」并授权后才读取坐标。客户端将经纬度四舍五入到小数点后三位，直接向 Photon 查询附近地点。App 还会单独调用系统的地址反查服务。论坛只接收最终的地点名称，不接收坐标。
+
+默认使用 `https://photon.komoot.io/reverse`。[公共演示服务](https://github.com/komoot/photon#demo-server)仅适合少量查询，不保证可用性。生产环境建议自建 Photon 或使用兼容服务。将完整的反查地址填入 `VITE_PHOTON_URL`，网站和 PWA 使用项目根目录下的 `.env`，App 使用 `mobile/.env.local`。修改后重新构建对应的前端资源。
 
 ### 在页面调用设备功能 {#plugins}
 
@@ -363,7 +380,19 @@ flowchart TD
 
 例如最低版本为 `1.1.0`，最新版本为 `1.1.2`，且没有新资源时，`1.0.9` 必须升级，`1.1.0` 和 `1.1.1` 可选升级，`1.1.2` 不再提示。最低版本应小于或等于可下载的版本。
 
-**上线前验证。** 在测试站登录并保存草稿，分别验证启动时自动安装、手动检查后取消、断网启动。用测试密钥发布一个不调用 `notifyAppReady()` 的测试包，确认超时后回滚。再次启动，核对 `app` 和 `res`、登录状态及草稿，确认没有反复下载失败版本。
+**官网分发的 Android APK**
+
+1. 沿用原签名密钥，调高 `versionCode` 和 `versionName`，运行 `npm run build:apk`。将 `BBS_ANDROID_URL` 指向论坛 HTTPS 站点上的 `.apk` 文件，在后台将「Android 最新版本」填为该包的 `versionName`。
+2. 用户点「立即更新」后，可在 App 内查看下载进度，下载失败时可重试。下载完成后，App 核对包名、版本和签名。
+3. 首次在应用内更新时，如果 Android 要求授权，点「前往设置」，允许青屿安装应用，然后返回青屿。在系统安装界面确认更新。取消安装后可在当前弹窗点「继续安装」，无需重新下载。
+
+官网 APK 保留四种 CPU 架构，压缩原生库以减少下载流量。安装时 Android 会解压当前设备所需的库。
+
+青屿 Android `1.1.0` 及更早版本缺少应用内安装功能。请先用手机浏览器从官网下载新版 APK，直接覆盖安装，保留本地数据。下次整包升级即可在 App 内下载。热更新无法添加原生安装功能。
+
+**商店分发。** 使用 `npm run build:android` 构建 Google Play 的 AAB，将 `BBS_ANDROID_URL` 设为商店链接。iOS 使用 `BBS_IOS_URL`。用户点「立即更新」后进入对应商店。
+
+**上线前验证。** 在测试站登录并保存草稿。整包升级后重新打开 App，核对安装版本、登录状态和草稿。热更新分别验证冷启动自动更新、手动检查后取消和断网启动。用测试密钥发布一个不调用 `notifyAppReady()` 的测试包，确认超时后回滚，重启后不再下载失败版本。
 
 原生代码、权限、插件或内置公钥变化需要发整包。先升级旧客户端，才能使用新增的原生能力。iOS 发布前核对 [App Store 审核指南 2.5.2](https://developer.apple.com/app-store/review/guidelines/#software-requirements)，不得通过下载代码新增或改变应用功能。
 

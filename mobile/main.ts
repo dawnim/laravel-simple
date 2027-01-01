@@ -1,8 +1,9 @@
-import { watch } from 'vue'
+import { createApp, watch } from 'vue'
 import katex from 'katex/dist/katex.min.css?url'
 import { App } from '@capacitor/app'
 import { Camera, CameraErrorCode, MediaTypeSelection } from '@capacitor/camera'
-import { Capacitor } from '@capacitor/core'
+import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core'
+import { Geolocation } from '@capacitor/geolocation'
 import { Device } from '@capacitor/device'
 import { Browser } from '@capacitor/browser'
 import {
@@ -21,13 +22,14 @@ import '../resources/js/style.css'
 import { systemLanguage, t } from '../resources/js/i18n'
 import {
   place,
+  impact,
   save,
   startRecording,
   getCurrentAmplitude,
   stopRecording,
   cancelRecording
 } from './media'
-import { privacy, protect } from './privacy'
+import Privacy from './Privacy.vue'
 import { updates } from './updates'
 import { CapacitorUpdater } from '@capgo/capacitor-updater'
 
@@ -74,7 +76,8 @@ const key = 'bbs.token.' + site
 if (platform === 'ios' || platform === 'android') {
   App.addListener('backButton', () => {
     const dialog =
-      document.querySelector<HTMLDialogElement>('#privacy[open], .confirmation[open]') ??
+      document.querySelector<HTMLDialogElement>('#privacy[open]') ??
+      document.querySelector<HTMLDialogElement>('.confirmation[open]') ??
       document.querySelector<HTMLDialogElement>(
         'dialog[data-force][open], #upgrade[open], #confirm-update[open]'
       ) ??
@@ -99,21 +102,22 @@ if (platform === 'ios' || platform === 'android') {
   device.app = {
     platform,
     ...(await updates(platform)),
+    setSystemBars: (dark) =>
+      SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light }),
     async saveToken(value) {
       if (value) await SecureStoragePlugin.set({ key, value })
       else await SecureStoragePlugin.remove({ key })
     },
     share: (url) => share({ url }),
     save,
+    position: (options) => Geolocation.getCurrentPosition(options),
     place,
+    impact,
     startRecording,
     getCurrentAmplitude,
     stopRecording,
     cancelRecording,
-    get privacyLock() {
-      return privacy.privacyLock
-    },
-    setPrivacyLock: privacy.setPrivacyLock,
+    privacy: createApp(Privacy).mount('#app-lock') as InstanceType<typeof Privacy>,
     keepAwake: (enabled) => (enabled ? KeepAwake.keepAwake() : KeepAwake.allowSleep()),
     async deviceId() {
       if (platform === 'android') return (await Device.getId()).identifier
@@ -182,7 +186,7 @@ if (platform === 'ios' || platform === 'android') {
 const session = device.app ? await SecureStoragePlugin.get({ key }).catch(() => null) : null
 router.addRoute({ path: '/download', redirect: '/' })
 await start(device.app ? session?.value || '' : undefined)
-if (device.app) protect()
+if (device.app) await device.app.privacy.protect()
 splash.close()
 
 if (device.app) {

@@ -53,7 +53,9 @@
   watch(
     [theme, dark],
     ([mode, night]) => {
-      document.documentElement.dataset.theme = mode === 'auto' ? (night ? 'dark' : 'light') : mode
+      const isDark = mode === 'auto' ? night : mode === 'dark'
+      document.documentElement.dataset.theme = isDark ? 'dark' : 'light'
+      device.app?.setSystemBars(isDark)
       localStorage.setItem('bbs.theme', mode)
     },
     { immediate: true }

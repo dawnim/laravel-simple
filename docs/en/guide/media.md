@@ -4,7 +4,9 @@ A member can use one photo as an avatar, illustrate an article with it, and shar
 
 ## Pick and reuse images {#library}
 
-In a short post, reply or chat, select the gallery icon to see recent photos. In chat, the paperclip also lets you browse recent attachments. Both pickers open next to the icon on desktop and in place of the keyboard on phones.
+In a short post, tap the gallery icon or **Add photos** to open **My photos**. Use **+** in the first tile to upload photos from your device and select them automatically. Numbers show the selection order. Tap again to deselect. Tap **Done** to return to your post. The **×** on a photo removes it from the draft and keeps it in your library.
+
+In replies and chats, select the gallery icon to see recent photos. In chat, the paperclip also lets you browse recent attachments. Both pickers open next to the icon on desktop and in place of the keyboard on phones.
 
 Select **+** to pick a photo or file from your device. To find an older upload, open **My photos** or **My attachments** in the top right and search by filename. In WeChat, you can also paste a [public image URL](#sharing) into the search field in **My photos** and add the image to your library.
 
@@ -101,7 +103,9 @@ export async function uploadImages(files: File[]) {
 
 The client computes a SHA-256 hash and calls `/api/attachments/preflight`. The server only reuses attachments available to the current member. Files up to 8 MiB upload in one request. Larger files upload in 4 MiB parts, skipping completed parts on retry.
 
-Pass the returned `admin_attachments.id` values in `image_ids` when [publishing a post](./forum.md#publish). Once the server saves the topic, use the attachment IDs in the response to display images at `/api/bbs/topics/{id}/attachments/{attachment}`. The original library IDs belong to the upload step.
+When [publishing a post](./forum.md#publish), send the library attachment IDs (`admin_attachments.id`) in display order in `image_ids`. Once the server saves the topic, use the topic attachment IDs in the response to display images at `/api/bbs/topics/{id}/attachments/{attachment}`.
+
+When the author edits their own short post, request `GET /api/bbs/topics/{id}?preview=1`. For photos still in the author's library, `gallery_ids` maps topic attachment IDs to library IDs so the picker can mark selected photos. Submit existing topic attachment IDs and new library IDs together in the new order. Authors can reorder existing photos even after removing the originals from their library.
 
 The [API routes](https://github.com/dawnim/laravel-simple/blob/main/routes/api.go) bind `UserAttachments` to the current member. The [image handler](https://github.com/dawnim/laravel-simple/blob/main/handlers/media/media.go) checks that the topic is visible and includes the attachment. To import a pasted image URL, use `/api/attachments/resolve` for images from this site and `/api/attachments/remote` for external images. Ordinary web links remain text.
 

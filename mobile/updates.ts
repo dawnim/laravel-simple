@@ -1,4 +1,6 @@
 import { CapacitorUpdater as updater } from '@capgo/capacitor-updater'
+import { h, render } from 'vue'
+import Upgrade from './Upgrade.vue'
 import { site, type MobileApp } from '../resources/js/platform'
 import { locale, t } from '../resources/js/i18n'
 
@@ -26,8 +28,10 @@ export async function updates(platform: MobileApp['platform']) {
     const latest = policy[platform + '_latest']
     const url = policy[platform + '_url']
     const force = semver.test(min) && versions.compare(native, min) < 0
+    // 最低版本已提高但最新版本尚未同步时，只要求安装包达到最低版本。
+    const validLatest = semver.test(latest) && (!force || versions.compare(latest, min) >= 0)
     const offer =
-      semver.test(latest) &&
+      validLatest &&
       versions.compare(native, latest) < 0 &&
       (manual || localStorage.getItem(ignore) !== latest)
     const pub = import.meta.env.HOT_PUBLIC_KEY
@@ -43,25 +47,21 @@ export async function updates(platform: MobileApp['platform']) {
 
     // 强制升级优先。普通整包提示不阻止兼容的资源更新。
     if (url && (force || (!hot && offer))) {
-      const dialog = document.querySelector<HTMLDialogElement>('#upgrade')!
-      if (force) dialog.dataset.force = '1'
-      else delete dialog.dataset.force
-      dialog.oncancel = (event) => {
-        if (force) event.preventDefault()
-      }
-      dialog.querySelector('h3')!.textContent = force ? t('请更新 App') : t('发现 App 新版本')
-      dialog.querySelector('p')!.textContent = force
-        ? t('当前版本过低，请下载安装新版本。')
-        : t('可升级至 v:version，获取最新功能。', { version: latest })
-      const link = dialog.querySelector('a')!
-      link.href = new URL(url, site).href
-      link.textContent = t('立即更新')
-      const skip = dialog.querySelector<HTMLButtonElement>('[value=ignore]')!
-      skip.textContent = t('忽略此版本')
-      skip.onclick = () => localStorage.setItem(ignore, latest)
-      dialog.querySelector('[value=later]')!.textContent = t('稍后再说')
-      dialog.querySelector<HTMLElement>('.row')!.hidden = force
-      dialog.showModal()
+      const host = document.querySelector('#app-update')!
+      render(
+        h(Upgrade, {
+          native,
+          force,
+          url: new URL(url, site),
+          minimum: force ? min : undefined,
+          version: validLatest ? latest : undefined,
+          onClose(skip: boolean) {
+            if (skip) localStorage.setItem(ignore, latest)
+            render(null, host)
+          }
+        }),
+        host
+      )
       return ''
     }
     if (!policy.enabled || !pub) return t('暂未开启热更新')

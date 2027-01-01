@@ -1,5 +1,5 @@
 <script setup lang="ts">
-  import { computed, onBeforeUnmount, ref } from 'vue'
+  import { computed, onBeforeUnmount, ref, watch } from 'vue'
   import { ChevronRight, FileText, Plus, Search, Trash2, X } from 'lucide-vue-next'
   import { fileSize } from '@dawnim/laravel-admin/media'
   import { createPickerPanel } from '@dawnim/laravel-admin/editor'
@@ -7,7 +7,13 @@
   import { confirmAction } from '../forum'
   import { editorLocale, t } from '../i18n'
 
-  const props = defineProps<{ attachments: ReturnType<typeof useAttachments>; chat?: boolean }>()
+  const props = defineProps<{
+    attachments: ReturnType<typeof useAttachments>
+    chat?: boolean
+    selection?: number[]
+    uploading?: boolean
+  }>()
+  const ranks = computed(() => new Map(props.selection?.map((id, i) => [id, i + 1])))
   const emit = defineEmits<{
     select: [file: FileChip]
     upload: [files: boolean]
@@ -60,7 +66,9 @@
     }
   }
   function choose(file?: FileChip) {
-    if (expanded.value) dialog.value?.close()
+    if (props.selection) {
+      if (file && ranks.value.has(file.id)) return emit('removed', file.id)
+    } else if (expanded.value) dialog.value?.close()
     else if (!file) panel?.close()
     if (file) emit('select', file)
     else emit('upload', files.value)
@@ -81,6 +89,15 @@
     dialog.value!.showModal()
     return load()
   }
+  watch(
+    () => props.uploading,
+    (busy) => {
+      if (!busy && dialog.value?.open) {
+        search.value!.value = ''
+        load()
+      }
+    }
+  )
   function toggle(trigger: HTMLElement, allFiles: boolean, keyboard?: () => void) {
     const el = quick.value!
     if (!panel || files.value !== allFiles) {
@@ -122,15 +139,27 @@
           <h3>{{ title }}</h3>
           <small v-if="chat && !managing">{{ t('选择后立即发送') }}</small>
         </div>
+        <template v-if="selection">
+          <span class="count" role="status">{{
+            uploading ? t('上传中…') : t('已选 {n}/9', { n: selection.length })
+          }}</span>
+          <button class="primary done" autofocus @click="dialog?.close()">{{ t('完成') }}</button>
+        </template>
         <button
-          v-if="gallery.length || managing"
+          v-else-if="gallery.length || managing"
           class="manage"
           :aria-pressed="managing"
           @click="managing = !managing"
         >
           {{ t(managing ? '完成' : '管理') }}
         </button>
-        <button class="round" autofocus :aria-label="t('关闭')" @click="dialog?.close()">
+        <button
+          v-if="!selection"
+          class="round"
+          autofocus
+          :aria-label="t('关闭')"
+          @click="dialog?.close()"
+        >
           <X />
         </button>
       </div>
@@ -153,7 +182,12 @@
       :class="{ files }"
       :aria-busy="loading"
     >
-      <button v-if="!managing" class="local" @click="choose()">
+      <button
+        v-if="!managing"
+        class="local"
+        :disabled="uploading || ranks.size >= 9"
+        @click="choose()"
+      >
         <Plus :size="24" />
         {{ t(files ? '本机文件' : '本机图片') }}
       </button>
@@ -164,6 +198,8 @@
         <button
           :title="file.name"
           :aria-label="managing ? t('删除') + ' ' + file.name : file.name"
+          :aria-pressed="selection ? ranks.has(file.id) : undefined"
+          :disabled="uploading || (ranks.size >= 9 && !ranks.has(file.id))"
           @click="managing ? remove(file.id) : choose(file)"
         >
           <img v-if="file.url" :src="file.url" :alt="file.name" />
@@ -174,6 +210,7 @@
           </span>
           <Trash2 v-if="managing" class="trash" :size="17" />
           <ChevronRight v-else-if="files" class="arrow" :size="16" />
+          <span v-else-if="selection" class="rank">{{ ranks.get(file.id) }}</span>
         </button>
       </div>
       <button v-if="expanded && more" class="more" :disabled="loading" @click="load(page + 1)">
@@ -233,15 +270,35 @@
     padding: 22px;
   }
   .heading {
-    gap: 16px;
+    gap: 10px;
     margin-bottom: 16px;
   }
   .heading div {
-    margin-right: auto;
+    order: -1;
+  }
+  .heading::before {
+    content: '';
+    flex: 0 1 92px;
+    margin-left: auto;
+    height: 42px;
+    background: var(--bay) right center / contain no-repeat;
+    mask-image: linear-gradient(90deg, transparent, black 40% 88%, transparent);
+  }
+  .heading .count {
+    color: var(--secondary);
+    white-space: nowrap;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  .heading .done {
+    min-height: 34px;
+    padding: 5px 14px;
+    border-radius: 18px;
   }
   h3 {
     font-size: 19px;
     line-height: 1.4;
+    white-space: nowrap;
   }
   small {
     display: block;
@@ -295,6 +352,30 @@
   .library-item {
     position: relative;
     min-width: 0;
+  }
+  .rank {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 22px;
+    height: 22px;
+    border: 1.5px solid white;
+    border-radius: 50%;
+    background: #10222840;
+    color: white;
+    font-size: 13px;
+    line-height: 19px;
+    font-weight: 600;
+  }
+  [aria-pressed='true'] .rank {
+    background: var(--fill);
+  }
+  .library-item [aria-pressed='true']::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 12px;
+    box-shadow: inset 0 0 0 3px var(--accent);
   }
   .local,
   .library-item button,

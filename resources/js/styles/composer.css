@@ -108,6 +108,56 @@
 .added .round .lucide {
   width: 13px;
 }
+.moment-photos {
+  --image-height: 460px;
+  max-width: 430px;
+}
+.moment-photos .image-gallery {
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.moment-photos:has(.photo-actions) .image-gallery:not(.tiles-1) img {
+  cursor: grab;
+}
+.moment-photos .image-gallery button > span {
+  inset: 6px 6px auto auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #0d182380;
+  cursor: pointer;
+}
+.moment-photos .image-gallery button > span svg {
+  width: 16px;
+}
+.moment-photos .sortable-ghost {
+  opacity: 0.32;
+}
+.moment-photos .sortable-drag {
+  border-radius: 10px;
+  box-shadow: 0 8px 24px #0d182340;
+}
+.photo-actions {
+  min-height: 38px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.image-gallery + .photo-actions {
+  margin-top: 10px;
+}
+.moment-photos .add-photo {
+  padding: 8px 12px;
+  border-radius: 10px;
+  color: var(--accent);
+  background: var(--wash);
+  font-size: 14px;
+  font-weight: 550;
+  gap: 4px;
+}
+.moment-photos small {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
 .editor-mention {
   justify-content: start;
 }
@@ -150,16 +200,6 @@
     height: 50px;
   }
 }
-@media (max-width: 380px) {
-  .write > .row h2 {
-    font-size: 17px;
-  }
-  .write .subtle {
-    padding-inline: 10px;
-    font-size: 13px;
-  }
-}
-
 /* 手机的表情与系统键盘共用底部区域，聊天输入框始终位于两者之上。 */
 .composer.touch {
   --keyboard: min(calc(var(--screen) * 0.38), 320px);

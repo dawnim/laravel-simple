@@ -22,7 +22,7 @@
     <h3><slot /></h3>
     <details v-if="$slots.menu" ref="menu" class="push page-menu" @keydown.esc="menu!.open = false">
       <summary class="round" :aria-label="t('更多操作')"><Ellipsis /></summary>
-      <div class="panel pop" @click="menu!.open = false"><slot name="menu" /></div>
+      <div class="panel pop" @click.capture="menu!.open = false"><slot name="menu" /></div>
     </details>
     <slot v-else name="actions" />
   </header>

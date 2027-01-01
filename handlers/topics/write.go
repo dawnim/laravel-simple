@@ -114,7 +114,7 @@ func save(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return respond(r, topic)
+	return respond(r, topic, false)
 }
 
 func Destroy(r *web.Request) *web.Response {

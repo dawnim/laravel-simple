@@ -90,6 +90,7 @@ export interface Topic {
   content?: string
   author: Profile
   image_ids: number[]
+  gallery_ids?: Record<number, number>
   mentions: Record<string, Profile>
   created_at: number
   pinned_at?: number
