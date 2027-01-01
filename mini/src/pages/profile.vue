@@ -2,37 +2,44 @@
   import { computed, ref } from 'vue'
   import Taro, { useDidShow, useRouter } from '@tarojs/taro'
   import type { Profile } from '../../../resources/js/types'
-  import { api, auth, bbs, colors, notice, t, theme, usePage, viewer } from '../forum'
+  import {
+    auth,
+    ban,
+    bbs,
+    colors,
+    loadProfile,
+    moderator,
+    profileState,
+    t,
+    theme,
+    token,
+    unavailable,
+    usePage,
+    useRecent,
+    viewer
+  } from '../forum'
   import Avatar from '../components/Avatar.vue'
   import Feed from '../components/Feed.vue'
   import Glyph from '../components/Icon.vue'
-  import Navigation from '../components/Navigation.vue'
 
   const user = Number(useRouter().params.user || 0)
   usePage(user ? '个人主页' : '我的')
-  const member = ref<Profile>()
+  const member = useRecent<Profile>('user:' + user)
   const own = computed(() => !user || user === viewer.value?.id)
   const profile = computed(() => (own.value ? viewer.value : member.value))
   const tabs = { posts: '我的主题', replies: '我的回复', saved: '我的收藏' }
   const tab = ref('posts')
   useDidShow(async () => {
-    if (!own.value) member.value = await bbs.user(user)
+    if (own.value) return
+    try {
+      member.value = await bbs.user(user)
+    } catch (e) {
+      if (unavailable(e)) member.value = undefined
+      throw e
+    }
   })
-  async function ban() {
-    if (
-      !(
-        await Taro.showModal({
-          title: t('封禁用户'),
-          content: t('确认封禁 {name}？该账号将立即退出，无法再次登录。', {
-            name: profile.value!.name
-          })
-        })
-      ).confirm
-    )
-      return
-    await api('/users/' + user + '/ban', 'POST')
-    await Taro.navigateBack()
-    notice('账号已封禁')
+  async function banUser() {
+    if (await ban(profile.value!)) await Taro.navigateBack()
   }
 </script>
 <template>
@@ -52,6 +59,9 @@
             </view>
           </view>
         </template>
+        <view v-else-if="own && token" class="muted" @tap="loadProfile()">
+          {{ t(profileState === 'failed' ? '重新加载' : '正在加载…') }}
+        </view>
         <button v-else-if="own" id="sign-in" class="primary" @tap="auth">
           {{ t('登录青屿') }}
         </button>
@@ -71,7 +81,7 @@
           {{ t('私信') }}
         </button>
       </view>
-      <view v-if="own && !profile" class="muted item">
+      <view v-if="own && !token" class="muted item">
         {{ t('记录生活里的小事，和有趣的人聊聊。') }}
       </view>
       <template v-if="profile">
@@ -81,7 +91,7 @@
           <text v-if="own" class="brand" @tap="Taro.navigateTo({ url: '/pages/settings' })">
             {{ t('可用积分') }} · {{ profile.balance || 0 }}
           </text>
-          <text v-else-if="viewer?.moderator && !profile.moderator" class="danger" @tap="ban">
+          <text v-else-if="moderator && !profile.moderator" class="danger" @tap="banUser">
             {{ t('封禁用户') }}
           </text>
         </view>
@@ -99,6 +109,5 @@
       </view>
     </view>
     <Feed :query="profile ? 'user_id=' + profile.id : ''" :tab="tab" />
-    <Navigation v-if="!user" current="profile" />
   </view>
 </template>

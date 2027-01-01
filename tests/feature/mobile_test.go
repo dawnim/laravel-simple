@@ -58,9 +58,8 @@ func TestMobileSessions(t *testing.T) {
 	ios.PostJSON("/api/logout", nil).AssertStatus(204)
 	c.AssertDatabaseMissing("user_tokens", db.Values{"push_token": "ios2"})
 	ios.GetJSON("/api/profile").AssertStatus(401)
-	web.GetJSON("/api/profile").AssertOK()
 	c.Travel(24 * time.Hour)
-	web.GetJSON("/api/profile").AssertStatus(401)
+	web.GetJSON("/api/profile").AssertOK()
 	pwa.GetJSON("/api/profile").AssertOK()
 	c.AssertDatabaseHas("user_tokens", db.Values{"platform": "pwa", "expires_at": c.Now().Add(90 * 24 * time.Hour).Unix()})
 	c.Travel(83 * 24 * time.Hour)
@@ -69,6 +68,7 @@ func TestMobileSessions(t *testing.T) {
 	c.Travel(7 * 24 * time.Hour)
 	bob.GetJSON("/api/profile").AssertStatus(401)
 	pwa.GetJSON("/api/profile").AssertStatus(401)
+	web.GetJSON("/api/profile").AssertStatus(401)
 	android.GetJSON("/api/profile").AssertOK()
 }
 

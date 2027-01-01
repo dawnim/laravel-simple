@@ -1,10 +1,11 @@
 import Taro from '@tarojs/taro'
 import { ref, shallowRef, watch } from 'vue'
-import { api, refreshUnread, unread, viewer } from './forum'
+import { api, forgetTopic, loadProfile, refreshUnread, token, unread, viewer } from './forum'
 
 export const revision = ref(0)
 export const topicsChanged = shallowRef(new Set<number>())
 export const inLobby = ref(false)
+export const lobbyChange = shallowRef<{ id: number }>()
 const key = process.env.TARO_APP_REVERB_APP_KEY
 const url = process.env.TARO_APP_REVERB_URL + '/app/' + key + '?protocol=7&client=weapp&version=1'
 
@@ -16,6 +17,20 @@ export function listen() {
   Taro.onAppShow(() => {
     foreground.value = true
   })
+  Taro.onNetworkStatusChange(({ isConnected }) => {
+    if (isConnected && foreground.value) loadProfile()
+  })
+  // 冷启动断网时保留会话，资料恢复后再连接实时消息。
+  watch(
+    () => foreground.value && !viewer.value && token.value,
+    (session, _, cleanup) => {
+      if (!session) return
+      loadProfile()
+      const retry = setInterval(loadProfile, 12000)
+      cleanup(() => clearInterval(retry))
+    },
+    { immediate: true }
+  )
   watch(
     () => foreground.value && viewer.value?.id,
     (id, _, cleanup) => {
@@ -88,8 +103,12 @@ export function listen() {
             )
             sync()
           }
-          if (msg.event === 'bbs.topic.changed') {
+          if (msg.event === 'bbs.lobby.changed') {
+            lobbyChange.value = typeof msg.data === 'string' ? JSON.parse(msg.data) : msg.data
+            sync()
+          } else if (msg.event === 'bbs.topic.changed') {
             const data = typeof msg.data === 'string' ? JSON.parse(msg.data) : msg.data
+            forgetTopic(data.id)
             sync(data.id)
           } else if (msg.event === 'bbs.notification.changed' || msg.event === 'realtime.resync') {
             sync(0)

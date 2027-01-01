@@ -22,7 +22,9 @@
     t,
     theme,
     time,
+    unavailable,
     usePage,
+    useRecent,
     viewer
   } from '../forum'
   import Avatar from '../components/Avatar.vue'
@@ -33,15 +35,23 @@
   usePage('个人设置')
   const modes = { auto: '跟随系统', light: '亮色', dark: '暗色' }
   const layouts = { auto: '自动', compact: '紧凑', square: '方形' }
-  const bills = ref<Bills>()
+  const bills = useRecent<Bills>('bills')
   const person = ref<Profile>()
   const library = ref<InstanceType<typeof Library>>()
   const avatarId = ref(0)
   const selectedLayout = ref(layout.value)
   const busy = ref(false)
   const editingAvatar = ref(false)
-  async function load(page = 1) {
-    bills.value = await bbs.bills(page)
+  let request = 0
+  async function load(page = bills.value?.page || 1) {
+    const id = ++request
+    try {
+      const data = await bbs.bills(page)
+      if (id === request) bills.value = data
+    } catch (e) {
+      if (id === request && unavailable(e)) bills.value = undefined
+      throw e
+    }
   }
   watch(
     viewer,

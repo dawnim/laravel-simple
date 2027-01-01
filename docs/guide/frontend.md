@@ -67,6 +67,8 @@ sequenceDiagram
 
 直接刷新设置、消息或发布页时，Go 先输出对应布局的骨架屏。Vue 加载数据时通过 [ContentSkeleton.vue](https://github.com/dawnim/laravel-simple/blob/main/resources/js/components/ContentSkeleton.vue) 为帖子、回复和消息列表预留空间。修改页面布局时，同步检查 `resources/views/forum.html` 和 `resources/js/styles/skeleton.css`。可在浏览器限速后分别刷新公开帖子和私信页，确认公开正文直接可读，私信内容只在身份验证后出现。
 
+在应用内切换页面时，广场、个人主页和消息页会保留最近浏览的内容与位置，返回后在后台刷新。聊天只保留阅读位置附近的消息，接口确认后才更新已读。小程序的「广场、版块、消息、我的」使用原生 `switchTab` 切换。最近浏览的数据只保存在内存里，退出或切换账号时清空。
+
 ## 跟着一次收藏读代码 {#favorite}
 
 1. 点击「收藏」时，共用的 [TopicActions.vue](https://github.com/dawnim/laravel-simple/blob/main/resources/js/components/TopicActions.vue) 发出 `favorite` 事件。按钮顺序和计数在这里维护，图标由各端通过插槽提供。

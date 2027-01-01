@@ -33,6 +33,8 @@
     openImages
   } from '../forum'
   import { viewer, requireLogin } from '../session'
+  import { useDiscussion } from '../composables/pages'
+  import { unavailable } from '../composables/list'
   import { type Topic, type Reply, type Page } from '../types'
   import Avatar from '../components/Avatar.vue'
   import ContentSkeleton from '../components/ContentSkeleton.vue'
@@ -46,19 +48,19 @@
   const requestId = createSubmission()
   const route = useRoute(),
     router = useRouter()
-  const topic = ref<Topic>(),
-    replies = ref<Page<Reply>>(),
-    syncing = ref(false),
+  const topicId = Number(route.params.id)
+  const { topic, replies, order, own } = useDiscussion(topicId)
+  if (route.hash.startsWith('#r-')) own.value = false
+  if (replies.value?.page !== (Number(route.query.page) || 1)) replies.value = undefined
+  const syncing = ref(false),
     failed = ref('')
-  const order = ref('asc'),
-    own = ref(false),
-    current = ref<Reply>(),
+  const current = ref<Reply>(),
     edit = ref<Reply>(),
     quote = ref(false)
   const input = ref<InstanceType<typeof Composer>>()
   const writing = ref(false)
-  const topicId = Number(route.params.id)
-  let seq = 0
+  let seq = 0,
+    revision = 0
   async function load(page = 1, target = 0, ready?: Page<Reply>): Promise<void> {
     if (topicId !== Number(route.params.id)) return
     const request = ++seq
@@ -95,6 +97,7 @@
     }
   }
   async function refresh(initial = false) {
+    const version = ++revision
     try {
       const page = initial ? initialPage<{ topic: Topic; replies: Page<Reply> }>() : undefined
       if (page) {
@@ -107,13 +110,16 @@
         )
           .then((state) => Object.assign(post, state))
           .catch((e) => {
-            if (e.name !== 'NotFoundError') return notice(e.message)
+            if (version !== revision) return
+            if (!unavailable(e)) return notice(e.message)
             topic.value = undefined
             failed.value = e.message
           })
           .finally(() => (syncing.value = false))
       } else {
-        topic.value = await bbs.topic(topicId, !initial)
+        const item = await bbs.topic(topicId, !initial)
+        if (version !== revision) return
+        topic.value = item
       }
       failed.value = ''
       await load(
@@ -121,6 +127,7 @@
         initial ? Number(route.hash.slice(3)) : 0,
         page?.replies
       )
+      if (version !== revision) return
       if (initial && route.query.notice)
         markNotice(Number(route.query.notice)).catch((e) => notice(e.message))
       if (
@@ -131,12 +138,14 @@
         quote.value = false
       }
     } catch (e) {
-      topic.value = undefined
-      failed.value = (e as Error).message
+      if (version !== revision) return
+      if (unavailable(e)) topic.value = replies.value = undefined
+      if (!topic.value || !replies.value) failed.value = (e as Error).message
     }
   }
   onMounted(() => refresh(!route.meta.viewed))
   onBeforeUnmount(() => {
+    revision++
     seq++
     // 登录状态变化会重建当前页，同一次访问只计一次阅读。
     if (topic.value?.id === Number(route.params.id)) route.meta.viewed = true
@@ -173,7 +182,9 @@
   )
   watch(boardVersion, () => refresh())
   watch(topicChange, (change) => {
-    if (change?.id === Number(route.params.id)) refresh()
+    if (change?.id !== topicId) return
+    if (change.removed) topic.value = replies.value = undefined
+    else refresh()
   })
   async function locate(id?: number) {
     if (id) {
@@ -239,7 +250,7 @@
         {{ boardName(topic.board_name) }}
       </RouterLink>
     </div>
-    <div v-if="failed" class="panel empty">{{ t(failed) }}</div>
+    <div v-if="!topic && failed" class="panel empty">{{ t(failed) }}</div>
     <ContentSkeleton v-else-if="!topic" class="panel" />
     <template v-if="topic">
       <Post :topic="topic" detail :syncing="syncing" @reply="(q) => reply(q)" />
@@ -271,7 +282,11 @@
             {{ t(order === 'asc' ? '正序' : '倒序') }}
           </button>
         </div>
-        <ContentSkeleton v-if="!replies" :count="2" compact />
+        <div v-if="!replies && failed" class="empty">
+          {{ t(failed) }}
+          <button class="accent" @click="refresh()">{{ t('重试') }}</button>
+        </div>
+        <ContentSkeleton v-else-if="!replies" :count="2" compact />
         <div v-else-if="!replies.items?.length" class="empty">
           {{ t(own ? '楼主还没有回复' : '还没有回复') }}
         </div>
@@ -370,12 +385,7 @@
               ><Smile
             /></button>
           </div>
-          <div
-            v-if="mobile && writing"
-            class="reply-shade"
-            aria-hidden="true"
-            @click="collapse"
-          />
+          <div v-if="mobile && writing" class="reply-shade" aria-hidden="true" @click="collapse" />
           <div v-show="!mobile || writing" class="reply-box" @keydown.esc="mobile && collapse()">
             <div class="row">
               <h3>

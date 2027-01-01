@@ -1,14 +1,9 @@
 import { createApp } from 'vue'
-import { loadProfile, notice } from './forum'
+import { notice } from './forum'
 import { listen } from './realtime'
 import './app.css'
 
-const app = createApp({
-  onLaunch() {
-    listen()
-    loadProfile().catch((e) => notice(e.message))
-  }
-})
+const app = createApp({ onLaunch: listen })
 
 app.config.errorHandler = (error: any) => {
   if (!error.errMsg?.includes('cancel'))

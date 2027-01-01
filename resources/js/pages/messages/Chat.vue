@@ -6,6 +6,9 @@
     ArrowDown,
     ShieldBan,
     ShieldCheck,
+    SquarePen,
+    Trash2,
+    Ban,
     Reply,
     Quote,
     Copy,
@@ -14,7 +17,17 @@
     Ellipsis,
     RefreshCw
   } from 'lucide-vue-next'
-  import { time, mobile, muteNotice, notice, unread, refreshUnread, markNotice } from '../../forum'
+  import {
+    time,
+    mobile,
+    moderator,
+    ban,
+    muteNotice,
+    notice,
+    unread,
+    refreshUnread,
+    markNotice
+  } from '../../forum'
   import { device } from '../../platform'
   import { viewer } from '../../session'
   import { type Profile, type Conversation, type Message } from '../../types'
@@ -28,6 +41,8 @@
   import ChatFiles from './ChatFiles.vue'
   import PageBar from '../../components/PageBar.vue'
   import LobbySettings from './LobbySettings.vue'
+  import { usePage } from '../../composables/pages'
+  import { unavailable } from '../../composables/list'
   import { mergeMessages } from '../../api/messages'
   const requestId = createSubmission()
   const props = defineProps<{ conversation: Conversation }>()
@@ -37,17 +52,29 @@
   const id = props.conversation.id
   const lobby = id === 'lobby'
   const settings = ref(false)
-  const messages = ref<Message[]>([])
-  const opening = ref(!!id)
-  const mentions = ref<Record<string, Profile>>({})
+  const saved = usePage('chat:' + id, () => ({
+    items: [] as Message[],
+    mentions: {} as Record<string, Profile>,
+    before: false,
+    after: false,
+    anchor: 0,
+    offset: 0,
+    loaded: false
+  }))
+  const messages = ref(saved.items)
+  const opening = ref(!!id && !saved.loaded)
+  const mentions = ref(saved.mentions)
   const container = ref<HTMLElement>()
   const input = ref<InstanceType<typeof Composer>>()
   const reply = ref<Message>()
   const quote = ref(false)
   const active = ref<number>()
-  const before = ref(false),
-    after = ref(false),
-    down = ref(false),
+  const editor = ref<HTMLDialogElement>()
+  const edit = ref({ id: 0, content: '' })
+  const saving = ref(false)
+  const before = ref(saved.before),
+    after = ref(saved.after),
+    down = ref(!!saved.anchor),
     received = ref(false)
   const pending = ref<Draft>()
   const error = ref('')
@@ -56,7 +83,8 @@
   let cursor = props.conversation.last_read_id
   type HistoryMode = 'open' | 'older' | 'newer' | 'sync'
   const queued = new Map<number, HistoryMode>()
-  let waiting = false,
+  let synced = false,
+    waiting = false,
     lobbyTimer = 0,
     newest = 0,
     timer = 0
@@ -100,6 +128,8 @@
       }
       const data = await bbs.messages(id, param)
       if (!container.value) return
+      synced = saved.loaded = true
+      error.value = ''
       const prior = box.scrollHeight
       const stick = !down.value && !after.value
       Object.assign(mentions.value, data.mentions)
@@ -138,6 +168,12 @@
       } else if (mode === 'open' || (mode === 'sync' && stick)) box.scrollTop = box.scrollHeight
       check()
     } catch (e) {
+      if (!container.value) return
+      if (unavailable(e) && (!target || (e as Error).name === 'NotAllowedError')) {
+        messages.value = []
+        synced = saved.loaded = before.value = after.value = false
+        error.value = (e as Error).message
+      }
       if (opening.value) throw e
       if (mode !== 'sync') notice((e as Error).message)
     } finally {
@@ -152,10 +188,10 @@
   }
   function check() {
     const box = container.value
-    if (!box) return
+    if (!box || !box.isConnected) return
     down.value = box.scrollHeight - box.scrollTop - box.clientHeight > 65
     if (!down.value && !after.value) received.value = false
-    if (lobby || !id || document.hidden || !props.conversation.unread_count) return
+    if (!synced || lobby || document.hidden || !props.conversation.unread_count) return
     const boundary = document.getElementById('m-' + props.conversation.first_unread_id)
     if (!boundary) return
     const bottom = box.getBoundingClientRect().bottom
@@ -239,7 +275,7 @@
     )
   }
   async function openHistory() {
-    opening.value = true
+    opening.value = !saved.loaded
     error.value = ''
     try {
       await history('open', Number(route.hash.slice(3)) || first)
@@ -261,9 +297,40 @@
     historySize.observe(container.value!)
     window.visualViewport!.addEventListener('resize', resize)
     inLobby.value = lobby
-    if (id) return openHistory()
+    if (!id) return
+    if (saved.anchor) {
+      const box = container.value!
+      const row = document.getElementById('m-' + saved.anchor)
+      if (row)
+        box.scrollTop +=
+          row.getBoundingClientRect().top - box.getBoundingClientRect().top - saved.offset
+    } else adjustHistory()
+    if (saved.loaded && !route.hash && !first) return history('sync')
+    return openHistory()
   })
   onBeforeUnmount(() => {
+    // 只留阅读位置附近的两页。记录消息和相对偏移，附件重新排版时仍能回到原处。
+    if (id) {
+      const box = container.value!
+      const top = box.getBoundingClientRect().top
+      const row =
+        (down.value || after.value) &&
+        Array.from(box.querySelectorAll<HTMLElement>('.msg')).find(
+          (el) => el.getBoundingClientRect().bottom > top
+        )
+      saved.anchor = row ? Number(row.dataset.id) : 0
+      saved.offset = row ? row.getBoundingClientRect().top - top : 0
+      const start = Math.max(
+        0,
+        row
+          ? messages.value.findIndex((m) => m.id === saved.anchor) - 15
+          : messages.value.length - 60
+      )
+      saved.items = messages.value.slice(start, start + 60)
+      saved.before = before.value || start > 0
+      saved.after = after.value || start + 60 < messages.value.length
+      saved.mentions = mentions.value
+    }
     historySize.disconnect()
     window.visualViewport!.removeEventListener('resize', resize)
     document.documentElement.style.removeProperty('--chat-height')
@@ -312,9 +379,28 @@
       throw e
     }
   }
-  async function recall(msg: Message) {
+  function editMessage(msg: Message) {
     active.value = undefined
-    await bbs.recall(msg.id)
+    edit.value = { id: msg.id, content: msg.content }
+    editor.value!.showModal()
+  }
+  async function saveEdit() {
+    const { id, content } = edit.value
+    saving.value = true
+    try {
+      await bbs.editMessage(id, content)
+      editor.value?.close()
+      await history('sync', id)
+    } finally {
+      saving.value = false
+    }
+  }
+  async function recall(msg: Message, remove = false) {
+    active.value = undefined
+    if (remove) {
+      if (!confirm(t('确定删除这条消息吗？'))) return
+      await bbs.deleteMessage(msg.id)
+    } else await bbs.recall(msg.id)
     msg.recalled_at = Math.floor(Date.now() / 1000)
     if (!lobby) emit('refresh')
     await history('sync', msg.id)
@@ -363,6 +449,24 @@
       </template>
     </PageBar>
     <LobbySettings v-if="settings" @close="settings = false" />
+    <dialog v-if="lobby && moderator" ref="editor" class="auth panel" @click.self="editor?.close()">
+      <form class="stack" @submit.prevent="saveEdit">
+        <header class="row">
+          <h3>{{ t('编辑消息') }}</h3>
+          <button type="button" class="round" :aria-label="t('取消')" @click="editor?.close()"
+            ><X
+          /></button>
+        </header>
+        <textarea
+          class="message-edit"
+          v-model="edit.content"
+          rows="5"
+          autofocus
+          :aria-label="t('编辑消息')"
+        />
+        <button class="primary" :disabled="saving">{{ t('保存') }}</button>
+      </form>
+    </dialog>
     <section ref="container" class="history" @scroll.passive="scroll" @click="active = undefined">
       <button v-if="before" class="history-btn" @click="history('older')">
         {{ t('加载更早消息') }}
@@ -425,6 +529,21 @@
                   <Undo2 />
                   {{ t('撤回') }}
                 </button>
+                <template v-if="lobby && moderator">
+                  <button @click="editMessage(m)"><SquarePen />{{ t('编辑') }}</button>
+                  <button @click="recall(m, true)"><Trash2 />{{ t('删除') }}</button>
+                  <button
+                    v-if="m.sender.id !== viewer?.id && !m.sender.moderator"
+                    @click="
+                      () => {
+                        active = undefined
+                        return ban(m.sender)
+                      }
+                    "
+                  >
+                    <Ban />{{ t('封禁用户') }}
+                  </button>
+                </template>
               </div>
             </div>
             <button

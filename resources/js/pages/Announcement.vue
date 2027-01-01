@@ -1,8 +1,10 @@
 <script setup lang="ts">
   import { site } from '../platform'
-  import { ref, watchEffect, onMounted } from 'vue'
+  import { ref, watchEffect, onMounted, onBeforeUnmount } from 'vue'
   import { useRoute } from 'vue-router'
   import { ChevronLeft, Megaphone } from 'lucide-vue-next'
+  import { usePage } from '../composables/pages'
+  import { unavailable } from '../composables/list'
   import { api } from '../api/request'
   import { initialPage, mobile, time } from '../forum'
   import { type Announcement } from '../types'
@@ -12,13 +14,18 @@
   import PageBar from '../components/PageBar.vue'
 
   const route = useRoute()
-  const announcement = ref(initialPage<{ announcement: Announcement }>()?.announcement)
+  const initial = initialPage<{ announcement: Announcement }>()
+  const announcement = usePage(route.path, () => ref(initial?.announcement))
   const error = ref('')
+  let active = true
+  onBeforeUnmount(() => (active = false))
   onMounted(async () => {
-    if (announcement.value) return
+    if (initial) return
     try {
-      announcement.value = await api<Announcement>('/announcements/' + route.params.id)
+      const item = await api<Announcement>('/announcements/' + route.params.id)
+      if (active) announcement.value = item
     } catch (e) {
+      if (active && unavailable(e)) announcement.value = undefined
       error.value = t((e as Error).message)
     }
   })

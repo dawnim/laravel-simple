@@ -10,7 +10,7 @@ export const noticeVersion = ref(0)
 export const conversationVersion = ref(0)
 export const privateChange = ref<{ id: number }>()
 export const online = ref(false)
-export const topicChange = ref<{ id: number }>()
+export const topicChange = ref<{ id: number; removed?: boolean }>()
 export const lobbyChange = ref<{ id: number }>()
 export const boardVersion = ref(0)
 

@@ -51,6 +51,33 @@ func TestCommunityRequiresGlobalScopeForEachAction(t *testing.T) {
 	reader.GetJSON(community + "/boards").AssertOK()
 	reader.PostJSON(community+"/boards", map[string]string{"name": "Test"}).AssertStatus(403)
 	reader.GetJSON(community + "/users").AssertStatus(403)
+	reader.PatchJSON(community+"/topics/1", map[string]string{"text": "无权"}).AssertStatus(403)
+	reader.PatchJSON(community+"/replies/1", map[string]string{"content": "无权"}).AssertStatus(403)
+	reader.PatchJSON(community+"/messages/1", map[string]string{"content": "无权"}).AssertStatus(403)
+	reader.DeleteJSON(community + "/messages/1").AssertStatus(403)
+	reader.PatchJSON(community+"/users/1/password", map[string]string{"password": "new-password"}).AssertStatus(403)
+}
+
+func TestCommunityPasswordReset(t *testing.T) {
+	c, admin := communityAdmin(t)
+	web, id := forumUser(c, "alice")
+	app := mobileLogin(c, "alice", "android")
+	peer, _ := forumUser(c, "bobby")
+	app.PostJSON("/api/devices", map[string]string{"platform": "android", "token": "test-device"}).AssertStatus(204)
+	path := fmt.Sprintf("%s/users/%d/password", community, id)
+	data := map[string]string{"password": "new-password"}
+	web.PatchJSON(path, data).AssertStatus(401)
+	admin.PatchJSON(path, map[string]string{"password": "short"}).AssertStatus(422)
+	web.GetJSON("/api/profile").AssertOK()
+	admin.PatchJSON(path, data).AssertOK().AssertDontSee(data["password"])
+	c.AssertDatabaseMissing("user_tokens", db.Values{"user_id": id})
+	c.AssertDatabaseHas("admin_operation_logs", db.Values{"resource": "bbs.users", "resource_id": id, "action": "password"})
+	web.GetJSON("/api/profile").AssertStatus(401)
+	app.GetJSON("/api/profile").AssertStatus(401)
+	peer.GetJSON("/api/profile").AssertOK()
+	c.PostJSON("/api/login", map[string]string{"email": "alice", "password": "pass1234"}).AssertStatus(401)
+	data["email"] = "alice"
+	c.PostJSON("/api/login", data).AssertOK()
 }
 
 func TestCommunityModeration(t *testing.T) {

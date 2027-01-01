@@ -76,11 +76,19 @@ export async function refreshUnread() {
   Object.assign(user, { muted_until, moderator, balance })
   Object.assign(unread, counts)
 }
+export const loadingProfile = ref(false)
 export async function loadProfile() {
-  if (!token.value) return
-  viewer.value = await bbs.profile()
-  localStorage.setItem('bbs.viewer', String(viewer.value.id))
-  layout.value = (localStorage.getItem('bbs.layout.' + viewer.value.id) || 'auto') as Layout
+  if (!token.value || viewer.value || loadingProfile.value) return
+  loadingProfile.value = true
+  try {
+    viewer.value = await bbs.profile()
+    localStorage.setItem('bbs.viewer', String(viewer.value.id))
+    layout.value = (localStorage.getItem('bbs.layout.' + viewer.value.id) || 'auto') as Layout
+  } catch {
+    if (token.value) notice(t('暂时无法获取个人资料，请重试'))
+  } finally {
+    loadingProfile.value = false
+  }
 }
 export function imageURLs(resource: 'topics' | 'replies', post: Topic | Reply) {
   return (

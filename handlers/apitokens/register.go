@@ -30,7 +30,7 @@ func (f *Registration) Rules() validation.Rules {
 		rule.Field(&f.Name, rule.Required, rule.Max(40)),
 		rule.Field(&f.Email, rule.Required, rule.Email, rule.Max(255)),
 		rule.Field(&f.Platform, rule.In("ios", "android", "pwa")),
-		rule.Field(&f.Password, rule.Required, rule.Min(6), rule.Max(72)))
+		rule.Field(&f.Password, rule.Required, rule.Min(6), hash.Password))
 }
 
 var handle = regexp.MustCompile("^[a-z][a-z0-9_]{2,29}$")
@@ -44,9 +44,6 @@ func Register(r *web.Request) *web.Response {
 	user := models.User{Name: strings.TrimSpace(f.Name), Username: strings.ToLower(strings.TrimSpace(f.Username)), Email: strings.ToLower(strings.TrimSpace(f.Email))}
 	if !handle.MatchString(user.Username) || reserved.MatchString(user.Username) {
 		return web.Abortf(422, "用户名须以字母开头，使用 3～30 位字母、数字或下划线，不能使用系统保留名")
-	}
-	if len(f.Password) > 72 {
-		return web.Abortf(422, "密码不能超过 72 字节")
 	}
 	user.Password, err = hash.Make(r, f.Password)
 	if err != nil {
@@ -67,5 +64,5 @@ func Register(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return issue(r, user.ID, f.Platform)
+	return issue(r, user, f.Platform)
 }

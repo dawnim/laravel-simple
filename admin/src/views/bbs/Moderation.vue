@@ -130,6 +130,13 @@
                 @click="open('update', '修改资料', 0, row)"
               />
               <ActionButton
+                v-if="can('password')"
+                type="info"
+                icon="ri:key-line"
+                :tool-tip="t('重置密码')"
+                @click="resetPassword(row)"
+              />
+              <ActionButton
                 v-if="can('adjust')"
                 type="primary"
                 icon="ri:coins-line"
@@ -145,6 +152,11 @@
               />
             </template>
             <ActionButton v-if="!userPage" type="success" @click="preview = row" />
+            <ActionButton
+              v-if="!userPage && can('update')"
+              type="secondary"
+              @click="editing = row"
+            />
             <ActionButton
               v-if="topic && can('pin')"
               type="primary"
@@ -174,7 +186,7 @@
               @click="open('mute', '设置禁言', 86400, row)"
             />
             <ActionButton
-              v-if="(topic || resource === 'replies') && can('destroy')"
+              v-if="!userPage && can('destroy')"
               type="error"
               @click="open('destroy', '删除', 1, row)"
             />
@@ -232,7 +244,7 @@
           </ElFormItem>
         </template>
         <ElFormItem v-if="action.name === 'moderate' && action.value" :label="t('影响范围')">{{
-          t('可在社区编辑、删除主题和回复，并封禁普通用户。')
+          t('可编辑、删除主题、回复和聊天广场消息，并封禁普通用户。')
         }}</ElFormItem>
         <ElFormItem v-if="action.name === 'move'" :label="t('目标版块')">
           <ElSelect v-model="action.value" filterable :placeholder="t('请选择')">
@@ -251,6 +263,7 @@
               t(entry.label)
             }}</ElRadio>
           </ElRadioGroup>
+          <small class="handle">{{ t('禁言期间可登录和浏览，不能发帖、回复或发送消息。') }}</small>
         </ElFormItem>
         <ElFormItem v-if="action.name === 'manage'" :label="t('影响范围')">{{
           t(lobby ? '关闭后所有用户将退出广场，保留聊天记录。' : '所有登录用户均可进入广场。')
@@ -277,6 +290,13 @@
       :resource="resource"
       @close="preview = undefined"
     />
+    <ContentEdit
+      v-if="editing && resource !== 'users'"
+      :item="editing"
+      :resource="resource"
+      @close="editing = undefined"
+      @saved="load()"
+    />
   </div>
 </template>
 
@@ -290,6 +310,7 @@
     ElInput,
     ElInputNumber,
     ElMessage,
+    ElMessageBox,
     ElOption,
     ElRadio,
     ElRadioGroup,
@@ -311,12 +332,14 @@
     useAuth,
     useList,
     useTableColumns,
+    validPassword,
     type PageData,
     type Query
   } from '@dawnim/laravel-admin'
   import Bills from './Bills.vue'
   import Avatar from '../../../../resources/js/components/Avatar.vue'
   import ContentPreview, { type ModerationItem } from './ContentPreview.vue'
+  import ContentEdit from './ContentEdit.vue'
   const t: (label: string) => string = getCurrentInstance()!.appContext.config.globalProperties.$t
   const { resource } = defineProps<{
     resource: 'topics' | 'replies' | 'messages' | 'users'
@@ -333,6 +356,7 @@
   const account = shallowRef<ModerationItem>()
   const edit = ref({ name: '', email: '', direction: 1, requestId: '' })
   const preview = shallowRef<ModerationItem>()
+  const editing = shallowRef<ModerationItem>()
   const { rows, filters, loading, load, pagination, resize, search, sort } =
     useList<ModerationItem>(async (params, signal) => {
       const data = await request<PageData<ModerationItem> & { lobby_enabled: boolean }>(
@@ -432,15 +456,34 @@
     {
       prop: 'operation',
       label: t('操作'),
-      width: topic ? 226 : userPage ? 185 : 108,
+      width: topic ? 266 : userPage ? 226 : chat ? 185 : 146,
       fixed: 'right',
       useSlot: true,
-      visible: !userPage || ['update', 'adjust', 'bills', 'mute'].some(can)
+      visible: !userPage || ['update', 'password', 'adjust', 'bills', 'mute'].some(can)
     }
   ])
 
   function summary(row: ModerationItem) {
     return row.title || row.text || row.content || (row.attachments?.[0]?.name ?? t('[图片]'))
+  }
+
+  async function resetPassword(user: ModerationItem) {
+    const input = await ElMessageBox.prompt(
+      t('重置后该用户须在所有设备上重新登录。'),
+      t('重置密码') + ' · ' + user.name,
+      {
+        type: 'warning',
+        inputType: 'password',
+        inputPlaceholder: t('请输入新密码'),
+        inputValidator: (value) => validPassword(value || '') || t('密码至少 6 个字符，最多 72 字节')
+      }
+    ).catch(() => null)
+    if (!input) return
+    await request('/bbs/users/' + user.id + '/password', {
+      method: 'PATCH',
+      data: { password: input.value }
+    })
+    ElMessage.success(t('操作成功'))
   }
 
   const durations = [
@@ -505,6 +548,8 @@
             ...(emailAccess('write') && email && email !== item?.email ? { email } : {})
           }
         })
+      } else if (name === 'destroy' && chat) {
+        await request('/bbs/messages/' + item!.id, { method: 'DELETE', data: { reason } })
       } else if (name === 'adjust') {
         await request(user + '/bills', {
           method: 'POST',

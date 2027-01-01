@@ -3,21 +3,27 @@
   import Taro, { useDidHide, useDidShow, useLoad } from '@tarojs/taro'
   import { createSubmission } from '../../../resources/js/api/submission'
   import { emojiOnly, mergeMessages } from '../../../resources/js/api/messages'
-  import type { Attachment, Message } from '../../../resources/js/types'
+  import type { Attachment, History, Message } from '../../../resources/js/types'
   import {
     auth,
+    ban,
     bbs,
+    chats,
     colors,
     download,
+    moderator,
     notice,
+    recentChats,
     refreshUnread,
     t,
     theme,
     time,
+    token,
+    unavailable,
     usePage,
     viewer
   } from '../forum'
-  import { inLobby, revision } from '../realtime'
+  import { inLobby, lobbyChange, revision } from '../realtime'
   import Avatar from '../components/Avatar.vue'
   import EditorInput from '../components/EditorInput.vue'
   import Glyph from '../components/Icon.vue'
@@ -27,8 +33,14 @@
   const peerName = ref('')
   usePage(() => (lobby.value ? t('聊天广场') : peerName.value || t('聊天')))
   const peer = ref(0)
+  const conversation = computed(() =>
+    chats.value?.find((item) =>
+      code.value ? item.id === code.value : item.peer?.id === peer.value
+    )
+  )
   const blocked = ref(false)
   const rows = ref<Message[]>([])
+  const ready = ref(false)
   const before = ref(false)
   const after = ref(false)
   const anchor = ref('')
@@ -39,41 +51,100 @@
   const quote = ref(false)
   const input = ref<InstanceType<typeof EditorInput>>()
   const sending = ref(false)
+  const edit = ref<{ id: number; content: string }>()
+  const saving = ref(false)
   const requestId = createSubmission()
   let active = false,
     loading = false
   const atEnd = ref(true)
   const queued = new Map<number, 'open' | 'sync'>()
-  let cursor = 0,
+  let visit = 0,
+    cursor = 0,
     target = 0
 
   useLoad((params) => {
     code.value = params.id || ''
     peer.value = Number(params.to)
     target = Number(params.message) || 0
+    const chat = conversation.value
+    if (chat) {
+      code.value = chat.id
+      peerName.value = chat.peer?.name || ''
+      blocked.value = chat.blocked
+    }
+    const saved = chat && !target && recentChats.get(chat.id)
+    if (saved) {
+      rows.value = saved.items
+      pictures.value = { ...saved.pictures }
+      anchor.value = 'end'
+    }
   })
   useDidShow(async () => {
     if (!auth()) return
+    const id = ++visit
     inLobby.value = lobby.value
-    const current = Taro.getCurrentInstance().page
-    const chats = await bbs.conversations()
-    const chat = chats.find((item) =>
-      code.value ? item.id === code.value : item.peer?.id === peer.value
-    )
-    if (chat) {
-      code.value = chat.id
-      cursor = chat.last_read_id
-      blocked.value = chat.blocked
-      target ||= chat.first_unread_id
+    // 用列表里的未读位置预取，只有最新会话确认位置没变才采用。
+    const start = target || conversation.value?.first_unread_id || 0
+    try {
+      const [list, page] = await Promise.all([
+        bbs.conversations(),
+        code.value && !ready.value
+          ? bbs.messages(code.value, start ? '?around_id=' + start : '')
+          : undefined
+      ])
+      if (id !== visit) return
+      chats.value = list
+      const chat = conversation.value
+      if (code.value && !chat) {
+        forget()
+        return notice('内容不存在或已被移除')
+      }
+      if (chat) {
+        code.value = chat.id
+        cursor = chat.last_read_id
+        blocked.value = chat.blocked
+        target ||= chat.first_unread_id
+      }
+      const user = chat?.peer || (peer.value && (await bbs.user(peer.value)))
+      if (id !== visit) return
+      active = true
+      peerName.value = user ? user.name : ''
+      if (!code.value) ready.value = true
+      else if (ready.value && rows.value.length)
+        await history('sync', after.value ? rows.value[rows.value.length - 1].id : 0)
+      else await history('open', target, start === target ? page : undefined)
+      target = 0
+    } catch (e) {
+      if (id !== visit) return
+      if (unavailable(e)) forget()
+      throw e
     }
-    const user = chat?.peer || (peer.value && (await bbs.user(peer.value)))
-    if (current !== Taro.getCurrentInstance().page) return
-    active = true
-    peerName.value = user ? user.name : ''
-    if (code.value) await history('open', target)
-    target = 0
   })
+  function forget() {
+    visit++
+    active = inLobby.value = false
+    queued.clear()
+    recentChats.delete(code.value)
+    chats.value = chats.value?.filter((item) => item.id !== code.value)
+    rows.value = []
+    pictures.value = {}
+    peerName.value = text.value = ''
+    reply.value = edit.value = undefined
+    blocked.value = ready.value = before.value = after.value = false
+  }
+  watch(token, forget, { flush: 'sync' })
   function leave() {
+    visit++
+    if (active && ready.value && !after.value && rows.value.length) {
+      const items = rows.value.slice(-30)
+      const images: Record<number, string> = {}
+      for (const msg of items)
+        for (const { id } of msg.attachments || [])
+          if (pictures.value[id]) images[id] = pictures.value[id]
+      recentChats.delete(code.value)
+      recentChats.set(code.value, { items, pictures: images })
+      if (recentChats.size > 5) recentChats.delete(recentChats.keys().next().value!)
+    }
     active = inLobby.value = false
     queued.clear()
   }
@@ -82,10 +153,26 @@
   watch(revision, () => {
     if (active && code.value && !after.value) return history('sync')
   })
+  watch(lobbyChange, (change) => {
+    if (!active || !lobby.value || !change) return
+    // 常规刷新只取最后一页，更早的消息或引用按 ID 更新。
+    const index = rows.value.findIndex((m) => m.id === change.id || m.reply_to_id === change.id)
+    if (index >= 0 && (after.value || index < rows.value.length - 30))
+      return history('sync', rows.value[index].id)
+  })
 
   async function read() {
     const last = rows.value[rows.value.length - 1]
-    if (!active || !atEnd.value || after.value || lobby.value || !last || last.id <= cursor) return
+    if (
+      !active ||
+      !ready.value ||
+      !atEnd.value ||
+      after.value ||
+      lobby.value ||
+      !last ||
+      last.id <= cursor
+    )
+      return
     await bbs.read(code.value, last.id)
     cursor = Math.max(cursor, last.id)
     await refreshUnread()
@@ -98,12 +185,17 @@
     anchor.value = 'end'
   }
 
-  async function history(mode: 'open' | 'older' | 'newer' | 'sync', around = 0): Promise<void> {
+  async function history(
+    mode: 'open' | 'older' | 'newer' | 'sync',
+    around = 0,
+    initial?: History
+  ): Promise<void> {
     if (loading) {
       if (mode === 'open' || (mode === 'sync' && !queued.has(around))) queued.set(around, mode)
       return
     }
     loading = true
+    const id = visit
     try {
       const first = rows.value[0]?.id
       const last = rows.value[rows.value.length - 1]?.id
@@ -114,22 +206,20 @@
           : mode === 'newer'
             ? '?after_id=' + last
             : ''
-      let page = await bbs.messages(code.value, query)
+      let page = initial ?? (await bbs.messages(code.value, query))
       // 暂时断线超过一页，从已显示的最后一条接着加载。
       if (mode === 'sync' && !around && last && page.items[0]?.id > last && page.has_more_before)
         page = await bbs.messages(code.value, '?after_id=' + last)
-      if (!active) return
+      if (!active || id !== visit) return
       rows.value = mergeMessages(mode === 'open' ? [] : rows.value, page.items)
+      ready.value = true
       if (mode === 'older' || mode === 'open' || !first) before.value = page.has_more_before
       // 撤回只更新目标消息附近的内容，不能改变整段会话的分页边界。
       if (mode === 'open' || (mode !== 'older' && !around)) after.value = page.has_more_after
-      if (
-        reply.value &&
-        page.items.some(
-          (item) => item.id === reply.value?.id && (item.hidden_at || item.recalled_at)
-        )
-      )
-        reply.value = undefined
+      if (reply.value) {
+        const source = rows.value.find((m) => m.id === reply.value?.id)
+        reply.value = source?.hidden_at || source?.recalled_at ? undefined : source
+      }
       for (const msg of page.items) {
         for (const file of msg.attachments || []) {
           if (file.mime.startsWith('image/') && !pictures.value[file.id]) {
@@ -165,6 +255,12 @@
         atEnd.value = true
         await read()
       }
+    } catch (e) {
+      if (id === visit && unavailable(e)) {
+        forget()
+        return notice((e as Error).message)
+      }
+      throw e
     } finally {
       loading = false
       const next = queued.entries().next().value
@@ -207,17 +303,47 @@
     }
   }
   async function menu(msg: Message) {
-    const items = ['回复', '引用', '复制']
+    const items = ['回复', '引用']
+    if (msg.content) items.push('复制')
     if (msg.sender.id === viewer.value?.id && Date.now() / 1000 - msg.created_at <= 120)
       items.push('撤回')
+    if (lobby.value && moderator.value) {
+      items.push('编辑', '删除')
+      if (msg.sender.id !== viewer.value?.id && !msg.sender.moderator) items.push('封禁用户')
+    }
     const { tapIndex } = await Taro.showActionSheet({ itemList: items.map((label) => t(label)) })
-    if (tapIndex === 3) {
-      await bbs.recall(msg.id)
-      await history('sync', msg.id)
-    } else if (tapIndex === 2) await Taro.setClipboardData({ data: msg.content })
+    const action = items[tapIndex]
+    if (action === '复制') return Taro.setClipboardData({ data: msg.content })
+    if (action === '封禁用户') return ban(msg.sender)
+    if (action === '编辑') {
+      input.value?.close()
+      edit.value = { id: msg.id, content: msg.content }
+      return
+    }
+    if (action === '删除') {
+      const { confirm } = await Taro.showModal({
+        title: t('删除'),
+        content: t('确定删除这条消息吗？')
+      })
+      if (!confirm) return
+      await bbs.deleteMessage(msg.id)
+    } else if (action === '撤回') await bbs.recall(msg.id)
     else {
       reply.value = msg
-      quote.value = tapIndex === 1
+      quote.value = action === '引用'
+      return
+    }
+    await history('sync', msg.id)
+  }
+  async function saveEdit() {
+    const { id, content } = edit.value!
+    saving.value = true
+    try {
+      await bbs.editMessage(id, content)
+      edit.value = undefined
+      await history('sync', id)
+    } finally {
+      saving.value = false
     }
   }
   async function block() {
@@ -254,7 +380,7 @@
     >
       <view class="pad">
         <view v-if="before" class="more" @tap="history('older')">{{ t('加载更早消息') }}</view>
-        <view v-if="!rows.length" class="empty">{{ t('发送第一条消息吧') }}</view>
+        <view v-if="ready && !rows.length" class="empty">{{ t('发送第一条消息吧') }}</view>
         <view
           v-for="msg in rows"
           :key="msg.id"
@@ -332,6 +458,16 @@
           </button>
         </template>
       </EditorInput>
+    </view>
+    <view v-if="edit" class="overlay" @tap.self="edit = undefined">
+      <view class="sheet">
+        <view class="row between">
+          <button class="muted" @tap="edit = undefined">{{ t('取消') }}</button>
+          <text class="name">{{ t('编辑消息') }}</text>
+          <button class="brand" :disabled="saving" @tap="saveEdit">{{ t('保存') }}</button>
+        </view>
+        <textarea v-model="edit.content" class="item" :focus="true" :maxlength="-1" />
+      </view>
     </view>
   </view>
 </template>

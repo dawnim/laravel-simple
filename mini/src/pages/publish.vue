@@ -6,6 +6,7 @@
   import {
     bbs,
     colors,
+    forgetTopic,
     notice,
     refreshUnread,
     site,
@@ -99,8 +100,10 @@
     try {
       const topic = await bbs.publish({ ...data, request_id: requestId(data) }, id)
       Taro.removeStorageSync(key.value)
-      if (id) await Taro.navigateBack()
-      else {
+      if (id) {
+        forgetTopic(id)
+        await Taro.navigateBack()
+      } else {
         await Taro.redirectTo({ url: '/pages/topic?id=' + topic.id })
         await refreshUnread()
       }

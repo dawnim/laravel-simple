@@ -3,14 +3,12 @@ package replies
 import (
 	"context"
 	"log/slog"
-	"strings"
 
 	"github.com/dawnim/laravel-go-server/handlers"
 	"github.com/dawnim/laravel-go-server/services"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
-	"go.laravel.com/validation"
 	"go.laravel.com/web"
 
 	"app/actions"
@@ -18,11 +16,10 @@ import (
 )
 
 type Input struct {
-	RequestID string                        `json:"request_id"`
-	Content   validation.Sometimes[*string] `json:"content"`
-	ImageIDs  []int64                       `json:"image_ids"`
-	ReplyToID *int64                        `json:"reply_to_id"`
-	IsQuote   bool                          `json:"is_quote"`
+	RequestID string `json:"request_id"`
+	actions.ReplyInput
+	ReplyToID *int64 `json:"reply_to_id"`
+	IsQuote   bool   `json:"is_quote"`
 }
 
 func Store(r *web.Request) *web.Response  { return save(r, true) }
@@ -43,14 +40,9 @@ func save(r *web.Request, creating bool) *web.Response {
 
 	me := models.CurrentUser(r)
 	uid := me.ID
-	var post actions.PostText
-	if f.Content.Present {
-		post = actions.ParsePost(handlers.Text(f.Content))
-	}
-	if len(post.ImageIDs) > 9 || len(f.ImageIDs) > 9 {
-		return web.Abortf(422, "回复最多 65535 字节和 9 张图片")
-	}
-	if err := post.ImportImages(r, services.Owner{Type: "user", ID: uid}); err != nil {
+	editor := services.Owner{Type: "user", ID: uid}
+	post, err := actions.PreparePost(r, editor, f.Content, true)
+	if err != nil {
 		return web.Fail(err)
 	}
 	row := models.Reply{TopicID: id, UserID: uid, Status: 1, RequestID: f.RequestID, ReplyToID: f.ReplyToID, IsQuote: f.IsQuote}
@@ -88,45 +80,17 @@ func save(r *web.Request, creating bool) *web.Response {
 			target = original.UserID
 		}
 
-		if f.ImageIDs == nil {
-			f.ImageIDs = row.ImageIDs.V
-			if f.Content.Present && strings.Contains(row.Content, "attachment:") {
-				f.ImageIDs = Item{Reply: row, InlineIDs: actions.ParsePost(row.Content).ImageIDs}.Gallery()
-			}
-		}
-		if f.Content.Present {
-			row.Content = handlers.Text(f.Content)
-		} else {
-			post = actions.ParsePost(row.Content)
-		}
-		if row.Content == "" && len(f.ImageIDs) == 0 {
-			return web.Errorf(422, "请填写回复或选择图片")
-		}
-		ids, err := actions.SyncPostFiles(ctx, uid, row.UserID, "reply", row.ImageIDs.V, append(post.ImageIDs, f.ImageIDs...))
-		if err != nil {
+		if err = f.Save(ctx, editor, &row, &post); err != nil {
 			return err
 		}
-		row.ImageIDs = actions.AttachmentIDs(ids)
-		row.Content = post.WithImages(ids)
-		if len(row.ImageIDs.V) > 9 || len(row.Content) > 65535 {
-			return web.Errorf(422, "回复最多 65535 字节和 9 张图片")
-		}
 		if creating {
-			if err = model.Create(ctx, &row); err != nil {
-				return err
-			}
 			if _, err = actions.RecordBill(ctx, &models.Bill{Kind: "reply", UserID: uid, ResourceID: row.ID, Value: 1}); err != nil {
 				return err
 			}
 			_, err = model.Query[models.Topic]().WhereEq("id", topic.ID).Update(ctx, db.Values{"reply_count": topic.ReplyCount + 1, "last_reply_at": row.CreatedAt})
-		} else {
-			err = model.Save(ctx, &row)
-		}
-		if err != nil {
-			return err
-		}
-		if err := services.BindAttachments(ctx, row.TableName(), row.ID, row.ImageIDs.V); err != nil {
-			return err
+			if err != nil {
+				return err
+			}
 		}
 		if row.UserID != uid {
 			slog.InfoContext(ctx, "社区编辑回复", "moderator", uid, "reply", row.ID)
@@ -168,7 +132,10 @@ func Destroy(r *web.Request) *web.Response {
 		if row.UserID != uid {
 			slog.InfoContext(ctx, "社区删除回复", "moderator", uid, "reply", row.ID)
 		}
-		return actions.Recount(ctx, row.TopicID)
+		if err := actions.Recount(ctx, row.TopicID); err != nil {
+			return err
+		}
+		return actions.Changed(ctx, "bbs.topic.changed", row.TopicID)
 	})
 	if err != nil {
 		return web.Fail(err)

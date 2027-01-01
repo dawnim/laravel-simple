@@ -1,5 +1,5 @@
 <script setup lang="ts">
-  import { ref, watch } from 'vue'
+  import { onMounted, ref, watch } from 'vue'
   import { useRoute } from 'vue-router'
   import { Camera, Eye, Upload, Check, Images, X } from 'lucide-vue-next'
   import { imageAccept } from '@dawnim/laravel-admin/media'
@@ -9,6 +9,7 @@
   import { billReasons } from '../types'
   import { device, mediaURL, site } from '../platform'
   import { t } from '../i18n'
+  import { usePage } from '../composables/pages'
   import { useList } from '../composables/list'
   import { useAttachments, type FileChip } from '../composables/attachments'
   import Avatar from '../components/Avatar.vue'
@@ -17,8 +18,11 @@
   import ContentSkeleton from '../components/ContentSkeleton.vue'
   import WebPush from '../components/WebPush.vue'
   import Pager from '../components/Pager.vue'
-  const page = ref(1)
-  const { data: bills, loading, load: loadBills } = useList(() => bbs.bills(page.value))
+  const { page, list } = usePage('bills', () => {
+    const page = ref(1)
+    return { page, list: useList(() => bbs.bills(page.value)) }
+  })
+  const { data: bills, loading, load: loadBills } = list
   watch(
     [page, () => viewer.value?.balance],
     () => {
@@ -27,11 +31,11 @@
     { immediate: true }
   )
   // 等明细替换骨架后再定位，避免页面过短时只滚到半途。
-  if (useRoute().hash === '#points')
-    watch(bills, () => document.getElementById('points')?.scrollIntoView(), {
-      once: true,
-      flush: 'post'
-    })
+  if (useRoute().hash === '#points') {
+    const scroll = () => document.getElementById('points')?.scrollIntoView()
+    if (bills.value) onMounted(scroll)
+    else watch(bills, scroll, { once: true, flush: 'post' })
+  }
   const profile = ref({ ...viewer.value! })
   const avatar = ref(viewer.value?.avatar || '')
   const chosenLayout = ref(layout.value)

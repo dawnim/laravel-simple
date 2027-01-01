@@ -23,19 +23,15 @@ The mobile website, progressive web app (PWA) and Capacitor apps share Vue pages
 2. Open the HTTPS home page on your phone. In Safari on iPhone, choose **Share → Add to Home Screen**. On Android, choose **Install app** or **Add to Home screen** from the browser menu.
 3. Launch the site from the home screen and check its icon, name, and opening page. After the first online visit, disconnect and reload a forum page. You should see the offline notice. Reconnect and reload to resume reading.
 
-`public/pwa/manifest.json` defines the name, icons, and start URL. The production website registers `/sw.js` through `resources/js/main.ts`. The service worker caches only the offline page and an icon. It keeps posts, messages, credentials, and API responses out of that cache. Reading previous posts and sending new messages both require a connection.
+`public/pwa/manifest.json` defines the name, icons, and start URL. The production website registers `/sw.js` through `resources/js/main.ts`. The service worker caches only the offline page and an icon. It keeps posts, messages, credentials, and API responses out of that cache. You can still read [recent views held in memory](./frontend.md#navigation) if the connection drops. Reloading, reopening the app or sending new content requires a connection.
 
 ### Session lifetime {#session}
 
-The [sign-in and registration endpoints](https://github.com/dawnim/laravel-simple/blob/main/handlers/apitokens/apitokens.go) issue tokens based on the client’s `platform`. To start a long-lived PWA session, open the installed site from its icon and sign in there. Installing the PWA leaves an existing browser token’s expiry unchanged.
+Forum sessions use a **rolling 90-day lifetime** in desktop and mobile browsers, the PWA, the WeChat Mini Program, and the iOS and Android apps. Once 24 hours have passed since the token was issued or renewed, the next authenticated request extends its expiry to 90 days from that request.
 
-| Sign-in context | `platform` | Lifetime |
-| --- | --- | --- |
-| Regular browser tab or WeChat Mini Program | Omitted | 24 hours, then sign in again |
-| Standalone PWA launched from the Home Screen or desktop | `pwa` | 90 days, renewable with use |
-| iOS or Android app | `ios` or `android` | 90 days, renewable with use |
+An unexpired short-lived token issued before the upgrade renews on the next authenticated request. Expired or revoked tokens require a new sign-in. Signing out revokes the current session and its push binding.
 
-Once 24 hours have passed since a long-lived token was issued or renewed, the next authenticated request extends its expiry to 90 days from that request. Signing out revokes the current session and its push binding.
+The [sign-in and registration endpoints](https://github.com/dawnim/laravel-simple/blob/main/handlers/apitokens/apitokens.go) use `platform` to identify the push platform. Browsers and the WeChat Mini Program omit it. The standalone PWA sends `pwa`, and native apps send `ios` or `android`.
 
 ### Configure the app download page {#download}
 

@@ -21,6 +21,10 @@ type Change struct {
 	Reason string `json:"reason"`
 }
 
+func ModerateMessage(r *web.Request) *web.Response {
+	return handlers.Result(nil, actions.ModerateMessage(r, true))
+}
+
 func Lobby(r *web.Request) *web.Response {
 	f, err := r.Bind[Change]()
 	if err != nil {

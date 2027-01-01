@@ -29,18 +29,12 @@
         </ElLink>
       </div>
       <h2 v-if="item.title">{{ item.title }}</h2>
-      <div v-if="html" ref="body" class="markdown-body" v-html="html" @click="previewImage" />
-      <p v-else>{{ item.text || item.content }}</p>
-      <div v-if="!item.title && photos.length" class="photos">
-        <ElImage
-          v-for="(src, index) in photos"
-          :key="src"
-          :src="src"
-          fit="cover"
-          preview-teleported
-          :initial-index="index"
-          :preview-src-list="photos"
-        />
+      <div v-if="!loading" ref="body" @click="previewImage">
+        <div v-if="html" class="markdown-body" v-html="html" />
+        <p v-else>{{ item.text || item.content }}</p>
+        <div v-if="photos.length" class="photos">
+          <img v-for="id in photos" :key="id" :data-ref="id" :alt="t('[图片]')" />
+        </div>
       </div>
       <div v-for="file in files" :key="file.id">
         <ElLink type="primary" @click="requestFile(base + '/attachments/' + file.id, file.name)">{{
@@ -52,6 +46,7 @@
         teleported
         :url-list="gallery"
         :initial-index="active"
+        @switch="showFull"
         @close="active = undefined"
       />
     </div>
@@ -59,16 +54,10 @@
 </template>
 
 <script setup lang="ts">
-  import { getCurrentInstance, ref, onBeforeUnmount, onMounted, nextTick } from 'vue'
-  import { ElLink, ElImage, ElDialog, ElImageViewer, vLoading } from 'element-plus'
-  import {
-    dateLabel,
-    request,
-    requestBlob,
-    requestFile,
-    type Attachment
-  } from '@dawnim/laravel-admin'
-  import { enhanceMarkdown, renderMarkdown } from '@dawnim/laravel-admin/editor'
+  import { getCurrentInstance, ref, onMounted, watch } from 'vue'
+  import { ElLink, ElDialog, ElImageViewer, vLoading } from 'element-plus'
+  import { dateLabel, request, requestFile, type Attachment } from '@dawnim/laravel-admin'
+  import { useImages } from './images'
   import '@dawnim/laravel-admin/editor.css'
   import Avatar from '../../../../resources/js/components/Avatar.vue'
   import type { Profile } from '../../../../resources/js/types'
@@ -99,8 +88,8 @@
   const visible = ref(true)
   const loading = ref(true)
   const base = `/bbs/${resource}/${item.id}`
-  const images = ref<string[]>([])
-  const photos = ref<string[]>([])
+  const { options, loadImage } = useImages(base)
+  const photos = ref<number[]>([])
   const gallery = ref<string[]>([])
   const active = ref<number>()
   const html = ref('')
@@ -109,37 +98,39 @@
   const files = attachments.filter((a) => !a.mime.startsWith('image/'))
   onMounted(async () => {
     try {
-      const post = item.title ? await request<ModerationItem>(base) : item
-      const imageIDs =
-        post.image_ids || attachments.filter((a) => a.mime.startsWith('image/')).map((a) => a.id)
-      const blobs = await Promise.all(
-        imageIDs.map((id) => requestBlob(`${base}/attachments/${id}`))
-      )
+      const post = item.title && !item.content ? await request<ModerationItem>(base) : item
       if (!visible.value) return
-      images.value = blobs.map((b) => URL.createObjectURL(b))
-      if ((item.title || resource === 'replies') && post.content) {
-        html.value = renderMarkdown(post.content, {
-          attachmentURL: (id) => images.value[imageIDs.indexOf(id)] || ''
-        })
-        await nextTick()
-        if (body.value) enhanceMarkdown(body.value, $i18n.locale)
+      if ((item.title || resource === 'replies') && post.content)
+        html.value = options.render(post.content)
+      if (!item.title) {
+        const inline = new Set(Array.from(html.value.matchAll(/data-ref="(\d+)"/g), (m) => +m[1]))
+        const ids =
+          post.image_ids || attachments.filter((a) => a.mime.startsWith('image/')).map((a) => a.id)
+        photos.value = ids.filter((id) => !inline.has(id))
       }
-      const inline = new Set(Array.from(body.value?.querySelectorAll('img') || [], (el) => el.src))
-      photos.value = images.value.filter((url) => !inline.has(url))
     } finally {
       loading.value = false
     }
   })
-  onBeforeUnmount(() => {
-    visible.value = false
-    images.value.forEach((url) => URL.revokeObjectURL(url))
-  })
+  watch(
+    body,
+    (el) => {
+      if (el) options.enhance(el, $i18n.locale)
+    },
+    { flush: 'post' }
+  )
+  let images: HTMLImageElement[] = []
   function previewImage(event: MouseEvent) {
     if (!(event.target instanceof HTMLImageElement)) return
-    gallery.value = Array.from(
-      new Set(Array.from(body.value!.querySelectorAll('img'), (img) => img.src))
-    )
-    active.value = gallery.value.indexOf(event.target.src)
+    images = Array.from(body.value!.querySelectorAll('img'))
+    gallery.value = images.map((image) => image.src)
+    active.value = images.indexOf(event.target)
+    showFull(active.value)
+  }
+  async function showFull(index: number) {
+    const image = images[index]
+    const id = image.dataset.ref
+    if (id) gallery.value[index] = await loadImage(+id, true).catch(() => image.src)
   }
 </script>
 <style scoped>
@@ -179,10 +170,18 @@
   .photos {
     margin-top: 12px;
   }
-  .photos .el-image {
+  .photos img {
     width: 110px;
     height: 110px;
+    object-fit: cover;
+    cursor: zoom-in;
     border-radius: 8px;
+  }
+  .photos img:not([src]),
+  .markdown-body :deep(img[data-ref]:not([src])) {
+    display: block;
+    min-height: 110px;
+    background-color: var(--el-fill-color-light);
   }
   .markdown-body :deep(img) {
     cursor: zoom-in;

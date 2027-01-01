@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import { createSubmission } from '../api/submission'
   import { site } from '../platform'
-  import { computed, ref, onMounted, watch, nextTick } from 'vue'
+  import { computed, ref, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { ChevronLeft, NotebookPen, MessageSquareText } from 'lucide-vue-next'
   import BoardIcon from '../components/BoardIcon.vue'
@@ -9,7 +9,9 @@
   import { t } from '../i18n'
   import { boardName, mobile, moderator, notice } from '../forum'
   import { viewer } from '../session'
-  import { type Board, type Topic } from '../types'
+  import { boards, useDiscussion } from '../composables/pages'
+  import { unavailable } from '../composables/list'
+  import { type Topic } from '../types'
   import { bbs } from '../api/request'
   import Composer, { type Draft } from '../components/Composer.vue'
   import PageBar from '../components/PageBar.vue'
@@ -20,22 +22,24 @@
   const base = 'topic.' + edit
   const key = 'bbs.write.' + viewer.value?.id + '.' + edit
   const saved = JSON.parse(localStorage.getItem(key) || 'null')
-  const boards = ref<Board[]>([])
   const board = ref<number>(Number(route.query.board_id) || saved?.board || 0)
   const title = ref(saved?.title || '')
   const article = ref(route.query.mode === 'article' || saved?.article || false)
   const topic = ref<Topic>()
   const editor = ref<InstanceType<typeof Composer>>()
-  const ready = ref(false)
+  const ready = ref(!edit && !!boards.value.length)
   const body = ref('')
   const mode = computed(() => (article.value ? 'article' : 'moment'))
   const heading = computed(() =>
     t(article.value ? (edit ? '编辑长帖' : '发布长帖') : edit ? '编辑动态' : '发布动态')
   )
+  let active = true
+  onBeforeUnmount(() => (active = false))
   async function refresh() {
     if (!viewer.value) return
     if (edit) {
       const item = await bbs.topic(edit, true)
+      if (!active) return
       if (!moderator.value && (item.author.id !== viewer.value.id || item.locked_at)) {
         if (item.locked_at) notice(t('主题已锁定'))
         return router.replace('/t/' + edit)
@@ -46,24 +50,28 @@
       if (item.title) article.value = true
       body.value = item.content || ''
     }
-    boards.value = await bbs.boards()
+    const list = await bbs.boards()
+    if (!active) return
+    boards.value = list
     if (!boards.value.some((item) => item.id === board.value)) {
       board.value = boards.value.length === 1 ? boards.value[0].id : 0
     }
     ready.value = true
   }
-  function unavailable(e: Error) {
+  function failed(e: Error) {
+    if (!active) return
     notice(e.message)
-    router.replace('/')
+    if (!ready.value || unavailable(e)) router.replace('/')
   }
   onMounted(async () => {
-    await refresh().catch(unavailable)
+    const loading = refresh().catch(failed)
+    if (!ready.value) await loading
     await nextTick()
     if (route.query.mode === 'photos') editor.value?.openLibrary()
   })
-  watch(boardVersion, () => refresh().catch(unavailable))
+  watch(boardVersion, () => refresh().catch(failed))
   watch(topicChange, (change) => {
-    if (change?.id === edit) refresh().catch(unavailable)
+    if (change?.id === edit) refresh().catch(failed)
   })
   watch([board, title, article], () =>
     localStorage.setItem(
@@ -83,6 +91,7 @@
         : { text: draft.content, image_ids: draft.ids })
     }
     const item = await bbs.publish({ ...data, request_id: requestId(data) }, edit)
+    useDiscussion(item.id).topic.value = item
     requestId.reset()
     localStorage.removeItem(key)
     for (const kind of ['article', 'moment'])

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 
+	admin "github.com/dawnim/laravel-go-server/models"
 	"github.com/dawnim/laravel-go-server/services"
 	"go.laravel.com/db"
 	"go.laravel.com/web"
@@ -12,9 +13,19 @@ import (
 	"app/models"
 )
 
-func SyncPostFiles(ctx context.Context, editor, uid int64, kind string, old, ids []int64) ([]int64, error) {
+func SyncPostFiles(ctx context.Context, editor services.Owner, uid int64, kind string, old, ids []int64) ([]int64, error) {
 	// 代为编辑时只允许保留或移除原帖里的图片，不能读取作者图库。
-	if editor != uid {
+	if editor.Type == "admin" {
+		if !admin.CurrentUser(ctx).Can("admin.attachments.download") {
+			for _, id := range ids {
+				if !slices.Contains(old, id) {
+					return nil, web.Errorf(403, "需要附件下载权限")
+				}
+			}
+		}
+		return editor.SyncReferencesFor(ctx, services.Owner{Type: "user", ID: uid}, "bbs_"+kind, old, ids, true)
+	}
+	if editor.ID != uid {
 		for _, id := range ids {
 			if !slices.Contains(old, id) {
 				return nil, web.Errorf(403, "代为编辑时不能新增图片")

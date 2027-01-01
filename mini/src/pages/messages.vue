@@ -1,75 +1,87 @@
 <script setup lang="ts">
   import { computed, ref, watch } from 'vue'
   import Taro, { useDidShow, useDidHide } from '@tarojs/taro'
-  import type {
-    Announcement,
-    Conversation,
-    Notice,
-    Page,
-    Message
-  } from '../../../resources/js/types'
+  import type { Announcement, Notice, Page, Message } from '../../../resources/js/types'
   import {
     api,
     auth,
     bbs,
+    chats,
     colors,
+    recentChats,
     refreshUnread,
     t,
     theme,
     time,
+    token,
+    unavailable,
     unread,
-    usePage,
-    viewer
+    usePage
   } from '../forum'
   import { revision } from '../realtime'
   import Avatar from '../components/Avatar.vue'
-  import Navigation from '../components/Navigation.vue'
   import Glyph from '../components/Icon.vue'
 
   usePage('消息')
   const tabs = { chat: '消息', notices: '互动通知', news: '社区公告' }
   const tab = ref('chat')
-  const chats = ref<Conversation[]>([])
   const notices = ref<Page<Notice> & { through_id: number }>()
   const news = ref<Page<Announcement>>()
   const pageInfo = computed(() =>
-    tab.value === 'news'
-      ? news.value
-      : tab.value === 'notices' && viewer.value
-        ? notices.value
-        : undefined
+    tab.value === 'news' ? news.value : tab.value === 'notices' ? notices.value : undefined
   )
   let active = false
   let latest = 0
-  async function load(page = 1) {
+  const error = ref('')
+  async function load(page = pageInfo.value?.page || 1) {
     if (!active) return
     const task = ++latest
-    if (tab.value === 'news') {
-      const result = await bbs.announcements(page)
-      if (task === latest) news.value = result
-    } else if (viewer.value && tab.value === 'chat') {
-      const result = await bbs.conversations()
-      if (task === latest) chats.value = result
-    } else if (viewer.value) {
-      const result = await bbs.notices(page)
-      if (task === latest) notices.value = result
+    error.value = ''
+    if (tab.value !== 'news' && !token.value) return
+    try {
+      if (tab.value === 'news') {
+        const result = await bbs.announcements(page)
+        if (task === latest) news.value = result
+      } else if (tab.value === 'chat') {
+        const result = await bbs.conversations()
+        if (task !== latest) return
+        chats.value = result
+        for (const key of recentChats.keys()) {
+          if (!result.some((chat) => chat.id === key)) recentChats.delete(key)
+        }
+      } else {
+        const result = await bbs.notices(page)
+        if (task === latest) notices.value = result
+      }
+    } catch (e) {
+      if (task !== latest) return
+      if (unavailable(e)) {
+        chats.value = notices.value = news.value = undefined
+        recentChats.clear()
+      }
+      error.value = (e as Error).message
     }
   }
   useDidShow(() => {
     active = true
-    return load(pageInfo.value?.page)
+    return load()
   })
   useDidHide(() => {
     active = false
+    latest++
   })
-  watch([tab, viewer], () => load())
+  watch(tab, () => load())
+  watch(token, () => {
+    chats.value = notices.value = news.value = undefined
+    return load()
+  })
   watch(revision, () => {
-    if (tab.value !== 'news') return load(pageInfo.value?.page)
+    if (tab.value !== 'news') return load()
   })
   async function read(item?: Notice) {
     if (!item) {
       await bbs.readNotices(notices.value!.through_id)
-      await load(pageInfo.value?.page)
+      await load()
     } else {
       if (!item.read_at) await api('/notifications/' + item.id + '/read', 'PUT')
       Taro.navigateTo({
@@ -121,11 +133,11 @@
       </view>
       <view v-if="!news.total" class="empty">{{ t('暂无公告') }}</view>
     </view>
-    <view v-else-if="!viewer && tab !== 'news'" class="card">
+    <view v-else-if="!token && tab !== 'news'" class="card">
       <view class="empty">{{ t('登录后查看你的消息') }}</view>
       <button class="primary" @tap="auth">{{ t('登录') }}</button>
     </view>
-    <view v-else-if="tab === 'chat'" class="card">
+    <view v-else-if="tab === 'chat' && chats" class="card">
       <view
         v-for="chat in chats"
         :key="chat.id"
@@ -176,6 +188,13 @@
       </view>
       <view v-if="!notices.total" class="empty">{{ t('暂无互动消息') }}</view>
     </view>
+    <view v-else-if="!error" class="card">
+      <view v-for="i in 3" :key="i" class="item">
+        <view class="skeleton" style="width: 35%" />
+        <view class="skeleton" style="width: 75%" />
+      </view>
+    </view>
+    <view v-if="error" class="empty" @tap="load()">{{ error }} · {{ t('重新加载') }}</view>
     <view v-if="pageInfo" class="row between brand small item">
       <text v-if="pageInfo.page > 1" @tap="load(pageInfo.page - 1)">{{ t('上一页') }}</text>
       <text
@@ -186,7 +205,6 @@
         {{ t('下一页') }}
       </text>
     </view>
-    <Navigation current="messages" />
   </view>
 </template>
 <style>

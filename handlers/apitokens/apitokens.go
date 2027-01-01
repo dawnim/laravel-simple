@@ -19,7 +19,7 @@ import (
 	"app/models"
 )
 
-const appLifetime = 90 * 24 * time.Hour
+const tokenLifetime = 90 * 24 * time.Hour
 
 type Login struct {
 	Account  string `json:"email"` // 已发布的客户端使用 email 传递登录账号。
@@ -51,19 +51,23 @@ func Store(r *web.Request) *web.Response {
 	if err != nil || !hash.Check(f.Password, user.Password) {
 		return web.Abortf(401, "账号或密码错误")
 	}
-	return issue(r, user.ID, f.Platform)
+	return issue(r, user, f.Platform)
 }
 
-func issue(r *web.Request, userID int64, platform string) *web.Response {
-	lifetime := 24 * time.Hour
-	if platform != "" {
-		lifetime = appLifetime
-	}
+func issue(r *web.Request, user models.User, platform string) *web.Response {
 	secret := rand.Text() + rand.Text()
-	token := models.UserToken{UserID: userID, SHA256: services.TokenHash(secret), ExpiresAt: date.Now(r).Add(lifetime).Unix(), Platform: platform}
+	token := models.UserToken{UserID: user.ID, SHA256: services.TokenHash(secret), ExpiresAt: date.Now(r).Add(tokenLifetime).Unix(), Platform: platform}
 	region := actions.RequestRegion(r)
 	err := db.Transaction(r, func(ctx context.Context) error {
-		if _, err := db.Table("users").WhereEq("id", userID).Update(ctx, db.Values{"login_region": region}); err != nil {
+		// 验证密码期间可能发生重置或封禁，签发前与这两项操作锁定同一行。
+		current, err := db.Table("users").WhereEq("id", user.ID).Select("password", "status").LockForUpdate().First[models.User](ctx)
+		if err != nil {
+			return err
+		}
+		if current.Status != 1 || current.Password != user.Password {
+			return web.Errorf(401, "账号或密码错误")
+		}
+		if _, err := db.Table("users").WhereEq("id", user.ID).Update(ctx, db.Values{"login_region": region}); err != nil {
 			return err
 		}
 		return model.Create(ctx, &token)
@@ -80,10 +84,9 @@ func User(r *web.Request) (*models.User, error) {
 		return nil, nil
 	}
 	session, err := models.ActiveTokens(r).WhereEq("user_tokens.sha256", services.TokenHash(secret)).
-		Select("users.*", "user_tokens.id as token_id", "user_tokens.platform", "user_tokens.expires_at").First[struct {
+		Select("users.*", "user_tokens.id as token_id", "user_tokens.expires_at").First[struct {
 		models.User
 		TokenID   int64
-		Platform  string
 		ExpiresAt int64
 	}](r)
 	if db.IsNotFound(err) {
@@ -92,10 +95,10 @@ func User(r *web.Request) (*models.User, error) {
 	if err != nil {
 		return nil, err
 	}
-	// 安装版按天续期，普通网页仍在登录后 24 小时过期。
-	if now := date.Now(r); session.Platform != "" && session.ExpiresAt <= now.Add(appLifetime-24*time.Hour).Unix() {
+	// 同一会话每天最多续期一次，避免每个请求都写库。
+	if now := date.Now(r); session.ExpiresAt <= now.Add(tokenLifetime-24*time.Hour).Unix() {
 		_, err = db.Table("user_tokens").WhereEq("id", session.TokenID).WhereEq("expires_at", session.ExpiresAt).
-			Update(r, db.Values{"expires_at": now.Add(appLifetime).Unix()})
+			Update(r, db.Values{"expires_at": now.Add(tokenLifetime).Unix()})
 		if err != nil {
 			return nil, err
 		}

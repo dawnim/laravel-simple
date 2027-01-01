@@ -42,8 +42,8 @@
     clearTimeout(timer)
     const current = ++request
     if (next === 1) {
+      if (keyword !== search.value!.value) gallery.value = []
       keyword = search.value!.value
-      gallery.value = []
       more.value = false
     }
     loading.value = true
@@ -51,7 +51,8 @@
       const result = await props.attachments.list(keyword, next, !files.value)
       if (current !== request) return
       page = next
-      gallery.value.push(...result.items)
+      if (page === 1) gallery.value = result.items
+      else gallery.value.push(...result.items)
       more.value = gallery.value.length < result.total
     } finally {
       if (current === request) loading.value = false
@@ -66,6 +67,7 @@
   async function remove(id: number) {
     if (!confirm(t(files.value ? '删除这个附件？' : '删除这张图片？'))) return
     await props.attachments.remove(id)
+    gallery.value = gallery.value.filter((file) => file.id !== id)
     emit('removed', id)
     await load()
     if (!gallery.value.length) managing.value = false
@@ -84,6 +86,7 @@
       // 图片和附件共用一个面板，切换按钮时保留键盘占位，避免聊天记录跳动。
       if (!el.hidden) el.classList.add('returning')
       panel?.close()
+      if (files.value !== allFiles) gallery.value = []
       files.value = allFiles
       panel = createPickerPanel(
         trigger,

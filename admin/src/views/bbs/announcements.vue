@@ -64,7 +64,7 @@
           <div class="flex gap-2">
             <ActionButton type="success" @click="preview = row" />
             <template v-if="row.status === 2 || can('publish')">
-              <ActionButton v-if="can('update')" type="secondary" @click="open(row)" />
+              <ActionButton v-if="can('update')" type="secondary" @click="edit(row.id)" />
               <ActionButton v-if="can('destroy')" type="error" @click="remove(row.id)" />
             </template>
           </div>
@@ -96,26 +96,31 @@
             v-if="!reading"
             v-model="form.content"
             height="min(420px, 46vh)"
-            :options="{ render, mediaUploader: undefined }"
+            :options="options"
           />
         </ElFormItem>
         <div class="flex flex-wrap" style="column-gap: 24px">
           <ElFormItem v-if="can('publish')" :label="t('发布')">
             <ElSwitch v-model="form.status" :active-value="1" :inactive-value="2" />
           </ElFormItem>
-          <ElFormItem
-            v-for="key in dates"
-            :key="key"
-            :label="t(key === 'starts_at' ? '上线时间' : '下线时间')"
-          >
-            <ElDatePicker
-              type="datetime"
-              :model-value="form[key] ? new Date(form[key]! * 1000) : null"
-              :placeholder="t(key === 'starts_at' ? '发布后立即展示' : '不限时间')"
-              @update:model-value="
-                (d: Date | null) => (form[key] = d ? Math.floor(d.getTime() / 1000) : null)
-              "
-            />
+          <ElFormItem :label="t('展示时间')">
+            <div class="flex flex-wrap gap-2">
+              <ElSelect v-model="period" style="width: 120px" @change="range = null">
+                <ElOption value="range" :label="t('时间区间')" />
+                <ElOption value="starts_at" :label="t('仅设上线')" />
+                <ElOption value="ends_at" :label="t('仅设下线')" />
+              </ElSelect>
+              <div v-if="period === 'range'" style="width: min(420px, 72vw)">
+                <DateRangePicker
+                  v-model="range"
+                  datetime
+                  :start-placeholder="t('发布后立即展示')"
+                  :end-placeholder="t('不限时间')"
+                  :default-time="[new Date(2000, 0, 1), new Date(2000, 0, 1, 23, 59, 59)]"
+                />
+              </div>
+              <ElDatePicker v-else v-model="single" type="datetime" />
+            </div>
           </ElFormItem>
         </div>
       </ElForm>
@@ -129,7 +134,7 @@
   </div>
 </template>
 <script setup lang="ts">
-  import { ref, getCurrentInstance, watch, onBeforeUnmount } from 'vue'
+  import { computed, ref, getCurrentInstance, watch } from 'vue'
   import { useRoute } from 'vue-router'
   import {
     ElCard,
@@ -147,6 +152,7 @@
   } from 'element-plus'
   import {
     DataTable,
+    DateRangePicker,
     SearchBar,
     TableHeader,
     EditDialog,
@@ -155,17 +161,15 @@
     SvgIcon,
     dateLabel,
     request,
-    requestBlob,
     useResource,
     useList,
     useTableColumns,
     type Query
   } from '@dawnim/laravel-admin'
-  import { renderMarkdown } from '@dawnim/laravel-admin/editor'
+  import { useImages } from './images'
   import ContentPreview, { type ModerationItem } from './ContentPreview.vue'
 
   const t: (label: string) => string = getCurrentInstance()!.appContext.config.globalProperties.$t
-  const dates = ['starts_at', 'ends_at'] as const
   type Announcement = ModerationItem & {
     status: number
     starts_at: number | null
@@ -222,29 +226,33 @@
     },
     { immediate: true }
   )
-  const images = new Map<number, string>()
-  function clearImages() {
-    images.forEach((url) => URL.revokeObjectURL(url))
-    images.clear()
-  }
-  onBeforeUnmount(clearImages)
+  const period = ref<'range' | 'starts_at' | 'ends_at'>('range')
+  watch(form, ({ starts_at, ends_at }) => {
+    period.value = starts_at && !ends_at ? 'starts_at' : ends_at && !starts_at ? 'ends_at' : 'range'
+  })
+  const range = computed<[Date, Date] | null>({
+    get() {
+      const { starts_at, ends_at } = form.value
+      return starts_at && ends_at ? [new Date(starts_at * 1000), new Date(ends_at * 1000)] : null
+    },
+    set(dates) {
+      form.value.starts_at = dates ? Math.floor(+dates[0] / 1000) : null
+      form.value.ends_at = dates ? Math.floor(+dates[1] / 1000) : null
+    }
+  })
+  const single = computed<Date | null>({
+    get() {
+      const time = period.value === 'starts_at' ? form.value.starts_at : form.value.ends_at
+      return time ? new Date(time * 1000) : null
+    },
+    set(value) {
+      if (period.value !== 'range') form.value[period.value] = value ? Math.floor(+value / 1000) : null
+    }
+  })
+  const { options, clearImages } = useImages(() => base + '/' + id.value)
   watch(visible, (open) => {
     if (!open) clearImages()
   })
-  async function open(row: Announcement) {
-    const ids = row.image_ids || []
-    const blobs = await Promise.all(
-      ids.map((id) => requestBlob(base + '/' + row.id + '/attachments/' + id))
-    )
-    ids.forEach((id, i) => images.set(id, URL.createObjectURL(blobs[i])))
-    await edit(row.id)
-  }
-  function render(text: string) {
-    return renderMarkdown(text, {
-      privateAttachments: true,
-      attachmentURL: (id) => images.get(id) || ''
-    })
-  }
   async function publish(id: number, value: number) {
     await request(base + '/' + id + '/publish', { method: 'PATCH', data: { value } })
     ElMessage.success(t('操作成功'))

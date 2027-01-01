@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@dawnim/laravel-admin':
-        specifier: https://github.com/dawnim/laravel-admin/releases/download/v1.0.6/dawnim-laravel-admin-1.0.6.tgz
-        version: https://github.com/dawnim/laravel-admin/releases/download/v1.0.6/dawnim-laravel-admin-1.0.6.tgz(@types/sortablejs@1.15.9)(typescript@5.9.3)(vue@3.5.41(typescript@5.9.3))
+        specifier: https://github.com/dawnim/laravel-admin/releases/download/v1.0.7/dawnim-laravel-admin-1.0.7.tgz
+        version: https://github.com/dawnim/laravel-admin/releases/download/v1.0.7/dawnim-laravel-admin-1.0.7.tgz(@types/sortablejs@1.15.9)(typescript@5.9.3)(vue@3.5.41(typescript@5.9.3))
       element-plus:
         specifier: 2.14.4
         version: 2.14.4(vue@3.5.41(typescript@5.9.3))
@@ -82,9 +82,9 @@ packages:
     resolution: {integrity: sha512-kzyuwOAQnXJNLS9PSyrk0CWk35nWJW/zl/6KvnTBMFK65gm7U1/Z5BqjxeapjZCIhQcM/DsrEmcbRwDyXyXK4A==}
     engines: {node: '>=14'}
 
-  '@dawnim/laravel-admin@https://github.com/dawnim/laravel-admin/releases/download/v1.0.6/dawnim-laravel-admin-1.0.6.tgz':
-    resolution: {integrity: sha512-3Oq+NcGq9dDz0/NAJh8ACF5wvZQeOHtyId5xWzN43m7xIU9wgYGPgdIaTwchEDDfkqn8ssFILV9wG2v/wXEMQQ==, tarball: https://github.com/dawnim/laravel-admin/releases/download/v1.0.6/dawnim-laravel-admin-1.0.6.tgz}
-    version: 1.0.6
+  '@dawnim/laravel-admin@https://github.com/dawnim/laravel-admin/releases/download/v1.0.7/dawnim-laravel-admin-1.0.7.tgz':
+    resolution: {integrity: sha512-zjXWC3Fqfk8vboTIIxMulxayoEjeh9LbOl5MCgg6Iam2dyL4D0m2e+MiMkVj0Y1dpTLgWnuM05Lr6z7BC7kA4w==, tarball: https://github.com/dawnim/laravel-admin/releases/download/v1.0.7/dawnim-laravel-admin-1.0.7.tgz}
+    version: 1.0.7
     engines: {node: '>=22.12.0'}
     peerDependencies:
       vue: ^3.5.0
@@ -1376,7 +1376,7 @@ snapshots:
 
   '@ctrl/tinycolor@4.2.0': {}
 
-  '@dawnim/laravel-admin@https://github.com/dawnim/laravel-admin/releases/download/v1.0.6/dawnim-laravel-admin-1.0.6.tgz(@types/sortablejs@1.15.9)(typescript@5.9.3)(vue@3.5.41(typescript@5.9.3))':
+  '@dawnim/laravel-admin@https://github.com/dawnim/laravel-admin/releases/download/v1.0.7/dawnim-laravel-admin-1.0.7.tgz(@types/sortablejs@1.15.9)(typescript@5.9.3)(vue@3.5.41(typescript@5.9.3))':
     dependencies:
       '@element-plus/icons-vue': 2.3.2(vue@3.5.41(typescript@5.9.3))
       '@iconify/vue': 5.0.1(vue@3.5.41(typescript@5.9.3))

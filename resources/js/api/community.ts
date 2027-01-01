@@ -74,6 +74,9 @@ export function community(request: Request) {
     conversations: async () =>
       (await request<{ items: Conversation[] }>('/conversations')).items || [],
     recall: (id: number) => request<void>('/messages/' + id, 'DELETE'),
+    editMessage: (id: number, content: string) =>
+      request<void>('/lobby/messages/' + id, 'PATCH', { content }),
+    deleteMessage: (id: number) => request<void>('/lobby/messages/' + id, 'DELETE'),
     block: (id: string, blocked: boolean) =>
       request<void>('/conversations/' + id + '/block', blocked ? 'PUT' : 'DELETE'),
     messages: (id: string, query = '') =>

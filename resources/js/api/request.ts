@@ -8,7 +8,8 @@ export async function api<T>(path: string, method = 'GET', data?: unknown): Prom
   const url = path.startsWith('/api/') ? path : '/api/bbs' + path
   const headers = new Headers({ Accept: 'application/json', 'Accept-Language': locale.value })
   const session = token.value
-  if (session) headers.set('Authorization', 'Bearer ' + session)
+  const authenticated = session && url !== '/api/login' && url !== '/api/register'
+  if (authenticated) headers.set('Authorization', 'Bearer ' + session)
   const form = data instanceof FormData
   if (data && !form) headers.set('Content-Type', 'application/json')
   const response = await fetch(site + url, {
@@ -18,13 +19,15 @@ export async function api<T>(path: string, method = 'GET', data?: unknown): Prom
     signal: form ? undefined : AbortSignal.timeout(15000)
   })
   if (!response.ok) {
-    if (response.status === 401 && session && token.value === session) {
+    if (response.status === 401 && authenticated && token.value === session) {
       await setSession('')
       login.value = true
     }
     if (response.status === 404) throw new DOMException(t('内容不存在或已被移除'), 'NotFoundError')
     const error = await response.json().catch(() => ({}))
-    throw new Error(error.message || t('请求失败，请稍后重试'))
+    const message = error.message || t('请求失败，请稍后重试')
+    if (response.status === 403) throw new DOMException(message, 'NotAllowedError')
+    throw new Error(message)
   }
   const file =
     path.split('?', 1)[0].endsWith('/download') ||

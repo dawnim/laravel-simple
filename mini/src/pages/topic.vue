@@ -1,18 +1,24 @@
 <script setup lang="ts">
-  import { computed, ref, watch } from 'vue'
+  import { computed, onScopeDispose, ref, watch } from 'vue'
   import Taro, { useDidHide, useDidShow, useRouter, useShareAppMessage } from '@tarojs/taro'
   import type { Page, Reply, Topic } from '../../../resources/js/types'
   import { createSubmission } from '../../../resources/js/api/submission'
   import {
     auth,
+    ban,
     bbs,
     colors,
+    forgetTopic,
+    moderator,
     notice,
     refreshUnread,
     t,
     theme,
     time,
+    token,
+    unavailable,
     usePage,
+    useRecent,
     viewer
   } from '../forum'
   import { topicsChanged } from '../realtime'
@@ -25,12 +31,12 @@
 
   const params = useRouter().params
   const id = Number(params.id)
-  const topic = ref<Topic>()
+  const topic = useRecent<Topic>('topic:' + id)
   usePage(() => t(topic.value?.board_name || '青屿社区'))
-  const replies = ref<Page<Reply>>()
+  const replies = useRecent<Page<Reply> & { desc: boolean; authorOnly: boolean }>('replies:' + id)
   const error = ref('')
-  const desc = ref(false)
-  const authorOnly = ref(false)
+  const desc = ref(!!replies.value?.desc)
+  const authorOnly = ref(!params.reply && !!replies.value?.authorOnly)
   const writing = ref<'keyboard' | 'emoji'>()
   const sending = ref(false)
   const uploading = ref(false)
@@ -42,6 +48,8 @@
   const locked = computed(() => !!topic.value?.locked_at)
   const requestId = createSubmission()
   let active = false
+  let viewed = false
+  let revision = 0
   let seq = 0
   useShareAppMessage(() => ({
     title: topic.value?.title || topic.value?.text || t('青屿社区'),
@@ -61,40 +69,65 @@
       data = await bbs.replies(id, query)
     } catch (e) {
       if (task !== seq) return
-      if (!around || (e as { status?: number }).status !== 404) throw e
-      notice('该回复已不可见')
-      return load()
+      if (around && (e as { status?: number }).status === 404) {
+        notice('该回复已不可见')
+        return load()
+      }
+      if (unavailable(e)) return clearTopic(e)
+      throw e
     }
     if (task !== seq) return
-    replies.value = data
+    replies.value = { ...data, desc: desc.value, authorOnly: authorOnly.value }
     if (around)
       Taro.nextTick(() => Taro.pageScrollTo({ selector: '#reply-' + around, duration: 240 }))
   }
+  function clearTopic(e: unknown) {
+    revision++
+    seq++
+    topic.value = replies.value = writing.value = undefined
+    error.value = (e as Error).message
+  }
   async function refresh() {
     if (!active) return
-    const initial = !topic.value
+    const task = ++revision
+    const initial = !viewed
     try {
-      topic.value = await bbs.topic(id, !initial)
+      const data = await bbs.topic(id, viewed)
+      if (task !== revision) return
+      viewed = true
+      topic.value = data
       error.value = ''
       await load(replies.value?.page, initial ? Number(params.reply || 0) : 0)
-      if (initial && params.write) reply()
+      if (task === revision && initial && params.write && !writing.value) reply()
     } catch (e) {
-      error.value = (e as Error).message
+      if (task !== revision) return
+      if (unavailable(e)) return clearTopic(e)
+      if (topic.value) notice((e as Error).message)
+      else error.value = (e as Error).message
     }
   }
   useDidShow(() => {
     active = true
     return refresh()
   })
-  useDidHide(() => {
+  function leave() {
     active = false
+    revision++
+    seq++
+  }
+  useDidHide(leave)
+  onScopeDispose(leave)
+  watch(token, () => {
+    writing.value = edit.value = target.value = undefined
+    content.value = ''
+    images.value = []
   })
   watch(topicsChanged, (ids) => {
-    if (topic.value && !sending.value && (ids.has(0) || ids.has(id))) return refresh()
+    if (viewed && !sending.value && (ids.has(0) || ids.has(id))) return refresh()
   })
   function reply(item?: Reply, mode = 'reply') {
     if (!auth()) return
-    if (locked.value && !(mode === 'edit' && viewer.value?.moderator)) return notice('主题已锁定')
+    if (locked.value && !(mode === 'edit' && moderator.value)) return notice('主题已锁定')
     edit.value = mode === 'edit' ? item : undefined
     target.value = edit.value ? undefined : item
     quote.value = mode === 'quote'
@@ -124,8 +157,12 @@
     }
   }
   async function manage(item?: Reply) {
-    const choice = await Taro.showActionSheet({ itemList: [t('编辑'), t('删除')] })
-    if (choice.tapIndex === 0) {
+    const author = item?.author || topic.value!.author
+    const items = moderator.value || !locked.value ? ['编辑', '删除'] : ['删除']
+    if (moderator.value && !author.moderator && author.id !== viewer.value?.id) items.push('封禁用户')
+    const { tapIndex } = await Taro.showActionSheet({ itemList: items.map((label) => t(label)) })
+    if (items[tapIndex] === '封禁用户') return ban(author)
+    if (items[tapIndex] === '编辑') {
       if (item) reply(item, 'edit')
       else Taro.navigateTo({ url: '/pages/publish?id=' + id })
       return
@@ -141,11 +178,17 @@
       return
     if (item) {
       await bbs.removeReply(item.id)
+      forgetTopic(id)
+      seq++
+      replies.value = undefined
       await refresh()
     } else {
       await bbs.removeTopic(id)
+      forgetTopic(id)
+      leave()
+      topic.value = replies.value = undefined
       if (Taro.getCurrentPages().length > 1) await Taro.navigateBack()
-      else await Taro.redirectTo({ url: '/pages/home' })
+      else await Taro.switchTab({ url: '/pages/home' })
     }
   }
 </script>
@@ -155,7 +198,7 @@
     <template v-else-if="topic">
       <Post :topic="topic" full @reply="reply()">
         <view
-          v-if="viewer?.moderator || viewer?.id === topic.author.id"
+          v-if="moderator || viewer?.id === topic.author.id"
           id="manage"
           @tap="manage()"
         >
@@ -188,7 +231,7 @@
                 <text v-if="r.author.id === topic.author.id" class="tag">{{ t('楼主') }}</text>
               </view>
               <text class="muted small">{{ time(r.created_at) }}</text>
-              <view v-if="viewer?.moderator || viewer?.id === r.author.id" @tap="manage(r)">
+              <view v-if="moderator || viewer?.id === r.author.id" @tap="manage(r)">
                 <Glyph name="more-horizontal" />
               </view>
             </view>
@@ -227,7 +270,7 @@
       <view v-if="!writing" class="dock row">
         <button id="respond" class="grow field muted row" @tap="reply()">
           <text class="ellipsis">
-            {{ t(locked ? '主题已锁定' : viewer ? '说点什么吧…' : '登录后回复') }}
+            {{ t(locked ? '主题已锁定' : token ? '说点什么吧…' : '登录后回复') }}
           </text>
         </button>
         <button

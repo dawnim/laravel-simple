@@ -118,3 +118,16 @@ func Destroy(r *web.Request) *web.Response {
 	}
 	return web.NoContent()
 }
+
+func Moderate(r *web.Request) *web.Response {
+	if models.CurrentUser(r).Moderator != 1 || actions.CanPost(r) != nil {
+		return web.Abort(403)
+	}
+	if !actions.LobbyEnabled(r) {
+		return web.Abort(404)
+	}
+	if err := actions.ModerateMessage(r, false); err != nil {
+		return web.Fail(err)
+	}
+	return web.NoContent()
+}

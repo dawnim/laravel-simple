@@ -1,17 +1,16 @@
 <script setup lang="ts">
   import { computed, ref } from 'vue'
-  import { useDidShow, useRouter, useShareAppMessage } from '@tarojs/taro'
-  import type { Board } from '../../../resources/js/types'
-  import { bbs, colors, t, theme, usePage } from '../forum'
+  import { useRouter, useShareAppMessage } from '@tarojs/taro'
+  import { board, colors, t, theme, useBoards, usePage } from '../forum'
   import Feed from '../components/Feed.vue'
-  import Navigation from '../components/Navigation.vue'
   import SiteFooter from '../components/SiteFooter.vue'
   import Glyph from '../components/Icon.vue'
   import island from '../../../public/pwa/island.svg?raw'
 
   usePage('青屿社区')
-  const boards = ref<Board[]>([])
-  const board = ref(Number(useRouter().params.board || 0))
+  const boards = useBoards()
+  const initial = useRouter().params.board
+  if (initial) board.value = Number(initial)
   const sorts = { active: '活跃', latest: '最新', hot: '热门' }
   const sort = ref('active')
   const search = ref('')
@@ -23,9 +22,6 @@
       (board.value ? '&board_id=' + board.value : '') +
       (keyword.value ? '&keyword=' + encodeURIComponent(keyword.value) : '')
   )
-  useDidShow(async () => {
-    boards.value = await bbs.boards()
-  })
   useShareAppMessage(() => ({ title: t('青屿社区'), path: '/pages/home?board=' + board.value }))
 </script>
 <template>
@@ -77,7 +73,6 @@
     </view>
     <Feed :query="query" />
     <SiteFooter />
-    <Navigation current="home" :board="board" />
   </view>
 </template>
 <style>

@@ -11,6 +11,7 @@ import (
 	"github.com/dawnim/laravel-go-server/services"
 	"go.laravel.com/cache"
 	"go.laravel.com/db"
+	"go.laravel.com/hash"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
@@ -80,6 +81,39 @@ func EditUser(r *web.Request) *web.Response {
 	} else {
 		err = save(r)
 	}
+	return handlers.Result(nil, err)
+}
+
+type PasswordInput struct {
+	Password string `json:"password"`
+}
+
+func (f *PasswordInput) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Password, rule.Required, rule.Min(6), hash.Password))
+}
+
+func ResetPassword(r *web.Request) *web.Response {
+	f, err := r.Validate[PasswordInput]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	password, err := hash.Make(r, f.Password)
+	if err != nil {
+		return web.Fail(err)
+	}
+	err = db.Transaction(r, func(ctx context.Context) error {
+		user, err := model.Query[models.User]().LockForUpdate().Find(ctx, r.PathValue("id"))
+		if err != nil {
+			return err
+		}
+		if err := model.Update(ctx, &user, db.Values{"password": password}); err != nil {
+			return err
+		}
+		if err := actions.RevokeSessions(ctx, user.ID); err != nil {
+			return err
+		}
+		return services.Audit(ctx, r, "bbs.users", "password", user.ID, nil, nil)
+	})
 	return handlers.Result(nil, err)
 }
 

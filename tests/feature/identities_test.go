@@ -66,8 +66,28 @@ func TestForumIdentityReadsPrimary(t *testing.T) {
 	alice.GetJSON("/api/profile").AssertStatus(401)
 }
 
+func TestForumSessionRenewal(t *testing.T) {
+	c := tests.New(t).FreezeSecond()
+	client, uid := forumUser(c, "alice")
+	expires := c.Now().Add(90 * 24 * time.Hour)
+	c.Travel(24*time.Hour - time.Second)
+	client.GetJSON("/api/profile").AssertOK()
+	c.AssertDatabaseHas("user_tokens", db.Values{"user_id": uid, "expires_at": expires.Unix()})
+	c.Travel(time.Second)
+	client.GetJSON("/api/profile").AssertOK()
+	c.AssertDatabaseHas("user_tokens", db.Values{"user_id": uid, "expires_at": c.Now().Add(90 * 24 * time.Hour).Unix()})
+
+	// 模拟升级前签发的网页令牌，在原有效期内访问即可续期。
+	if _, err := db.Table("user_tokens").WhereEq("user_id", uid).Update(c.Context(), db.Values{"expires_at": c.Now().Add(time.Hour).Unix()}); err != nil {
+		t.Fatal(err)
+	}
+	c.Travel(time.Hour - time.Second)
+	client.GetJSON("/api/profile").AssertOK()
+	c.AssertDatabaseHas("user_tokens", db.Values{"user_id": uid, "expires_at": c.Now().Add(90 * 24 * time.Hour).Unix()})
+}
+
 func TestInactiveForumSession(t *testing.T) {
-	c := tests.New(t)
+	c := tests.New(t).FreezeSecond()
 	client, uid := forumUser(c, "alice")
 	ctx := c.Context()
 	sid, err := db.Table("user_tokens").WhereEq("user_id", uid).Value[int64](ctx, "id")
@@ -90,7 +110,7 @@ func TestInactiveForumSession(t *testing.T) {
 	if _, err = q.Update(ctx, db.Values{"status": 1}); err != nil {
 		t.Fatal(err)
 	}
-	c.Travel(25 * time.Hour)
+	c.Travel(90 * 24 * time.Hour)
 	client.GetJSON("/api/profile").AssertStatus(401)
 	if models.ValidSession(c.Context(), channel, member) {
 		t.Fatal("过期会话不能加入频道")

@@ -6,7 +6,7 @@ ignore ./node_modules
 
 require (
 	github.com/SherClockHolmes/webpush-go v1.4.0
-	github.com/dawnim/laravel-go-server v1.0.5
+	github.com/dawnim/laravel-go-server v1.0.6
 	github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e
 	github.com/yuin/goldmark v1.8.8
 	go.laravel.com v0.7.0

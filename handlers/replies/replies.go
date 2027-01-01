@@ -2,7 +2,6 @@ package replies
 
 import (
 	"context"
-	"slices"
 	"strings"
 
 	"github.com/dawnim/laravel-go-server/handlers"
@@ -32,12 +31,7 @@ type Item struct {
 }
 
 func (r Item) Gallery() []int64 {
-	if len(r.InlineIDs) == 0 {
-		return r.ImageIDs.V
-	}
-	return slices.DeleteFunc(slices.Clone(r.ImageIDs.V), func(id int64) bool {
-		return slices.Contains(r.InlineIDs, id)
-	})
+	return actions.Gallery(r.ImageIDs.V, r.InlineIDs)
 }
 
 func Thread(topicID int64) *model.Builder[models.Reply] {

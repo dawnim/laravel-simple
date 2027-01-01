@@ -49,6 +49,7 @@ var apiCategories = map[string][]string{
 	"/api/bbs/conversations":               {"消息中心", "即时聊天"},
 	"/api/web-push":                        {"消息中心", "系统推送"},
 	"/api/bbs/lobby/online":                {"消息中心", "聊天广场"},
+	"/api/bbs/lobby/messages":              {"消息中心", "聊天广场"},
 	"/api/bbs/messages":                    {"消息中心", "即时聊天"},
 }
 
@@ -114,6 +115,8 @@ func API(route *routing.Router, _ *config.Config) {
 	signed.Put("/notifications/read", notices.Read)
 
 	signed.Get("/lobby/online", conversations.Online)
+	signed.Patch("/lobby/messages/{id}", messages.Moderate)
+	signed.Delete("/lobby/messages/{id}", messages.Moderate)
 	signed.Get("/conversations", conversations.Index)
 	signed.Post("/conversations", messages.Store)
 	signed.Get("/conversations/{id}/messages", messages.Index)

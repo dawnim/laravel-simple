@@ -86,6 +86,21 @@ test('撤回或隐藏原消息时，同一会话其他页里的引用也不再�
   assert.equal(mergeMessages([], [reply])[0].quote.content, '原文')
 })
 
+test('广场消息修改后同步更新跨页引用，管理员操作与本人撤回使用独立路由', async () => {
+  const reply = { id: 60, quote: { id: 2, name: '听海', content: '旧内容' } }
+  const source = { id: 2, sender: { name: '听海' }, content: '🌊'.repeat(81) }
+  const [, row] = mergeMessages([reply], [source])
+  assert.equal(row.quote.content, '🌊'.repeat(80) + '...')
+  const bbs = community(async (...args) => args)
+  assert.deepEqual(await bbs.editMessage(2, '新内容'), [
+    '/lobby/messages/2',
+    'PATCH',
+    { content: '新内容' }
+  ])
+  assert.deepEqual(await bbs.deleteMessage(2), ['/lobby/messages/2', 'DELETE'])
+  assert.deepEqual(await bbs.recall(2), ['/messages/2', 'DELETE'])
+})
+
 test('从图库换头像只提交附件编号，预览地址不进入用户资料', async () => {
   const bbs = community(async (...args) => args)
   assert.deepEqual(await bbs.updateProfile('青屿', 'blob:preview', 12), [
@@ -115,4 +130,33 @@ test('收藏和取消收藏按服务端返回的状态切换', async () => {
   await bbs.react(topic, 'favorite')
   assert.equal(topic.favorited, false)
   assert.deepEqual(methods, ['PUT', 'DELETE'])
+})
+
+test('列表在等待和断网期间保留原内容，恢复后再替换，权限失效时清空', async () => {
+  let resolve, reject
+  const list = useList(
+    () =>
+      new Promise((yes, no) => {
+        resolve = yes
+        reject = no
+      })
+  )
+  for (const name of ['NotFoundError', 'NotAllowedError']) {
+    let pending = list.load()
+    resolve(['原消息'])
+    await pending
+    pending = list.load()
+    assert.deepEqual(list.data.value, ['原消息'])
+    reject(new TypeError('断网'))
+    await assert.rejects(pending)
+    assert.deepEqual(list.data.value, ['原消息'])
+    pending = list.load()
+    resolve(['新消息'])
+    await pending
+    assert.deepEqual(list.data.value, ['新消息'])
+    pending = list.load()
+    reject(new DOMException('不可见', name))
+    await assert.rejects(pending)
+    assert.equal(list.data.value, undefined)
+  }
 })

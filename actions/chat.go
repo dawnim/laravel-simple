@@ -3,6 +3,8 @@ package actions
 import (
 	"context"
 	"fmt"
+	"log/slog"
+	"net/http"
 	"strings"
 	"unicode/utf8"
 
@@ -177,10 +179,7 @@ func RecallMessage(ctx context.Context, id int64) error {
 		if now-message.CreatedAt > 120 {
 			return web.Errorf(409, "仅可撤回两分钟内发送的消息")
 		}
-		if _, err := SyncFiles(ctx, uid, "message", message.AttachmentIDs.V, nil); err != nil {
-			return err
-		}
-		if err := model.Update(ctx, &message, db.Values{"content": "", "attachment_ids": db.NewJSON([]int64{}), "recalled_at": now}); err != nil {
+		if err := clearMessage(ctx, &message); err != nil {
 			return err
 		}
 		if conversation.Code == "lobby" {
@@ -194,6 +193,71 @@ func RecallMessage(ctx context.Context, id int64) error {
 			return err
 		}
 		return Changed(ctx, "bbs.message.changed", id, ids...)
+	})
+}
+
+// 保留消息 ID 用于分页和引用，移除正文及附件引用。
+func clearMessage(ctx context.Context, message *models.Message) error {
+	if _, err := SyncFiles(ctx, message.SenderID, "message", message.AttachmentIDs.V, nil); err != nil {
+		return err
+	}
+	return model.Update(ctx, message, db.Values{"content": "", "attachment_ids": db.NewJSON([]int64{}), "recalled_at": date.Now(ctx).Unix()})
+}
+
+type MessageInput struct {
+	Content *string `json:"content"`
+	Reason  string  `json:"reason"`
+}
+
+func ModerateMessage(r *web.Request, admin bool) error {
+	id, err := r.PathInt("id")
+	if err != nil {
+		return err
+	}
+	input, err := r.Bind[MessageInput]()
+	if err != nil {
+		return err
+	}
+	q := model.Query[models.Message]().WhereEq("conversation_id", models.ConversationID("lobby")).WhereNull("recalled_at")
+	if !admin {
+		q = q.WhereNull("hidden_at")
+	}
+	return db.Transaction(r, func(ctx context.Context) error {
+		message, err := q.LockForUpdate().Find(ctx, id)
+		if err != nil {
+			return err
+		}
+		before := db.Values{"content": message.Content}
+		action := "update"
+		if r.Method == http.MethodDelete {
+			action = "destroy"
+			if err := clearMessage(ctx, &message); err != nil {
+				return err
+			}
+			if err := Notify(ctx, message.SenderID, "message", id, 0, false, nil); err != nil {
+				return err
+			}
+		} else {
+			if input.Content == nil {
+				return web.Errorf(422, "请输入消息内容")
+			}
+			content := strings.TrimSpace(*input.Content)
+			if content == "" && len(message.AttachmentIDs.V) == 0 || utf8.RuneCountInString(content) > 1000 {
+				return web.Errorf(422, "请填写消息或添加附件，最多 1000 字和 9 个附件")
+			}
+			// 代为编辑只改正文，不能以原作者的名义向他人发送通知。
+			if err := model.Update(ctx, &message, db.Values{"content": content}); err != nil {
+				return err
+			}
+		}
+		if err := Changed(ctx, "bbs.lobby.changed", id); err != nil {
+			return err
+		}
+		if admin {
+			return services.Audit(ctx, r, "bbs.messages", action, id, before, db.Values{"content": message.Content, "reason": input.Reason})
+		}
+		slog.InfoContext(ctx, "社区管理聊天广场", "moderator", models.CurrentUser(r).ID, "action", action, "message", id)
+		return nil
 	})
 }
 

@@ -1,11 +1,11 @@
 import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex } from '@noble/hashes/utils.js'
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch, type Ref } from 'vue'
 import Taro, { useDidShow, useDidHide } from '@tarojs/taro'
 import english from '../../lang/en_US.json'
 import palettes from '../../resources/js/palettes.json'
 import { community } from '../../resources/js/api/community'
-import type { Attachment, Profile } from '../../resources/js/types'
+import type { Attachment, Board, Conversation, Message, Profile } from '../../resources/js/types'
 
 export const site = process.env.TARO_APP_SITE_URL!
 export const locale = ref<string>(Taro.getStorageSync('language') || 'zh-CN')
@@ -29,6 +29,20 @@ export function t(key: string, values?: Record<string, string | number>) {
     : label
 }
 
+export const current = ref('home')
+export const board = ref(0)
+const boards = ref<Board[]>()
+let boardRequest = 0
+
+export function useBoards() {
+  useDidShow(async () => {
+    const id = ++boardRequest
+    const list = await bbs.boards()
+    if (id === boardRequest) boards.value = list
+  })
+  return boards
+}
+
 export function usePage(title: string | (() => string)) {
   let active = false
   const label = computed(() => (typeof title === 'string' ? t(title) : title()))
@@ -42,6 +56,7 @@ export function usePage(title: string | (() => string)) {
   }
   useDidShow(() => {
     active = true
+    current.value = Taro.getCurrentInstance().router!.path.split('/').pop()!
     update()
   })
   useDidHide(() => {
@@ -66,14 +81,43 @@ export function notice(text: string) {
 
 export const token = ref<string>(Taro.getStorageSync('bbs.token.' + site) || '')
 export const viewer = ref<Profile>()
+export const moderator = computed(
+  () => viewer.value?.moderator === 1 && (viewer.value.muted_until || 0) <= Date.now() / 1000
+)
+export const profileState = ref<'loading' | 'failed'>()
+export const chats = ref<Conversation[]>()
+export const recentChats = new Map<string, { items: Message[]; pictures: Record<number, string> }>()
+const recent = new Map<string, unknown>()
 export const unread = reactive({ notifications: 0, messages: 0, lobby_enabled: false })
 export const layout = ref('square')
 export const resource = (path: string) => site + (path.startsWith('/api/') ? '' : '/api/bbs') + path
 export const mediaURL = (url: string) => (url.startsWith('/') ? site + url : url)
 
+// 只记住接口返回的数据。页面销毁后，未完成的请求也不能再写入缓存。
+export function useRecent<T>(key: string) {
+  const data = ref(recent.get(key)) as Ref<T | undefined>
+  watch(token, () => (data.value = undefined), { flush: 'sync' })
+  watch(
+    data,
+    (value) => {
+      recent.delete(key)
+      if (value === undefined) return
+      recent.set(key, value)
+      if (recent.size > 20) recent.delete(recent.keys().next().value!)
+    },
+    { flush: 'sync' }
+  )
+  return data
+}
+
+export function forgetTopic(id: number) {
+  recent.delete('topic:' + id)
+  recent.delete('replies:' + id)
+}
+
 export function auth() {
   if (!token.value) Taro.navigateTo({ url: '/pages/account' })
-  else if (!viewer.value) loadProfile().catch((e) => notice(e.message))
+  else if (!viewer.value) loadProfile()
   return !!token.value
 }
 
@@ -81,9 +125,17 @@ export function setSession(value: string) {
   token.value = value
   Taro.setStorageSync('bbs.token.' + site, value)
   viewer.value = undefined
+  profileState.value = undefined
+  chats.value = undefined
+  recentChats.clear()
+  recent.clear()
   layout.value = 'square'
   Object.assign(unread, { notifications: 0, messages: 0, lobby_enabled: false })
-  if (!value) Taro.reLaunch({ url: '/pages/home' })
+  if (!value) {
+    board.value = 0
+    boards.value = undefined
+    Taro.reLaunch({ url: '/pages/home' })
+  }
 }
 
 // 过期会话清空页面栈，旧请求不能覆盖新账号的状态。
@@ -92,18 +144,18 @@ function checkSession(session: string, status?: number) {
   if (session !== token.value) throw new Error(t('请重新登录'))
 }
 
-function headers(): Record<string, string> {
+function headers(session = token.value): Record<string, string> {
   const header: Record<string, string> = {
     Accept: 'application/json',
     'Accept-Language': locale.value
   }
-  if (token.value) header.Authorization = 'Bearer ' + token.value
+  if (session) header.Authorization = 'Bearer ' + session
   return header
 }
 
 export async function api<T>(path: string, method = 'GET', data?: unknown): Promise<T> {
   const session = token.value
-  const header = headers()
+  const header = headers(path === '/api/login' || path === '/api/register' ? '' : session)
   if (method === 'PATCH') {
     header['X-HTTP-Method-Override'] = method
     method = 'POST'
@@ -115,7 +167,7 @@ export async function api<T>(path: string, method = 'GET', data?: unknown): Prom
     data: data as Record<string, unknown>,
     timeout: 15000
   })
-  checkSession(session, response.statusCode)
+  checkSession(session, header.Authorization ? response.statusCode : undefined)
   if (response.statusCode >= 400) {
     throw Object.assign(new Error(response.data?.message || t('请求失败，请稍后重试')), {
       status: response.statusCode
@@ -126,6 +178,23 @@ export async function api<T>(path: string, method = 'GET', data?: unknown): Prom
 
 export const bbs = community(api)
 
+export async function ban(user: Profile) {
+  const { confirm } = await Taro.showModal({
+    title: t('封禁用户'),
+    content: t('确认封禁 {name}？该账号将立即退出，无法再次登录。', { name: user.name })
+  })
+  if (!confirm) return false
+  await api('/users/' + user.id + '/ban', 'POST')
+  recent.delete('user:' + user.id)
+  notice('账号已封禁')
+  return true
+}
+
+export function unavailable(e: unknown) {
+  const status = (e as { status?: number }).status
+  return status === 403 || status === 404
+}
+
 export async function refreshUnread() {
   if (!viewer.value) return
   const { notifications, messages, lobby_enabled, muted_until, moderator, balance } =
@@ -135,9 +204,18 @@ export async function refreshUnread() {
 }
 
 export async function loadProfile() {
-  if (!token.value) return
-  viewer.value = await bbs.profile()
-  layout.value = Taro.getStorageSync('bbs.layout.' + viewer.value.id) || 'square'
+  const session = token.value
+  if (!session || viewer.value || profileState.value === 'loading') return
+  profileState.value = 'loading'
+  try {
+    const user = await bbs.profile()
+    if (session !== token.value) return
+    viewer.value = user
+    profileState.value = undefined
+    layout.value = Taro.getStorageSync('bbs.layout.' + user.id) || 'square'
+  } catch {
+    if (session === token.value) profileState.value = 'failed'
+  }
 }
 
 export async function download(path: string) {

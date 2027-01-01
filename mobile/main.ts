@@ -15,7 +15,6 @@ import '../resources/js/style.css'
 import { t } from '../resources/js/i18n'
 import { updates } from './updates'
 import { CapacitorUpdater } from '@capgo/capacitor-updater'
-import { loadProfile } from '../resources/js/forum'
 
 const splash = document.querySelector<HTMLElement>('.forum-start')!
 splash.setAttribute('aria-label', t('正在加载…'))
@@ -117,8 +116,6 @@ if (device.app) {
     await CapacitorUpdater.notifyAppReady()
     device.app.checkUpdate().catch(console.warn)
   }
-  if (session?.value && !viewer.value)
-    window.addEventListener('online', () => loadProfile().catch(console.warn), { once: true })
   App.addListener('appUrlOpen', ({ url }) => openLink(url))
   const launch = await App.getLaunchUrl()
   if (launch?.url) openLink(launch.url)

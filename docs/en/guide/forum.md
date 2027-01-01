@@ -1,6 +1,6 @@
 # TealIsle Community
 
-TealIsle Community is the forum included in Simple. Visitors can browse public topics. Members can publish, reply, save topics, and exchange direct messages. Sign in with your username or email address and your password. Forum accounts are separate from administrator accounts at `/admin/`.
+TealIsle Community is the forum included in Simple. Visitors can browse public topics. Members can publish, reply, save topics, and exchange direct messages. Sign in with your username or email address and your password. All clients support [rolling 90-day sessions](./mobile.md#session). Forum accounts are separate from administrator accounts at `/admin/`.
 
 A fresh installation includes the **General discussion** board. Publish an article on the website and open the same link on a phone to check the layout, image previews, and reply notifications. The [mobile website, PWA, and native apps](./mobile.md) share the same Vue pages. The [WeChat Mini Program](./mobile.md#wechat) uses its own pages and connects to the same forum.
 
@@ -178,12 +178,17 @@ Administrators use the **Community** section of the admin panel, subject to thei
 
 | Admin page | Effect in the forum |
 | --- | --- |
-| Topics | Pinning changes the order. Moving changes the board. A locked topic remains readable but accepts no new replies, and ordinary authors cannot edit it |
-| Replies | Hidden replies disappear from public view |
-| Community users | Edit profiles, mute members, adjust points, view the ledger, or grant moderator access. Muted accounts cannot publish, reply, or send messages |
-| Chat Plaza | Direct messages remain available when Chat Plaza is disabled |
+| Announcements | Set the start and end in one date and time range. Set just one boundary or leave both empty and publish manually |
+| Topics | Read the text first. Thumbnails load as you scroll. Edit articles and posts, pin, move, hide, lock or delete them. A locked topic remains readable. Ordinary members cannot reply or edit it |
+| Replies | Edit, hide or delete replies. A hidden reply can be made visible again |
+| Chat Plaza | Edit text, hide or delete a message. Deleting clears the text and attachment references and cannot be undone. Closing the plaza leaves direct messages available |
+| Community users | Edit profiles, reset passwords, mute or disable accounts, adjust points, view the ledger or grant moderator access |
 
-Moderators can edit or delete other members’ topics and replies and ban accounts. When editing someone else’s content, a moderator may keep or remove existing images. They cannot open the author’s library or add new images. Moderator status grants no admin panel access.
+**Muting and disabling accounts.** Muted members can sign in and read, but cannot post, reply or send public or direct messages. A mute expires at the selected time or can be lifted early. Disabling an account ends all sessions and prevents sign-in. Resetting a password signs the member out on every device without changing the account status.
+
+**Admin permissions.** Assign global data access and grant edit and delete permissions separately for topics, replies and Chat Plaza. Password resets have a separate permission under Community users. Admins with attachment access can supplement existing images from the admin library. Editing preserves authorship and points.
+
+**Forum moderators.** Grant moderator access under Community users. Moderators can edit or delete other members’ topics and replies from the forum. In Chat Plaza, the message menu lets them edit text, delete messages or ban a member. This role gives no access to the admin panel, other members’ direct messages or their personal libraries. Moderators can keep or remove existing images when editing someone else’s content.
 
 Publishing an article earns five points, a post earns two, and a reply earns one. Edits earn no additional points. Members can review **Settings → Points history**. The server locks the member record, updates the balance, and writes to `bills` in the same transaction. Each entry satisfies `before + value = after`. A debit cannot leave a negative balance.
 

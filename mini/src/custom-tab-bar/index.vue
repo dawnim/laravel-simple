@@ -1,28 +1,30 @@
 <script setup lang="ts">
   import Taro from '@tarojs/taro'
-  import { auth, t, theme, unread } from '../forum'
-  import Glyph from './Icon.vue'
+  import { auth, board, colors, current, t, theme, unread } from '../forum'
+  import Glyph from '../components/Icon.vue'
 
-  const props = defineProps<{ current: string; board?: number }>()
   const links = [
     ['home', 'home', '广场'],
     ['boards', 'grid', '版块'],
     ['publish', 'plus', '发布'],
     ['messages', 'chat', '消息'],
-    ['profile', 'user', '我的']
+    ['me', 'user', '我的']
   ]
   function go(page: string) {
-    if (page === props.current) {
+    if (page === current.value) {
       Taro.pageScrollTo({ scrollTop: 0 })
     } else if (page === 'publish') {
-      if (auth()) Taro.navigateTo({ url: '/pages/publish?board=' + (props.board || 0) })
+      if (auth())
+        Taro.navigateTo({
+          url: '/pages/publish?board=' + (current.value === 'home' ? board.value : 0)
+        })
     } else {
-      Taro.redirectTo({ url: '/pages/' + page })
+      Taro.switchTab({ url: '/pages/' + page })
     }
   }
 </script>
 <template>
-  <view class="dock row navigation">
+  <view class="screen dock row navigation" :class="theme" :style="colors">
     <view
       v-for="[page, icon, label] in links"
       :key="page"
@@ -45,6 +47,9 @@
   </view>
 </template>
 <style>
+  .navigation.screen {
+    min-height: 0;
+  }
   .navigation .nav-item {
     position: relative;
     display: flex;

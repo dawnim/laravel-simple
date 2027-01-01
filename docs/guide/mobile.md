@@ -23,19 +23,15 @@ pageClass: mobile-guide
 2. 从手机访问 HTTPS 首页。iPhone 在 Safari 的分享菜单中选择「添加到主屏幕」。Android 在浏览器菜单中选择「安装应用」或「添加到主屏幕」。
 3. 从主屏幕打开社区，确认图标、名称和启动页。首次联网访问后，断网刷新一个论坛页面，应看到离线提示。恢复网络后刷新即可继续阅读。
 
-`public/pwa/manifest.json` 定义名称、图标和启动地址。生产版网站通过 `resources/js/main.ts` 注册 `/sw.js`。它只缓存离线页和图标，帖子、消息、登录信息和 API 响应均不写入这份缓存。离线时无法浏览旧帖子或发送新内容。
+`public/pwa/manifest.json` 定义名称、图标和启动地址。生产版网站通过 `resources/js/main.ts` 注册 `/sw.js`。它只缓存离线页和图标，帖子、消息、登录信息和 API 响应均不写入这份缓存。断网时仍可查看[本次打开期间保留的内容](./frontend.md#navigation)。刷新页面、重新打开或发送新内容需要网络。
 
 ### 登录有效期 {#session}
 
-[登录和注册接口](https://github.com/dawnim/laravel-simple/blob/main/handlers/apitokens/apitokens.go)根据客户端提交的 `platform` 签发令牌。添加到主屏幕后，从图标打开独立窗口并登录，才能获得 PWA 的长期会话。已有网页令牌的有效期不变。
+电脑和手机浏览器、PWA、微信小程序、iOS 和 Android App 的社区登录都采用 **90 天滑动续期**。令牌签发或续期满 24 小时后，下一次通过认证的请求会将到期时间延至请求后的第 90 天。
 
-| 登录入口 | `platform` | 有效期 |
-| --- | --- | --- |
-| 普通浏览器标签页、微信小程序 | 不传 | 24 小时，到期重新登录 |
-| 从主屏幕或桌面独立启动的 PWA | `pwa` | 90 天，活跃时续期 |
-| iOS、Android App | `ios`、`android` | 90 天，活跃时续期 |
+升级前签发的短期令牌只要仍有效，下次通过认证时就会自动续期。已过期或已撤销的令牌无法续期，需要重新登录。退出登录会撤销当前会话及其推送绑定。
 
-长期会话签发或续期满 24 小时后，下一次通过认证的请求会将到期时间延至请求后的第 90 天。退出登录会撤销当前会话及其推送绑定。
+[登录和注册接口](https://github.com/dawnim/laravel-simple/blob/main/handlers/apitokens/apitokens.go)用 `platform` 识别推送平台。浏览器和微信小程序省略该字段，独立运行的 PWA 传 `pwa`，原生 App 传 `ios` 或 `android`。
 
 ### 配置 App 下载页 {#download}
 

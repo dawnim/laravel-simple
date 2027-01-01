@@ -33,6 +33,7 @@
   import { requireLogin, viewer } from '../session'
   import { type Topic } from '../types'
   import { bbs } from '../api/request'
+  import { topicChange } from '../live'
   import Body from './Body.vue'
   import Avatar from './Avatar.vue'
   import BoardIcon from './BoardIcon.vue'
@@ -67,6 +68,7 @@
   async function remove() {
     if (!confirm(t('删除后将不再展示本主题及回复，确定删除吗？'))) return
     await bbs.removeTopic(props.topic.id)
+    topicChange.value = { id: props.topic.id, removed: true }
     router.replace('/')
   }
   async function copy() {

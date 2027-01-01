@@ -1,11 +1,17 @@
 import { createApp, nextTick } from 'vue'
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory, type RouteLocationNormalized } from 'vue-router'
+import { usePage } from './composables/pages'
 import { loadMarkdown } from './composables/markdown'
 import '@dawnim/laravel-admin/editor.css'
 import App from './App.vue'
 import Feed from './pages/Feed.vue'
 import { notice, loadProfile } from './forum'
 import { token } from './session'
+
+function position(route: RouteLocationNormalized) {
+  if (route.path === '/' || route.params.user || route.path === '/settings')
+    return usePage('scroll:' + route.fullPath, () => ({ top: 0 }))
+}
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -26,8 +32,14 @@ export const router = createRouter({
     await nextTick()
     if (saved) return saved
     if (to.hash || (to.path === from.path && to.path.startsWith('/t/'))) return
-    return { top: 0 }
+    return position(to) || { top: 0 }
   }
+})
+
+router.afterEach((_, from, failure) => {
+  if (failure) return
+  const previous = position(from)
+  if (previous) previous.top = window.scrollY
 })
 
 export async function start(session = localStorage.getItem('bbs.token') || '') {
@@ -38,7 +50,7 @@ export async function start(session = localStorage.getItem('bbs.token') || '') {
   await Promise.all([
     router.isReady(),
     document.querySelector('#forum .markdown-body') && loadMarkdown(),
-    loadProfile().catch((e) => notice(e.message))
+    loadProfile()
   ])
   app.mount('#forum')
 }

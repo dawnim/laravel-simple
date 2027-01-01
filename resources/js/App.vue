@@ -22,8 +22,8 @@
   } from 'lucide-vue-next'
   import { bbs } from './api/request'
   import type { SiteFooter } from './types'
-  import { gallery, loadProfile, mobile, notice, toast, unread } from './forum'
-  import { login, setSession, viewer } from './session'
+  import { gallery, loadingProfile, loadProfile, mobile, notice, toast, unread } from './forum'
+  import { login, setSession, token, viewer } from './session'
   import { languages, locale, t } from './i18n'
   import { island } from './theme'
   import { listen } from './live'
@@ -66,6 +66,17 @@
     if (route.path === '/messages/chat' && !route.query.to) return 'messages'
     if (Number(route.params.user) === viewer.value?.id) return 'me'
   })
+  const pageKey = computed(() => {
+    if (inMessages.value) return 'messages'
+    return route.path.startsWith('/t/') ? route.path : route.fullPath
+  })
+  const lastTab = ref({ home: '/', me: '', messages: '/messages/chat' })
+  watch(
+    () => viewer.value?.id,
+    () => {
+      lastTab.value = { home: '/', me: '', messages: '/messages/chat' }
+    }
+  )
   const query = ref('')
   const signup = ref(false)
   const busy = ref(false)
@@ -90,11 +101,15 @@
   )
   watch(
     () => route.fullPath,
-    () => {
+    (path) => {
+      if (route.path === '/' && !route.query.keyword && !route.query.board_id && !route.query.tab)
+        lastTab.value.home = path
+      if (Number(route.params.user) === viewer.value?.id) lastTab.value.me = path
+      if (inMessages.value && !mobile.value && !route.query.to) lastTab.value.messages = route.path
       query.value = String(route.query.keyword || '')
       gallery.value = undefined
       closeMenus()
-      if (!viewer.value && restricted.value) login.value = true
+      if (!token.value && restricted.value) login.value = true
     },
     { immediate: true }
   )
@@ -107,18 +122,29 @@
   )
   watch(login, (open) => {
     error.value = ''
+    if (open && token.value) {
+      login.value = false
+      return loadProfile()
+    }
     if (open) modal.value?.showModal()
     else {
       modal.value?.close()
-      if (!viewer.value && restricted.value) router.replace('/')
+      if (!token.value && restricted.value) router.replace('/')
     }
   })
+  function resume() {
+    if (!document.hidden) loadProfile()
+  }
   onMounted(() => {
+    window.addEventListener('online', resume)
+    document.addEventListener('visibilitychange', resume)
     document.addEventListener('pointerdown', closeMenus)
     document.addEventListener('focusin', closeMenus)
     if (login.value) modal.value?.showModal()
   })
   onBeforeUnmount(() => {
+    window.removeEventListener('online', resume)
+    document.removeEventListener('visibilitychange', resume)
     document.removeEventListener('pointerdown', closeMenus)
     document.removeEventListener('focusin', closeMenus)
   })
@@ -134,10 +160,10 @@
         (matchMedia('(display-mode: standalone)').matches ? 'pwa' : undefined)
       const data = await bbs.login({ ...credentials, platform }, signup.value)
       await setSession(data.token)
-      await loadProfile()
       account.value.password = ''
       login.value = false
-      notice(t(signup.value ? '欢迎加入青屿' : '欢迎回来'))
+      await loadProfile()
+      if (viewer.value) notice(t(signup.value ? '欢迎加入青屿' : '欢迎回来'))
     } catch (e) {
       error.value = (e as Error).message
     } finally {
@@ -158,12 +184,12 @@
         {{ t('青屿') }}
       </RouterLink>
       <nav v-if="!mobile" class="row">
-        <RouterLink to="/" class="row" :class="{ chosen: !inMessages && !inDownload }">
+        <RouterLink :to="lastTab.home" class="row" :class="{ chosen: !inMessages && !inDownload }">
           <Compass />
           {{ t('广场') }}
         </RouterLink>
         <RouterLink
-          :to="unread.notifications ? '/messages' : '/messages/chat'"
+          :to="unread.notifications ? '/messages' : lastTab.messages"
           class="row"
           :class="{ chosen: inMessages }"
         >
@@ -242,7 +268,7 @@
           <strong>{{ viewer.name }}</strong>
           <small>@{{ viewer.username }}</small>
           <PalettePicker />
-          <RouterLink :to="'/u/' + viewer.id">
+          <RouterLink :to="lastTab.me || '/u/' + viewer.id">
             <UserRound />
             {{ t('我的主页') }}
           </RouterLink>
@@ -256,7 +282,9 @@
           </button>
         </div>
       </details>
-      <button class="login-link" v-else @click="login = true">{{ t('登录') }}</button>
+      <button class="login-link" v-else :disabled="loadingProfile" @click="login = true">
+        {{ t(token ? '重试' : '登录') }}
+      </button>
     </div>
   </header>
   <PageBar v-else-if="inDownload">App</PageBar>
@@ -264,9 +292,16 @@
     {{ t('个人设置') }}
   </PageBar>
   <main :class="{ shell: !inDownload }" :key="viewer?.id">
-    <RouterView v-slot="{ Component }">
-      <KeepAlive include="Feed" :max="4">
-        <component :is="Component" :key="inMessages ? 'messages' : route.path" />
+    <section v-if="restricted && token && !viewer" class="panel empty">
+      <span v-if="loadingProfile">{{ t('正在加载…') }}</span>
+      <template v-else>
+        <b>{{ t('暂时无法获取个人资料，请重试') }}</b>
+        <button class="primary" @click="loadProfile">{{ t('重试') }}</button>
+      </template>
+    </section>
+    <RouterView v-else v-slot="{ Component }">
+      <KeepAlive include="Feed" :max="8">
+        <component :is="Component" :key="pageKey" />
       </KeepAlive>
     </RouterView>
   </main>
@@ -301,7 +336,7 @@
     </div>
   </footer>
   <nav v-if="tab" class="bottom-nav" :aria-label="t('主导航')">
-    <button :aria-pressed="tab === 'home'" @click="router.push('/')">
+    <button :aria-pressed="tab === 'home'" @click="router.push(lastTab.home)">
       <Compass />{{ t('广场') }}
     </button>
     <button :aria-pressed="tab === 'boards'" @click="router.push('/?tab=boards')">
@@ -320,7 +355,7 @@
     </button>
     <button
       :aria-pressed="tab === 'me'"
-      @click="viewer ? router.push('/u/' + viewer.id) : (login = true)"
+      @click="viewer ? router.push(lastTab.me || '/u/' + viewer.id) : (login = true)"
     >
       <UserRound />{{ t('我的') }}
     </button>
@@ -396,7 +431,11 @@
   </dialog>
   <ImagePreview v-if="gallery" v-bind="gallery" @close="gallery = undefined">
     <template v-if="device.app" #default="{ src }">
-      <button class="round save-image" :aria-label="t('保存图片')" @click="device.app.save(src, '')">
+      <button
+        class="round save-image"
+        :aria-label="t('保存图片')"
+        @click="device.app.save(src, '')"
+      >
         <Download />
       </button>
     </template>

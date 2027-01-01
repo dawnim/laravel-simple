@@ -242,6 +242,15 @@ main.shell:has(.inbox) {
 .file-card small {
   display: block;
 }
+.message-edit {
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  resize: vertical;
+  padding: 10px 12px;
+}
 .message-tools {
   margin-top: 6px;
   gap: 14px;

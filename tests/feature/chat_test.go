@@ -98,7 +98,7 @@ func TestForumLobby(t *testing.T) {
 }
 
 func TestForumChatAttachments(t *testing.T) {
-	c := tests.New(t, laraveltest.Env(map[string]string{"FILESYSTEM_DISK": "local"}), laraveltest.FakeDisk("local"))
+	c, admin := communityAdmin(t)
 	a, _ := forumUser(c, "alice")
 	b, bid := forumUser(c, "bobby")
 	other, _ := forumUser(c, "outsider")
@@ -115,6 +115,14 @@ func TestForumChatAttachments(t *testing.T) {
 	other.GetJSON(path).AssertStatus(404)
 	b.Get(path).AssertOK().AssertSee("private attachment")
 	a.DeleteJSON(fmt.Sprintf("/api/bbs/messages/%d", msg.ID)).AssertStatus(204)
+	b.GetJSON(path).AssertStatus(404)
+
+	msg = a.PostJSON(conversations+"/lobby/messages", map[string]any{"request_id": "lobby", "attachment_ids": []int64{file.ID}}).AssertOK().JSON[actions.ChatMessage]()
+	path = fmt.Sprintf("/api/bbs/messages/%d/attachments/%d", msg.ID, msg.Attachments[0].ID)
+	back := fmt.Sprintf("%s/messages/%d", community, msg.ID)
+	admin.PatchJSON(back, map[string]string{"content": "说明"}).AssertOK()
+	b.Get(path).AssertOK().AssertSee("private attachment")
+	admin.DeleteJSON(back).AssertOK()
 	b.GetJSON(path).AssertStatus(404)
 	c.AssertDatabaseHas("admin_attachments", db.Values{"id": file.ID, "scope": "library"})
 }
@@ -166,4 +174,57 @@ func TestForumChannelAuthorization(t *testing.T) {
 		t.Fatal(err)
 	}
 	user.PostJSON(path, body).AssertStatus(403)
+}
+
+func TestLobbyMessageModeration(t *testing.T) {
+	c, admin := communityAdmin(t)
+	alice, aid := forumUser(c, "alice")
+	mod, uid := forumUser(c, "bobby")
+	const lobby = conversations + "/lobby/messages"
+	message := alice.PostJSON(lobby, map[string]string{"request_id": "lobby", "content": "old"}).AssertOK().JSON[actions.ChatMessage]()
+	quote := mod.PostJSON(lobby, map[string]any{"request_id": "response", "content": "reply", "reply_to_id": message.ID, "is_quote": true}).AssertOK().JSON[actions.ChatMessage]()
+	private := alice.PostJSON(conversations, map[string]any{"user_id": uid, "content": "private", "request_id": "dm"}).AssertOK().JSON[actions.ChatMessage]()
+	path := fmt.Sprintf("/api/bbs/lobby/messages/%d", message.ID)
+	back := fmt.Sprintf("%s/messages/%d", community, message.ID)
+	user := fmt.Sprintf("%s/users/%d", community, uid)
+	edit := map[string]string{"content": "  updated @bobby  "}
+	on, off := map[string]int{"value": 1}, map[string]int{"value": 0}
+	c.PatchJSON(path, edit).AssertStatus(401)
+	mod.PatchJSON(path, edit).AssertStatus(403)
+	alice.DeleteJSON(path).AssertStatus(403)
+	admin.PatchJSON(user+"/moderate", on).AssertOK()
+	c.Travel(121 * time.Second)
+	for _, item := range []struct {
+		client *laraveltest.Client
+		path   string
+	}{
+		{admin, fmt.Sprintf("%s/messages/%d", community, private.ID)},
+		{mod, fmt.Sprintf("/api/bbs/lobby/messages/%d", private.ID)},
+	} {
+		item.client.PatchJSON(item.path, edit).AssertStatus(404)
+		item.client.DeleteJSON(item.path).AssertStatus(404)
+	}
+	mod.PatchJSON(path, map[string]string{"content": "  "}).AssertStatus(422)
+	admin.PatchJSON(back, map[string]string{"content": strings.Repeat("字", 1001)}).AssertStatus(422)
+	admin.PatchJSON(back+"/hide", on).AssertOK()
+	mod.PatchJSON(path, edit).AssertStatus(404)
+	admin.PatchJSON(back, map[string]string{"content": "corrected"}).AssertOK()
+	admin.PatchJSON(back+"/hide", off).AssertOK()
+	alice.GetJSON(lobby).AssertOK().AssertJSONPath("items.0.content", "corrected")
+	admin.PatchJSON(community+"/lobby", off).AssertOK()
+	mod.DeleteJSON(path).AssertStatus(404)
+	admin.PatchJSON(community+"/lobby", on).AssertOK()
+	admin.PatchJSON(user+"/mute", map[string]int64{"value": c.Now().Add(time.Hour).Unix()}).AssertOK()
+	mod.DeleteJSON(path).AssertStatus(403)
+	admin.PatchJSON(user+"/mute", off).AssertOK()
+	mod.PatchJSON(path, edit).AssertStatus(204)
+	alice.GetJSON(lobby).AssertOK().AssertJSONPath("items.0.content", "updated @bobby").AssertJSONPath("items.0.sender.id", aid).AssertJSONPath("items.1.quote.content", "updated @bobby")
+	mod.GetJSON("/api/bbs/unread").AssertOK().AssertJSONPath("notifications", 0)
+	mod.DeleteJSON(path).AssertStatus(204)
+	alice.GetJSON(lobby).AssertOK().AssertJSONPath("items.0.content", "").AssertJSONPath("items.1.quote.content", "")
+	admin.PatchJSON(back, edit).AssertStatus(404)
+	admin.DeleteJSON(fmt.Sprintf("%s/messages/%d", community, quote.ID), map[string]string{"reason": "cleanup"}).AssertOK()
+	admin.GetJSON(community+"/messages").AssertOK().AssertJSONPath("data.total", 0)
+	alice.GetJSON("/api/bbs/unread").AssertOK().AssertJSONPath("notifications", 0)
+	alice.GetJSON(conversations + "/" + private.ConversationCode + "/messages").AssertOK().AssertSee("private")
 }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import { ref, reactive } from 'vue'
   import Taro from '@tarojs/taro'
-  import { bbs, colors, loadProfile, notice, setSession, t, theme, usePage } from '../forum'
+  import { bbs, colors, notice, setSession, t, theme, usePage } from '../forum'
   import coast from '../../../resources/js/images/coast.svg?raw'
 
   usePage('账号')
@@ -19,9 +19,8 @@
         signup.value
       )
       setSession(token)
-      await loadProfile()
       if (Taro.getCurrentPages().length > 1) await Taro.navigateBack()
-      else await Taro.redirectTo({ url: '/pages/home' })
+      else await Taro.switchTab({ url: '/pages/home' })
       notice(signup.value ? '欢迎加入青屿' : '欢迎回来')
     } catch (e) {
       error.value = (e as Error).message

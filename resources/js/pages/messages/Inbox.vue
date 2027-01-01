@@ -1,5 +1,5 @@
 <script setup lang="ts">
-  import { ref, watch, computed } from 'vue'
+  import { ref, watch, computed, type ObjectDirective } from 'vue'
   import { useRouter, useRoute } from 'vue-router'
   import {
     CheckCheck,
@@ -13,6 +13,7 @@
   import { mobile, refreshUnread, time, unread } from '../../forum'
   import { requireLogin, viewer } from '../../session'
   import type { Profile, Conversation, Message, Notice } from '../../types'
+  import { usePage } from '../../composables/pages'
   import { useList } from '../../composables/list'
   import { t } from '../../i18n'
   import { conversationVersion, noticeVersion, online, resync } from '../../live'
@@ -24,29 +25,38 @@
   const route = useRoute(),
     router = useRouter()
   const pending = ref<Profile>()
-  const reason = ref('')
-  const page = ref(1)
+  const state = usePage('inbox', () => {
+    const reason = ref('')
+    const page = ref(1)
+    const bulletinPage = ref(1)
+    return {
+      page,
+      reason,
+      bulletinPage,
+      selectedId: '',
+      scroll: new Map<string, number>(),
+      news: useList(() => bbs.announcements(bulletinPage.value)),
+      activity: useList(() => bbs.notices(page.value, reason.value)),
+      chats: useList(bbs.conversations)
+    }
+  })
+  const { page, reason, bulletinPage } = state
+  const vScroll: ObjectDirective<HTMLElement, string> = {
+    mounted(el, { value }) {
+      el.scrollTop = state.scroll.get(value) || 0
+    },
+    beforeUnmount(el, { value }) {
+      state.scroll.set(value, el.scrollTop)
+    }
+  }
   const chat = computed(() => String(route.params.chat || ''))
   const detail = computed(() => chat.value !== 'chat' || !!route.query.to)
   const notices = computed(() => !chat.value)
   const bulletins = computed(() => chat.value === 'announcements')
-  const bulletinPage = ref(1)
-  const {
-    data: announcements,
-    loading: loadingNews,
-    load: loadAnnouncements
-  } = useList(() => bbs.announcements(bulletinPage.value))
-  const {
-    data: notifications,
-    loading: loadingNotices,
-    load: loadNotices
-  } = useList(() => bbs.notices(page.value, reason.value))
-  const {
-    data: conversations,
-    loading: loadingChats,
-    load: loadConversations
-  } = useList(bbs.conversations)
-  const selected = computed<Conversation | undefined>((previous) => {
+  const { data: announcements, loading: loadingNews, load: loadAnnouncements } = state.news
+  const { data: notifications, loading: loadingNotices, load: loadNotices } = state.activity
+  const { data: conversations, loading: loadingChats, load: loadConversations } = state.chats
+  const selected = computed<Conversation | undefined>(() => {
     if (route.query.to)
       return (
         conversations.value?.find((c) => c.peer?.id === Number(route.query.to)) ||
@@ -62,9 +72,16 @@
           : undefined)
       )
     if (chat.value === 'chat' && !mobile.value)
-      return conversations.value?.find((c) => c.id === previous?.id) ?? conversations.value?.[0]
+      return conversations.value?.find((c) => c.id === state.selectedId) ?? conversations.value?.[0]
     return conversations.value?.find((c) => c.id === chat.value)
   })
+  watch(
+    selected,
+    (item) => {
+      if (item?.id) state.selectedId = item.id
+    },
+    { immediate: true }
+  )
   watch(
     [bulletins, bulletinPage, resync],
     () => {
@@ -124,7 +141,7 @@
           online ? t('实时在线') : t('正在重连')
         }}</small>
       </header>
-      <div class="dialogs">
+      <div v-scroll="'chats'" class="dialogs">
         <RouterLink to="/messages" class="row peer" :class="{ active: notices }">
           <i class="peer-icon activity"><Bell /></i>
           <div>
@@ -164,7 +181,7 @@
     </div>
     <section v-if="bulletins" class="conversation notices">
       <PageBar fallback="/messages/chat">{{ t('社区公告') }}</PageBar>
-      <div class="notice-list" :key="bulletinPage">
+      <div v-scroll="'news' + bulletinPage" class="notice-list" :key="bulletinPage">
         <ContentSkeleton v-if="loadingNews && !announcements" :count="4" compact />
         <div v-else-if="!announcements" class="empty">
           <button @click="loadAnnouncements">{{ t('重新加载') }}</button>
@@ -219,7 +236,7 @@
           {{ label }}
         </button>
       </div>
-      <div class="notice-list" :key="reason + page">
+      <div v-scroll="reason + page" class="notice-list" :key="reason + page">
         <ContentSkeleton v-if="loadingNotices && !notifications" :count="4" compact />
         <div v-else-if="!notifications" class="empty">
           <button @click="loadNotices">{{ t('重新加载') }}</button>

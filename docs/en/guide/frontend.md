@@ -67,6 +67,8 @@ When changing public content, check the [Go template](https://github.com/dawnim/
 
 When you reload settings, messages or the publishing screen, Go first renders a skeleton matching the page layout. Vue uses [ContentSkeleton.vue](https://github.com/dawnim/laravel-simple/blob/main/resources/js/components/ContentSkeleton.vue) to reserve space for posts, replies and messages as they load. Check `resources/views/forum.html` and `resources/js/styles/skeleton.css` together when changing a layout. Throttle the browser network and reload a public topic and a private conversation. Public text should be readable immediately, while private messages appear only after authentication.
 
+When you return to the feed, a profile or the inbox, the client restores recent content and your reading position while it checks for updates. Chats keep a window of nearby messages and wait for the server response before marking them as read. WeChat uses native `switchTab` navigation for Feed, Boards, Messages and Me. Recent views stay in memory and are cleared on sign-out or account changes.
+
 ## Follow a save action through the code {#favorite}
 
 1. Selecting **Save** makes the shared [TopicActions.vue](https://github.com/dawnim/laravel-simple/blob/main/resources/js/components/TopicActions.vue) emit `favorite`. It renders actions and counters in order. Each client provides icons through slots.

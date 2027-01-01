@@ -1,6 +1,6 @@
 <script setup lang="ts">
   import { computed, onActivated, onDeactivated, ref, watch, watchEffect } from 'vue'
-  import { useRoute, useRouter } from 'vue-router'
+  import { useRouter } from 'vue-router'
   import intro from '../images/intro.svg?raw'
   import bay from '../images/bay.svg?raw'
   import BoardIcon from '../components/BoardIcon.vue'
@@ -25,6 +25,8 @@
     Activity
   } from 'lucide-vue-next'
   import { api, bbs } from '../api/request'
+  import { boards } from '../composables/pages'
+  import { unavailable } from '../composables/list'
   import { boardName, initialPage, mobile, notice, time } from '../forum'
   import { viewer, requireLogin } from '../session'
   import { type Board, type Page, type Topic, type Profile, type Reply } from '../types'
@@ -33,15 +35,15 @@
   import Pager from '../components/Pager.vue'
   import Post from '../components/Post.vue'
   import PageBar from '../components/PageBar.vue'
-  const route = useRoute(),
-    router = useRouter()
+  const router = useRouter()
+  // 缓存的列表只读取自己的筛选条件，切换版块时不重绘隐藏页。
+  const route = router.currentRoute.value
   const user = ref<Profile>()
-  const boards = ref<Board[]>([])
   const posts = ref<Page<Topic>>()
   const replies = ref<Page<Reply>>()
   const busy = ref(true)
   const failed = ref('')
-  const sort = computed(() => route.query.sort || 'active')
+  const sort = route.query.sort || 'active'
   const browse = computed(() => mobile.value && route.query.tab === 'boards' && !route.params.user)
   const selected = computed(() => boards.value.find((b) => b.id === Number(route.query.board_id)))
   const description = (text: string) => (text === '分享想法，交流见闻' ? t(text) : text)
@@ -79,14 +81,8 @@
   ]
   let active = true
   let seq = 0
-  let loadedPath = ''
-  const here = route.path
   async function load(first?: Page<Topic>) {
-    if (!active || route.path !== here || browse.value) return
-    if (loadedPath !== route.fullPath) {
-      loadedPath = route.fullPath
-      posts.value = replies.value = undefined
-    }
+    if (!active || router.currentRoute.value.fullPath !== route.fullPath || browse.value) return
     const current = ++seq
     failed.value = ''
     busy.value = !posts.value && !replies.value
@@ -114,7 +110,7 @@
       }
       const params = new URLSearchParams({
         page: String(route.query.page || 1),
-        sort: String(sort.value)
+        sort: String(sort)
       })
       if (route.query.board_id) params.set('board_id', String(route.query.board_id))
       if (route.query.keyword) params.set('keyword', String(route.query.keyword))
@@ -133,17 +129,20 @@
       }
     } catch (e) {
       if (current !== seq) return
-      if (first) notice((e as Error).message)
-      else failed.value = (e as Error).message
+      if (unavailable(e)) user.value = posts.value = replies.value = undefined
+      if (!posts.value && !replies.value) failed.value = (e as Error).message
+      else if (first) notice((e as Error).message)
     } finally {
       if (current === seq) busy.value = false
     }
   }
   async function refresh() {
-    if (!active) return
+    if (!active || router.currentRoute.value.fullPath !== route.fullPath) return
     load()
-    boards.value = await bbs.boards()
-    if (active && route.query.board_id && !selected.value) router.replace('/')
+    const items = await bbs.boards()
+    if (!active || router.currentRoute.value.fullPath !== route.fullPath) return
+    boards.value = items
+    if (route.query.board_id && !selected.value) router.replace('/')
   }
   onActivated(() => {
     active = true
@@ -155,13 +154,21 @@
   })
   watch(boardVersion, refresh)
   watchEffect(() => {
-    if (route.path !== here) return
+    if (router.currentRoute.value.fullPath !== route.fullPath) return
     const privateTab = route.params.user && ['replies', 'saved'].includes(String(route.query.tab))
     document.title = (privateTab ? t('我的') : heading.value) + ' · ' + t('青屿社区')
   })
-  watch(topicChange, () => load())
+  watch(topicChange, (change) => {
+    if (change?.removed) {
+      if (posts.value?.items) posts.value.items = posts.value.items.filter((p) => p.id !== change.id)
+      if (replies.value?.items)
+        replies.value.items = replies.value.items.filter((r) => r.topic_id !== change.id)
+    } else load()
+  })
   onDeactivated(() => (active = false))
-  watch([() => route.fullPath, browse], () => load())
+  watch(mobile, () => {
+    if (route.query.tab === 'boards') load()
+  })
   function boardLink(board_id?: number) {
     return { path: '/', query: { board_id, sort: route.query.sort } }
   }

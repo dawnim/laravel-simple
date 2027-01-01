@@ -5,6 +5,7 @@ export default defineAppConfig({
     'pages/topic',
     'pages/publish',
     'pages/messages',
+    'pages/me',
     'pages/chat',
     'pages/lobby',
     'pages/profile',
@@ -12,6 +13,18 @@ export default defineAppConfig({
     'pages/settings',
     'pages/announcement'
   ],
+  tabBar: {
+    custom: true,
+    color: '#76858a',
+    selectedColor: '#087864',
+    backgroundColor: '#ffffff',
+    list: [
+      { pagePath: 'pages/home', text: '广场' },
+      { pagePath: 'pages/boards', text: '版块' },
+      { pagePath: 'pages/messages', text: '消息' },
+      { pagePath: 'pages/me', text: '我的' }
+    ]
+  },
   window: {
     navigationBarTitleText: '青屿社区',
     navigationBarBackgroundColor: '#ffffff',
