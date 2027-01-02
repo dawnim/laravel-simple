@@ -270,6 +270,11 @@ summary::-webkit-details-marker {
     width: 21vw;
   }
 }
+@media (max-width: 720px), (pointer: coarse) and (max-height: 520px), (display-mode: standalone) {
+  .desktop-footer {
+    display: none;
+  }
+}
 @media (max-width: 720px), (pointer: coarse) and (max-height: 520px) {
   .site-footer {
     justify-content: center;

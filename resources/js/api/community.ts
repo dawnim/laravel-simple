@@ -36,11 +36,12 @@ export function community(request: Request) {
         ? request<Attachment>('/api/attachments/resolve', 'POST', { path })
         : request<Attachment>('/api/attachments/remote', 'POST', { url })
     },
-    bills: (page: number) => request<Bills>('/me/bills?page=' + page),
+    bills: (page: number, account: 'score' | 'balance') =>
+      request<Bills>((account === 'score' ? '/me/score-bills' : '/me/bills') + '?page=' + page),
     profile: () => request<Profile>('/api/profile'),
     user: (id: string) => request<Profile>('/users/' + encodeURIComponent(id)),
     unread: () =>
-      request<Unread & Pick<Profile, 'muted_until' | 'moderator' | 'balance'>>('/unread'),
+      request<Unread & Pick<Profile, 'muted_until' | 'moderator' | 'balance' | 'score'>>('/unread'),
     footer: () => request<SiteFooter>('/footer'),
     boards: async () => (await request<{ items: Board[] }>('/boards')).items,
     topics: (query = '', favorites = false) =>

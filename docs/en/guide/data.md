@@ -49,6 +49,8 @@ go run . admin:schema check --strict
 
 ## Deploy to production
 
+If you are upgrading a v1.1.1 community, follow the [points migration steps](./operations.md#points-upgrade) to stop old writers and reconcile the existing ledger first.
+
 Run the upgrade on one machine using the new executable. Review migration status first, then check the live schema.
 
 ```sh

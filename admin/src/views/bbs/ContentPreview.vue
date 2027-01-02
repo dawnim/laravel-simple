@@ -74,6 +74,7 @@
     muted_until: number
     email?: string
     moderator?: number
+    score?: number
     balance?: number
     author?: Profile & { id: number }
     board_id?: number

@@ -93,9 +93,9 @@ export function initialPage<T>() {
 export async function refreshUnread() {
   const user = viewer.value
   if (!user) return
-  const { muted_until, moderator, balance, ...counts } = await bbs.unread()
+  const { muted_until, moderator, balance, score, ...counts } = await bbs.unread()
   if (viewer.value !== user) return
-  Object.assign(user, { muted_until, moderator, balance })
+  Object.assign(user, { muted_until, moderator, balance, score })
   Object.assign(unread, counts)
 }
 export const loadingProfile = ref(false)

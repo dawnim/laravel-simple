@@ -1,6 +1,5 @@
 <script setup lang="ts">
-  import { onMounted, ref, watch } from 'vue'
-  import { useRoute } from 'vue-router'
+  import { ref, watch } from 'vue'
   import {
     Camera,
     Eye,
@@ -10,42 +9,21 @@
     X,
     Fingerprint,
     LockKeyhole,
+    Timer,
     ChevronRight
   } from 'lucide-vue-next'
   import { imageAccept } from '@dawnim/laravel-admin/media'
   import { api, upload, bbs } from '../api/request'
   import { requireLogin, viewer } from '../session'
-  import { mobile, notice, layout, openImages, time } from '../forum'
-  import { billReasons } from '../types'
+  import { mobile, notice, layout, openImages } from '../forum'
   import { device, mediaURL, site } from '../platform'
   import { languages, preference, t } from '../i18n'
-  import { usePage } from '../composables/pages'
-  import { useList } from '../composables/list'
   import { useAttachments, type FileChip } from '../composables/attachments'
   import Avatar from '../components/Avatar.vue'
   import PalettePicker from '../components/PalettePicker.vue'
   import AttachmentLibrary from '../components/AttachmentLibrary.vue'
-  import ContentSkeleton from '../components/ContentSkeleton.vue'
   import WebPush from '../components/WebPush.vue'
-  import Pager from '../components/Pager.vue'
-  const { page, list } = usePage('bills', () => {
-    const page = ref(1)
-    return { page, list: useList(() => bbs.bills(page.value)) }
-  })
-  const { data: bills, loading, load: loadBills } = list
-  watch(
-    [page, () => viewer.value?.balance],
-    () => {
-      if (viewer.value) return loadBills()
-    },
-    { immediate: true }
-  )
-  // 等明细替换骨架后再定位，避免页面过短时只滚到半途。
-  if (useRoute().hash === '#points') {
-    const scroll = () => document.getElementById('points')?.scrollIntoView()
-    if (bills.value) onMounted(scroll)
-    else watch(bills, scroll, { once: true, flush: 'post' })
-  }
+
   const profile = ref({ ...viewer.value! })
   const avatar = ref(viewer.value?.avatar || '')
   const chosenLayout = ref(layout.value)
@@ -235,7 +213,7 @@
       </div>
       <section v-if="privacy" class="privacy">
         <h3>{{ t('应用锁') }}</h3>
-        <small>{{ t('打开应用或从后台返回时验证身份。') }}</small>
+        <small>{{ t('启动时验证身份。解锁有效期内，从后台返回无需重复验证。') }}</small>
         <button
           class="row"
           role="switch"
@@ -253,35 +231,32 @@
         >
           <Fingerprint />{{ t('指纹或面容解锁') }}<i class="push toggle" />
         </button>
+        <div v-if="privacy.enabled" class="row duration">
+          <Timer />{{ t('解锁有效期') }}
+          <select
+            class="push"
+            :aria-label="t('解锁有效期')"
+            :value="privacy.minutes"
+            @change="
+              (event) => {
+                const select = event.target as HTMLSelectElement
+                privacy!.edit('duration', Number(select.value))
+                select.value = String(privacy!.minutes)
+              }
+            "
+          >
+            <option :value="0">{{ t('每次验证') }}</option>
+            <option v-for="n in [1, 5, 15, 30, 60]" :key="n" :value="n">
+              {{ t('{n} 分钟', { n }) }}
+            </option>
+          </select>
+        </div>
         <button v-if="privacy.enabled" class="row change" @click="privacy.edit('change')">
           {{ t('修改解锁图案') }}<ChevronRight class="push" />
         </button>
         <small v-else>{{ t('请先设置解锁图案，再开启指纹或面容解锁。') }}</small>
       </section>
     </template>
-    <section id="points" class="points">
-      <h3 class="row">
-        {{ t('积分明细') }}
-        <strong v-if="bills" class="push accent">{{ t('可用积分') }} {{ bills.balance }}</strong>
-      </h3>
-      <template v-if="bills">
-        <div class="row bill" v-for="bill in bills.items" :key="bill.id">
-          <div>
-            {{ t(billReasons[bill.kind]) }}<small>{{ time(bill.created_at) }}</small>
-          </div>
-          <div class="push" :class="bill.value > 0 ? 'accent' : 'danger'">
-            {{ bill.value > 0 ? '+' : '' }}{{ bill.value }}
-            <small>{{ t('余额') }} {{ bill.after }}</small>
-          </div>
-        </div>
-        <p class="empty" v-if="!bills.items.length">{{ t('暂无积分记录') }}</p>
-        <Pager v-bind="bills" @go="page = $event" />
-      </template>
-      <ContentSkeleton v-else-if="loading" :count="3" compact />
-      <div v-else class="empty">
-        <button @click="loadBills">{{ t('重新加载') }}</button>
-      </div>
-    </section>
   </section>
   <div v-else class="panel empty">
     <h2 v-if="!mobile">{{ t('个人设置') }}</h2>
@@ -378,10 +353,19 @@
       border-radius: 20px 20px 0 0;
     }
   }
-  .privacy button {
+  .privacy button,
+  .duration {
     width: 100%;
     min-height: 48px;
     font-size: 15px;
+  }
+  .duration select {
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 10px;
+    color: var(--accent);
+    background: var(--wash);
+    font: inherit;
   }
   .privacy svg {
     color: var(--accent);
@@ -391,22 +375,8 @@
     color: var(--accent);
     font-size: 14px;
   }
-  .privacy,
-  .points,
-  .bill {
+  .privacy {
     border-top: 1px solid var(--line);
     padding-top: 16px;
-  }
-  .bill {
-    margin-top: 14px;
-    font-variant-numeric: tabular-nums;
-  }
-  .bill .push {
-    text-align: right;
-  }
-  .bill small {
-    display: block;
-    margin-top: 2px;
-    color: var(--muted);
   }
 </style>

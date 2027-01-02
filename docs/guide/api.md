@@ -1,15 +1,29 @@
 # 接口与权限检查
 
-在「社区用户」中调整积分时，哪条接口负责修改余额？谁可以调用它？在本地开发环境打开「开发工具 → 接口文档」，搜索 `bbs.users.adjust`，即可查看这次操作的完整路径。
+在「社区用户」中调整积分时，后台调用哪条接口？谁可以调用它？在本地开发环境打开「开发工具 → 接口文档」，搜索 `bbs.users.adjust`，即可查看这次操作的完整路径。
 
 | 详情 | 示例 | 用途 |
 | --- | --- | --- |
-| 方法与路径 | `POST /admin/bbs/users/{id}/bills` | 核对客户端发出的请求 |
+| 方法与路径 | `POST /admin/bbs/users/{id}/score-bills` | 核对客户端发出的请求 |
 | 权限标识 | `bbs.users.adjust` | 核对角色是否拥有「调整积分」权限 |
 | 路由定义 | [routes/admin.go](https://github.com/dawnim/laravel-simple/blob/main/routes/admin.go) | 查看路由分组、权限和中间件 |
 | 处理函数 | [community.Adjust](https://github.com/dawnim/laravel-simple/blob/main/handlers/community/users.go) | 查看积分变更、流水和审计记录如何在同一事务中保存 |
 
 接口文档页面需要 `APP_ENV=local` 和 `admin.api.index` 权限。页面只允许使用当前管理员身份调试 `/admin/` 下的 GET 接口。调整积分属于写操作，只能在这里查看定义。
+
+## 积分和余额权限 {#ledgers}
+
+管理员在「社区用户 → 账户明细」中只能看到已授权的流水。原有的 `bbs.users.bills` 权限仍用于积分。查看余额需要单独授权。
+
+| 操作 | 后台接口 | 权限 |
+| --- | --- | --- |
+| 查积分流水 | `GET /admin/bbs/users/{id}/score-bills` | `bbs.users.bills` |
+| 调整积分 | `POST /admin/bbs/users/{id}/score-bills` | `bbs.users.adjust` |
+| 查看用户列表中的余额及余额流水 | `GET /admin/bbs/users/{id}/bills` | `bbs.users.balance` |
+
+调整积分的请求体示例为 `{"request_id":"review-42","value":-3,"remark":"撤销重复奖励"}`。正数增加积分，负数扣减积分。重试同一笔调整时沿用相同的请求号和内容。余额目前只读。
+
+论坛成员在[账户明细](./forum.md#accounts)中查询自己的记录。积分和余额分别使用 `GET /api/bbs/me/score-bills` 和 `GET /api/bbs/me/bills`，服务端根据登录身份确定用户。
 
 ## 按模块查找和导出
 

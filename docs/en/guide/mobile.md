@@ -193,7 +193,7 @@ The website, PWA and apps share Vue pages. The app registers native features in 
 | Where | Behavior and permissions |
 | --- | --- |
 | Settings → Language | **Auto** reads the system language on launch and resume. It checks for an exact locale, then a translation in the same language, falling back to English. A manual choice takes priority until you switch back to **Auto**. |
-| Settings → App lock | [Set an unlock pattern](#app-lock) first, then optionally enable fingerprint or face unlock. The app locks on launch and when you return from the background. |
+| Settings → App lock | [Set an unlock pattern](#app-lock), optionally enable fingerprint or face unlock and choose when the app asks again after you switch away. |
 | Header → Scan QR code | Allow camera access. A registered page on the forum opens in the app. Other HTTP(S) pages open in the [system browser view](../capacitor/apis-browser.md). Other content appears as text you can copy. |
 | Short post → Locate | Allow access to the [current position](../capacitor/apis-geolocation.md) and pick a [nearby place](#nearby). Edit, clear or type the [place name](./forum.md#publish) before posting. |
 | Chat → Microphone | After granting microphone access, hold to talk again. Release to send, or slide up and release to cancel. Each recording lasts up to 60 seconds and is sent to [chat](./forum.md#chat) as an M4A file. |
@@ -206,18 +206,27 @@ The Android back button closes open dialogs, input panels, the full-screen edito
 
 ### App lock {#app-lock}
 
-1. In **Settings → App lock**, enable pattern unlock. Connect at least **four distinct dots** on the 3 × 3 grid in one stroke. Draw the same pattern again to confirm. You can use the pattern on its own.
-2. To add fingerprint or face unlock, draw your current pattern, then complete the device’s strong biometric check. A fingerprint icon now appears below the grid. Draw your pattern directly or tap the icon to open the system prompt. If you cancel, you can still draw your pattern. App lock does not automatically fall back to the device passcode.
+Open **Me**, tap the gear in the top right and go to **Settings → App lock**.
 
-After five consecutive incorrect patterns, wait 30 seconds before drawing another. Changing the pattern or turning off an unlock method requires authentication. Turning off biometrics keeps the pattern active. Turning off the pattern disables both methods.
+1. Enable **Pattern unlock**. Connect at least **four distinct dots** on the 3 × 3 grid in one stroke. Draw the same pattern again to confirm. With pattern unlock alone, the lock screen opens directly to the grid.
+2. To enable **Fingerprint or face unlock**, draw your current pattern and complete the device’s biometric check. The system prompt now opens automatically whenever you need to unlock the app. If you cancel or the check fails, draw your pattern.
+3. **Unlock duration** defaults to **15 minutes**. Choose 1, 5, 15, 30 or 60 minutes, or **Every time**. The timer starts when you unlock the app. You can switch away and return within that window without another check. Once it expires, the app asks the next time you return. It won’t interrupt you while you’re using it.
 
-If you used app lock before upgrading, verify your identity with the previous system prompt the first time you open the updated app. Then set a pattern and choose whether to enable biometrics.
+Returning directly from the QR scanner, camera or photo picker skips the extra check even with **Every time** selected. If the app process ends, the next launch always requires authentication.
+
+If you press Home while scanning a code, the app checks the unlock duration when you return. Detecting this transition on Android requires rebuilding and installing the APK. A web resource update alone cannot enable it.
+
+After five consecutive incorrect patterns, wait 30 seconds before drawing another. Changing the pattern or duration or turning off an unlock method requires authentication. Turning off biometrics keeps the pattern active. Turning off the pattern disables both methods.
+
+When upgrading from a version with system authentication only, complete the previous check and set a pattern on first launch. If you already have a pattern, keep using it.
 
 The device keeps pattern verification data and per-site login tokens in secure storage. App lock does not change [session expiry](#session).
 
 ### Nearby places {#nearby}
 
 On the web (HTTPS or localhost), in the PWA and in the app, the client reads coordinates only after the user taps **Locate** and grants access. It rounds latitude and longitude to three decimal places and queries Photon directly for nearby places. The app also asks the system’s reverse geocoder for a place name. The forum receives only the final name, without coordinates.
+
+When you pick a landmark, the client adds its city, for example **Beijing·Majiawan Wetland Park**. It keeps the original text if it already starts with the city name. If the city is unavailable, the client can use a county, district or other region. You can also type your own label.
 
 The default endpoint is `https://photon.komoot.io/reverse`. The [public demo server](https://github.com/komoot/photon#demo-server) is for occasional queries and has no uptime guarantee. For production, host Photon yourself or use a compatible service. To override the default, set `VITE_PHOTON_URL` to the full reverse geocoding URL in the project’s root `.env` for the website and PWA or `mobile/.env.local` for the app. Rebuild the affected client after changing the URL.
 

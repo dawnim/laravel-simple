@@ -84,7 +84,7 @@ func save(r *web.Request, creating bool) *web.Response {
 			return err
 		}
 		if creating {
-			if _, err = actions.RecordBill(ctx, &models.Bill{Kind: "reply", UserID: uid, ResourceID: row.ID, Value: 1}); err != nil {
+			if _, err = actions.RecordScore(ctx, &models.ScoreBill{Kind: "reply", UserID: uid, ResourceID: row.ID, Value: 1}); err != nil {
 				return err
 			}
 			_, err = model.Query[models.Topic]().WhereEq("id", topic.ID).Update(ctx, db.Values{"reply_count": topic.ReplyCount + 1, "last_reply_at": row.CreatedAt})

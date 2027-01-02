@@ -154,7 +154,30 @@ curl -fsS https://tealisle.com/up
 2. Verify sign-in at `/admin/`. In a signed-out browser, open a public topic and check the [initial HTML](./frontend.md#first-paint) for the post body. Open the same URL on a phone and check attachments.
 3. Exchange direct messages between two accounts on the website and each target client. Keep the app or Mini Program in the foreground and verify that unread counts update immediately. See [channel authorization](./realtime.md#channels) to troubleshoot subscriptions.
 
-For subsequent releases, run `./app migrate --force --seeder=admin:defaults` on one node, then `./app admin:schema check --strict`. Review any remaining [schema differences](./data.md) before restarting the nodes. Set `APP_VERSION` to identify the release in the process report.
+If migrations are pending, run `./app migrate --force` on one node, then `./app admin:schema check --strict`. Review any remaining [schema differences](./data.md) before restarting the nodes. Set `APP_VERSION` to identify the release in the process report.
+
+### Migrating community points from v1.1.1 {#points-upgrade}
+
+In v1.1.1, `users.balance` and `bills` tracked community points. v1.1.2 updates the original table definitions. New installations need no transfer. On existing sites, `migrate` skips completed migrations. Synchronize the schema and move [existing points](./forum.md#accounts) separately. `deploy.sh` skips both steps.
+
+Pause writes on every node, back up the database and reconcile each member’s points with their history. Resolve any monetary entries, unknown types or discrepancies first. Check the changes on one node using the new executable.
+
+```sh
+./app admin:schema check --tables=users,bills,score_bills --json
+```
+
+Expect only the new `users.score` column, the `score_bills` table and updated balance comments. Some databases classify comment changes as `destructive`. Confirm that no statement drops data or changes column types before running the following commands. Omit `--prune` if all changes are additive.
+
+```sh
+./app admin:schema sync --tables=users,bills,score_bills --force --prune
+./app admin:schema check --strict
+```
+
+Transfer the data **once**, before the new version starts accepting writes.
+
+1. Confirm that all scores are zero and `score_bills` is empty. In one transaction, copy `bills` into `score_bills` by column name. Preserve the original IDs, users, request IDs, amounts and timestamps.
+2. Verify each entry, copy `balance` into `score`, then zero `balance`. Remove only the verified entries from `bills`. Reconcile totals and row counts for each member. Roll back on any discrepancy. On PostgreSQL, align the `score_bills.id` sequence with the copied IDs.
+3. After committing, start the new version. Menu permissions load from code. Grant **Balance history** separately to existing roles that need it. Update the website, apps and Mini Program together. Older clients interpret `balance` and `/api/bbs/me/bills` as points and points history.
 
 ## Run from source on one host {#source}
 

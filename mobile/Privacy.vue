@@ -2,17 +2,18 @@
   import { computed, ref, shallowRef } from 'vue'
   import { App } from '@capacitor/app'
   import { AndroidBiometryStrength, BiometricAuth } from '@aparajita/capacitor-biometric-auth'
-  import { Fingerprint, RotateCcw, ShieldCheck } from 'lucide-vue-next'
+  import { RotateCcw, ShieldCheck } from 'lucide-vue-next'
   import { t } from '../resources/js/i18n'
   import { device } from '../resources/js/platform'
   import { island } from '../resources/js/theme'
   import bay from '../resources/js/images/bay.svg?raw'
-  import { patternDigest, readLock, saveLock, type PatternLock } from './privacy'
+  import { patternDigest, picking, readLock, saveLock, type PatternLock } from './privacy'
   import PatternGrid from './PatternGrid.vue'
 
-  type Edit = 'create' | 'change' | 'remove' | 'biometric'
+  type Edit = 'create' | 'change' | 'remove' | 'biometric' | 'duration'
   const dialog = ref<HTMLDialogElement>()
   const lock = shallowRef<PatternLock>()
+  const minutes = computed(() => lock.value?.minutes ?? 15)
   const action = ref<Edit | 'unlock' | 'legacy' | 'error'>('unlock')
   const unlocking = computed(() => action.value === 'unlock')
   // 个人主页可能同时显示同一幅插画，渐变 ID 需各自独立。
@@ -24,6 +25,8 @@
   const remaining = ref(0)
   let timer = 0
   let session = 0
+  let unlockedAt = 0
+  let duration = 0
   const title = computed(
     () =>
       ({
@@ -32,6 +35,7 @@
         create: first.value ? '确认解锁图案' : '设置解锁图案',
         change: '修改解锁图案',
         remove: '关闭应用锁',
+        duration: '修改解锁有效期',
         biometric: lock.value?.biometric ? '关闭指纹或面容解锁' : '开启指纹或面容解锁',
         error: '无法读取应用锁'
       })[action.value]
@@ -71,6 +75,8 @@
     error.value = ''
     countdown()
     dialog.value!.showModal()
+    if (next === 'legacy' || (lock.value?.biometric && next !== 'create' && next !== 'error'))
+      void submit()
   }
 
   async function store(record?: PatternLock) {
@@ -143,7 +149,14 @@
         const salt = crypto.randomUUID()
         const digest = await patternDigest(pattern, salt)
         if (session !== current) return
-        await store({ salt, digest, biometric: !!record?.biometric, attempts: 0, until: 0 })
+        await store({
+          salt,
+          digest,
+          biometric: !!record?.biometric,
+          minutes: minutes.value,
+          attempts: 0,
+          until: 0
+        })
       } else if (record) {
         if (pattern) {
           if (remaining.value) return
@@ -159,21 +172,30 @@
         if (session !== current) return
         const verified = { ...record, attempts: 0, until: 0 }
         if (task === 'remove') await store()
+        else if (task === 'duration') await store({ ...verified, minutes: duration })
         else if (task === 'biometric') {
           if (!record.biometric && !(await verifySystem())) return
           await store({ ...verified, biometric: !record.biometric })
         } else if (record.attempts || record.until) await store(verified)
         if (session === current && task === 'change') return show('create')
       }
-      if (session === current) dialog.value!.close()
+      if (session === current) {
+        unlockedAt = Date.now()
+        dialog.value!.close()
+      }
     } catch {
       show('error', true)
     } finally {
       busy.value = false
+      // 回到前台可能早于上次系统验证结束。只为新一轮解锁补发验证，取消后仍可画图案。
+      if (current !== session && dialog.value!.open && unlocking.value && lock.value?.biometric)
+        void submit()
     }
   }
 
   function lockScreen() {
+    unlockedAt = 0
+    if (document.body.dataset.private) return
     if (lock.value) show('unlock', true)
     else if (localStorage.getItem('bbs.privacy') === '1') show('legacy', true)
     else dialog.value!.close()
@@ -183,7 +205,6 @@
     try {
       lock.value = await readLock()
       lockScreen()
-      if (action.value === 'legacy') void submit()
     } catch {
       show('error', true)
     }
@@ -191,21 +212,39 @@
 
   async function protect() {
     function background() {
-      if (action.value !== 'error') lockScreen()
+      if (!lock.value && !dialog.value!.open) return
+      document.body.dataset.private = '1'
+      if (dialog.value!.open && action.value !== 'error') {
+        reset()
+        dialog.value!.close()
+      }
     }
-    // 系统验证框会触发 iOS 的失焦和 Android 的 pause。只在真正切到后台时重锁。
-    if (device.app?.platform === 'ios') await App.addListener('pause', background)
+    // 系统验证框会触发 iOS 的失焦和 Android 的 pause。生物识别只在真正回到前台时弹出。
+    const ios = device.app?.platform === 'ios'
+    if (ios) await App.addListener('pause', background)
     else
-      await App.addListener('appStateChange', ({ isActive }) => {
-        if (!isActive) background()
+      window.addEventListener('appUiHidden', () => {
+        if (picking === 'scan') background()
       })
+    await App.addListener('appStateChange', ({ isActive }) => {
+      if (!isActive) {
+        if (!ios && !picking) background()
+      } else if (document.body.dataset.private) {
+        delete document.body.dataset.private
+        const elapsed = Date.now() - unlockedAt
+        if (action.value !== 'error' && (elapsed < 0 || elapsed >= minutes.value * 60000))
+          lockScreen()
+      }
+    })
     await load()
   }
 
   defineExpose({
     enabled: computed(() => !!lock.value),
     biometric: computed(() => !!lock.value?.biometric),
-    edit(next: 'pattern' | 'change' | 'biometric') {
+    minutes,
+    edit(next: 'pattern' | 'change' | 'biometric' | 'duration', value = 0) {
+      duration = value
       if (next === 'pattern') show(lock.value ? 'remove' : 'create')
       else if (lock.value) show(next)
     },
@@ -243,7 +282,7 @@
           :disabled="busy || !!remaining"
           @draw="submit"
         />
-        <div v-if="!unlocking || lock?.biometric" class="row controls">
+        <div v-if="!unlocking" class="row controls">
           <button v-if="!forced" :disabled="busy" @click="dialog?.close()">{{ t('取消') }}</button>
           <button
             v-if="action === 'create' && first"
@@ -252,16 +291,6 @@
             @click="first = error = ''"
           >
             <RotateCcw />{{ t('重新绘制') }}
-          </button>
-          <button
-            v-else-if="action !== 'create' && lock?.biometric"
-            class="accent"
-            :aria-label="t('指纹或面容解锁')"
-            :disabled="busy"
-            @click="submit()"
-          >
-            <Fingerprint />
-            <template v-if="!unlocking">{{ t('指纹或面容解锁') }}</template>
           </button>
         </div>
       </template>
@@ -346,28 +375,6 @@
   .unlocking .quiet {
     min-height: 1.6em;
   }
-  .unlocking .controls {
-    margin-top: clamp(20px, 5dvh, 68px);
-  }
-  .unlocking button {
-    width: 68px;
-    height: 68px;
-    border-radius: 50%;
-    color: var(--accent);
-    background: var(--wash);
-    border: 1px solid var(--tint);
-    box-shadow:
-      0 0 0 8px var(--bg),
-      0 0 0 9px var(--wash);
-  }
-  .unlocking button:active {
-    background: var(--tint);
-  }
-  .unlocking button svg {
-    width: 38px;
-    height: 38px;
-    stroke-width: 1.45;
-  }
   @media (max-height: 550px), (orientation: landscape) {
     #privacy.unlocking {
       --art: max(16px, env(safe-area-inset-top));
@@ -382,13 +389,6 @@
     }
   }
   @media (max-height: 780px) {
-    .unlocking .controls {
-      margin-top: 2dvh;
-    }
-    .unlocking button {
-      width: 48px;
-      height: 48px;
-    }
     .lock-content,
     .unlocking .lock-content {
       padding-bottom: 0;

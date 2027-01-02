@@ -4366,15 +4366,15 @@
     },
     "bills": {
       "comments": [
-        "COMMENT ON TABLE \"bills\" IS '用户积分流水'",
+        "COMMENT ON TABLE \"bills\" IS '用户余额流水'",
         "COMMENT ON COLUMN \"bills\".\"user_id\" IS '用户'",
         "COMMENT ON COLUMN \"bills\".\"admin_id\" IS '操作管理员'",
         "COMMENT ON COLUMN \"bills\".\"kind\" IS '变动原因'",
         "COMMENT ON COLUMN \"bills\".\"resource_id\" IS '来源记录'",
         "COMMENT ON COLUMN \"bills\".\"request_id\" IS '业务请求号'",
-        "COMMENT ON COLUMN \"bills\".\"before\" IS '变动前积分'",
-        "COMMENT ON COLUMN \"bills\".\"value\" IS '变动积分'",
-        "COMMENT ON COLUMN \"bills\".\"after\" IS '变动后积分'",
+        "COMMENT ON COLUMN \"bills\".\"before\" IS '变动前余额'",
+        "COMMENT ON COLUMN \"bills\".\"value\" IS '变动余额'",
+        "COMMENT ON COLUMN \"bills\".\"after\" IS '变动后余额'",
         "COMMENT ON COLUMN \"bills\".\"remark\" IS '调整说明'",
         "COMMENT ON COLUMN \"bills\".\"created_at\" IS '发生时间'"
       ],
@@ -4382,7 +4382,7 @@
         "bills_pkey": "CONSTRAINT \"bills_pkey\" PRIMARY KEY (id)",
         "bills_request_id_unique": "CONSTRAINT \"bills_request_id_unique\" UNIQUE (request_id)"
       },
-      "comment": "用户积分流水",
+      "comment": "用户余额流水",
       "columns": [
         {
           "Name": "id",
@@ -4438,7 +4438,7 @@
           "Nullable": false,
           "Default": null,
           "AutoIncrement": false,
-          "Comment": "变动前积分"
+          "Comment": "变动前余额"
         },
         {
           "Name": "value",
@@ -4446,7 +4446,7 @@
           "Nullable": false,
           "Default": null,
           "AutoIncrement": false,
-          "Comment": "变动积分"
+          "Comment": "变动余额"
         },
         {
           "Name": "after",
@@ -4454,7 +4454,7 @@
           "Nullable": false,
           "Default": null,
           "AutoIncrement": false,
-          "Comment": "变动后积分"
+          "Comment": "变动后余额"
         },
         {
           "Name": "remark",
@@ -4926,6 +4926,147 @@
         "jobs_queue_id_index": "CREATE INDEX jobs_queue_id_index ON public.jobs USING btree (queue, id)"
       }
     },
+    "score_bills": {
+      "comments": [
+        "COMMENT ON TABLE \"score_bills\" IS '用户积分流水'",
+        "COMMENT ON COLUMN \"score_bills\".\"user_id\" IS '用户'",
+        "COMMENT ON COLUMN \"score_bills\".\"admin_id\" IS '操作管理员'",
+        "COMMENT ON COLUMN \"score_bills\".\"kind\" IS '变动原因'",
+        "COMMENT ON COLUMN \"score_bills\".\"resource_id\" IS '来源记录'",
+        "COMMENT ON COLUMN \"score_bills\".\"request_id\" IS '业务请求号'",
+        "COMMENT ON COLUMN \"score_bills\".\"before\" IS '变动前积分'",
+        "COMMENT ON COLUMN \"score_bills\".\"value\" IS '变动积分'",
+        "COMMENT ON COLUMN \"score_bills\".\"after\" IS '变动后积分'",
+        "COMMENT ON COLUMN \"score_bills\".\"remark\" IS '调整说明'",
+        "COMMENT ON COLUMN \"score_bills\".\"created_at\" IS '发生时间'"
+      ],
+      "constraints": {
+        "score_bills_pkey": "CONSTRAINT \"score_bills_pkey\" PRIMARY KEY (id)",
+        "score_bills_request_id_unique": "CONSTRAINT \"score_bills_request_id_unique\" UNIQUE (request_id)"
+      },
+      "comment": "用户积分流水",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('score_bills_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "用户"
+        },
+        {
+          "Name": "admin_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "'0'::bigint",
+          "AutoIncrement": false,
+          "Comment": "操作管理员"
+        },
+        {
+          "Name": "kind",
+          "Type": "character varying(24)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "变动原因"
+        },
+        {
+          "Name": "resource_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "'0'::bigint",
+          "AutoIncrement": false,
+          "Comment": "来源记录"
+        },
+        {
+          "Name": "request_id",
+          "Type": "character varying(96)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "业务请求号"
+        },
+        {
+          "Name": "before",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "变动前积分"
+        },
+        {
+          "Name": "value",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "变动积分"
+        },
+        {
+          "Name": "after",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "变动后积分"
+        },
+        {
+          "Name": "remark",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": "''::character varying",
+          "AutoIncrement": false,
+          "Comment": "调整说明"
+        },
+        {
+          "Name": "created_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "发生时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "score_bills_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        },
+        {
+          "Name": "score_bills_request_id_unique",
+          "Columns": [
+            "request_id"
+          ],
+          "Unique": true,
+          "Primary": false
+        },
+        {
+          "Name": "score_bills_user_id_id_index",
+          "Columns": [
+            "user_id",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        }
+      ],
+      "create": "CREATE TABLE \"score_bills\" (\"id\" bigserial NOT NULL, \"user_id\" bigint NOT NULL, \"admin_id\" bigint NOT NULL DEFAULT '0'::bigint, \"kind\" character varying(24) NOT NULL, \"resource_id\" bigint NOT NULL DEFAULT '0'::bigint, \"request_id\" character varying(96) NOT NULL, \"before\" bigint NOT NULL, \"value\" bigint NOT NULL, \"after\" bigint NOT NULL, \"remark\" character varying(255) NOT NULL DEFAULT ''::character varying, \"created_at\" bigint NOT NULL, CONSTRAINT \"score_bills_pkey\" PRIMARY KEY (id), CONSTRAINT \"score_bills_request_id_unique\" UNIQUE (request_id))",
+      "index_sql": {
+        "score_bills_user_id_id_index": "CREATE INDEX score_bills_user_id_id_index ON public.score_bills USING btree (user_id, id)"
+      }
+    },
     "sessions": {
       "constraints": {
         "sessions_pkey": "CONSTRAINT \"sessions_pkey\" PRIMARY KEY (id)"
@@ -5142,7 +5283,8 @@
         "COMMENT ON COLUMN \"users\".\"login_region\" IS '最近登录地区'",
         "COMMENT ON COLUMN \"users\".\"avatar_id\" IS '头像附件'",
         "COMMENT ON COLUMN \"users\".\"status\" IS '状态 1正常 2停用'",
-        "COMMENT ON COLUMN \"users\".\"balance\" IS '可用积分'",
+        "COMMENT ON COLUMN \"users\".\"balance\" IS '余额'",
+        "COMMENT ON COLUMN \"users\".\"score\" IS '可用积分'",
         "COMMENT ON COLUMN \"users\".\"moderator\" IS '社区管理员'",
         "COMMENT ON COLUMN \"users\".\"muted_until\" IS '禁言截止时间'",
         "COMMENT ON COLUMN \"users\".\"lobby_mute\" IS '聊天广场普通消息免打扰'",
@@ -5209,6 +5351,14 @@
         },
         {
           "Name": "balance",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "'0'::bigint",
+          "AutoIncrement": false,
+          "Comment": "余额"
+        },
+        {
+          "Name": "score",
           "Type": "bigint",
           "Nullable": false,
           "Default": "'0'::bigint",
@@ -5330,7 +5480,7 @@
           "Primary": false
         }
       ],
-      "create": "CREATE TABLE \"users\" (\"id\" bigserial NOT NULL, \"unique_id\" character varying(32) NOT NULL DEFAULT ''::character varying, \"username\" character varying(30) NOT NULL DEFAULT ''::character varying, \"login_region\" character varying(80) NOT NULL DEFAULT ''::character varying, \"avatar_id\" bigint NOT NULL DEFAULT '0'::bigint, \"status\" smallint NOT NULL DEFAULT '1'::smallint, \"balance\" bigint NOT NULL DEFAULT '0'::bigint, \"moderator\" smallint NOT NULL DEFAULT '0'::smallint, \"muted_until\" bigint, \"lobby_mute\" smallint NOT NULL DEFAULT '1'::smallint, \"lobby_mention_mute\" smallint NOT NULL DEFAULT '0'::smallint, \"name\" character varying(255) NOT NULL, \"email\" character varying(255) NOT NULL, \"email_verified_at\" bigint, \"password\" character varying(255) NOT NULL, \"created_at\" bigint NOT NULL, \"updated_at\" bigint NOT NULL, CONSTRAINT \"users_pkey\" PRIMARY KEY (id))",
+      "create": "CREATE TABLE \"users\" (\"id\" bigserial NOT NULL, \"unique_id\" character varying(32) NOT NULL DEFAULT ''::character varying, \"username\" character varying(30) NOT NULL DEFAULT ''::character varying, \"login_region\" character varying(80) NOT NULL DEFAULT ''::character varying, \"avatar_id\" bigint NOT NULL DEFAULT '0'::bigint, \"status\" smallint NOT NULL DEFAULT '1'::smallint, \"balance\" bigint NOT NULL DEFAULT '0'::bigint, \"score\" bigint NOT NULL DEFAULT '0'::bigint, \"moderator\" smallint NOT NULL DEFAULT '0'::smallint, \"muted_until\" bigint, \"lobby_mute\" smallint NOT NULL DEFAULT '1'::smallint, \"lobby_mention_mute\" smallint NOT NULL DEFAULT '0'::smallint, \"name\" character varying(255) NOT NULL, \"email\" character varying(255) NOT NULL, \"email_verified_at\" bigint, \"password\" character varying(255) NOT NULL, \"created_at\" bigint NOT NULL, \"updated_at\" bigint NOT NULL, CONSTRAINT \"users_pkey\" PRIMARY KEY (id))",
       "index_sql": {
         "users_email_index": "CREATE INDEX users_email_index ON public.users USING btree (email)",
         "users_unique_id_index": "CREATE INDEX users_unique_id_index ON public.users USING btree (unique_id)",
@@ -5338,5 +5488,5 @@
       }
     }
   },
-  "checksum": "74a853b95823b78fda689539349832a30b30fe8bf2fe35808364f3966ae5ff8f"
+  "checksum": "db63013eac1fdf50f2b4d94809283f1f422d1de82cc973ae86a6fe01a81f5126"
 }

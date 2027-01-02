@@ -11,6 +11,7 @@ export default defineAppConfig({
     'pages/profile',
     'pages/account',
     'pages/settings',
+    'pages/bills',
     'pages/announcement'
   ],
   tabBar: {

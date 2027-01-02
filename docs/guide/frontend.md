@@ -90,7 +90,8 @@ sequenceDiagram
 | --- | --- |
 | 添加主题色 | 在 `resources/js/palettes.json` 增加明暗色值，补充[名称翻译](./forum.md#languages)。各端从同一份列表读取 |
 | 修改发帖字段 | 对照[发布请求](./forum.md#publish)，核对 `resources/js/pages/Write.vue` 和 `mini/src/pages/publish.vue` 生成的请求体，再更新 Go 校验和返回类型 |
-| 调整个人卡片 | 网站和 App 共用 `resources/js/pages/Feed.vue` 和 `resources/js/images/bay.svg`。本人的积分取自 `viewer.balance`，原生端版本由 `mobile/updates.ts` 提供 |
+| 调整个人卡片 | 网站和 App 共用 `resources/js/pages/Feed.vue` 和 `resources/js/images/bay.svg`，微信看 `mini/src/pages/profile.vue`。本人的积分取自 `viewer.score`，余额取自 `viewer.balance`，原生端版本由 `mobile/updates.ts` 提供 |
+| 调整[账户明细](./forum.md#accounts) | 网站和 App 看 `resources/js/pages/Bills.vue`，微信看 `mini/src/pages/bills.vue`。共用 `resources/js/api/community.ts` 的 `bills(page, account)`，`account` 取 `score` 或 `balance` |
 | 调整图库与头像 | 网站和 App 看 `resources/js/pages/Settings.vue`，微信看 `mini/src/pages/settings.vue`。选图后提交附件编号，见[文件引用](./media.md#inventory) |
 | 调整聊天 | 网站和 App 看 `resources/js/pages/messages/`，微信看 `mini/src/pages/chat.vue`。消息合并、纯表情识别共用 `resources/js/api/messages.ts` |
 | 调整广场提醒和在线成员 | 共享逻辑在 `resources/js/composables/lobby.ts`，网页和 App 使用 `resources/js/pages/messages/LobbySettings.vue`，微信使用 `mini/src/pages/lobby.vue` |

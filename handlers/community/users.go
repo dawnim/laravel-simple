@@ -117,7 +117,7 @@ func ResetPassword(r *web.Request) *web.Response {
 	return handlers.Result(nil, err)
 }
 
-func Bills(r *web.Request) *web.Response {
+func Bills[T models.Bill | models.ScoreBill](r *web.Request) *web.Response {
 	id, err := handlers.ID(r)
 	if err != nil {
 		return web.Fail(err)
@@ -126,7 +126,7 @@ func Bills(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return handlers.Result(handlers.List(r, model.Query[models.Bill]().WhereEq("user_id", id).OrderByDesc("id"), handlers.Filters{Page: f.Page, PerPage: f.PerPage}))
+	return handlers.Result(handlers.List(r, model.Query[T]().WhereEq("user_id", id).OrderByDesc("id"), handlers.Filters{Page: f.Page, PerPage: f.PerPage}))
 }
 
 type BillInput struct {
@@ -148,16 +148,13 @@ func Adjust(r *web.Request) *web.Response {
 	if f.Value == 0 || f.Remark == "" || utf8.RuneCountInString(f.Remark) > 255 || strings.TrimSpace(f.RequestID) == "" || len(f.RequestID) > 64 {
 		return web.Abortf(422, "请提供有效的积分数、调整说明和请求号")
 	}
-	bill := models.Bill{UserID: id, AdminID: admin.CurrentUser(r).ID, Kind: "adjust", RequestID: f.RequestID, Value: f.Value, Remark: f.Remark}
+	bill := models.ScoreBill{UserID: id, AdminID: admin.CurrentUser(r).ID, Kind: "adjust", RequestID: f.RequestID, Value: f.Value, Remark: f.Remark}
 	err = db.Transaction(r, func(ctx context.Context) error {
-		created, err := actions.RecordBill(ctx, &bill)
+		created, err := actions.RecordScore(ctx, &bill)
 		if err != nil || !created {
 			return err
 		}
-		if err = actions.Changed(ctx, "bbs.user.changed", id, id); err != nil {
-			return err
-		}
-		return services.Audit(ctx, r, "bbs.users", "adjust", id, db.Values{"balance": bill.Before}, db.Values{"balance": bill.After, "value": bill.Value, "remark": bill.Remark, "bill_id": bill.ID})
+		return services.Audit(ctx, r, "bbs.users", "adjust", id, db.Values{"score": bill.Before}, db.Values{"score": bill.After, "value": bill.Value, "remark": bill.Remark, "bill_id": bill.ID})
 	})
 	return handlers.Result(bill, err)
 }

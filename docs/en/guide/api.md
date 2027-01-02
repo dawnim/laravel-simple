@@ -1,15 +1,29 @@
 # API and permission checks
 
-Which endpoint changes a member’s points balance? Who can call it? In a local application, open **Developer tools → API reference** and search for `bbs.users.adjust` to trace the action.
+Which endpoint adjusts a member’s points? Who can call it? In a local application, open **Developer tools → API reference** and search for `bbs.users.adjust` to trace the action.
 
 | Detail | Example | What to check |
 | --- | --- | --- |
-| Method and path | `POST /admin/bbs/users/{id}/bills` | The request sent by the client |
+| Method and path | `POST /admin/bbs/users/{id}/score-bills` | The request sent by the client |
 | Permission | `bbs.users.adjust` | Whether the role can adjust points |
 | Route | [routes/admin.go](https://github.com/dawnim/laravel-simple/blob/main/routes/admin.go) | The route group, permissions and middleware |
-| Handler | [community.Adjust](https://github.com/dawnim/laravel-simple/blob/main/handlers/community/users.go) | How the balance update, ledger entry and audit record share a transaction |
+| Handler | [community.Adjust](https://github.com/dawnim/laravel-simple/blob/main/handlers/community/users.go) | How the points update, ledger entry and audit record share a transaction |
 
 The page requires `APP_ENV=local` and `admin.api.index`. You can run GET requests under `/admin/` with your current account. Adjusting points requires a POST request, so the page only shows its definition.
+
+## Points and balance permissions {#ledgers}
+
+**Community users → Account history** shows only the tabs an administrator can access. The existing `bbs.users.bills` permission still covers points. Viewing balances requires a separate grant.
+
+| Action | Admin endpoint | Permission |
+| --- | --- | --- |
+| View points history | `GET /admin/bbs/users/{id}/score-bills` | `bbs.users.bills` |
+| Adjust points | `POST /admin/bbs/users/{id}/score-bills` | `bbs.users.adjust` |
+| View the balance column and balance history | `GET /admin/bbs/users/{id}/bills` | `bbs.users.balance` |
+
+For example, send `{"request_id":"review-42","value":-3,"remark":"Reverse a duplicate reward"}` to deduct three points. A positive value adds points. Keep the same request ID and contents when retrying an adjustment. Balances are currently read-only.
+
+Members use `GET /api/bbs/me/score-bills` for their points and `GET /api/bbs/me/bills` for their balance on the [Account history](./forum.md#accounts) page. Both endpoints identify the member from the signed-in session.
 
 ## Browse and export by module
 

@@ -95,8 +95,11 @@ export async function place(latitude: number, longitude: number) {
     addresses: [address]
   } = await NativeGeocoder.reverseGeocode({ latitude, longitude, useLocale: true })
   if (!address) return ''
-  const city = address.locality || address.subAdministrativeArea || address.administrativeArea
-  return [...new Set([city, address.subLocality, address.thoroughfare].filter(Boolean))].join(' · ')
+  const { locality, subAdministrativeArea, administrativeArea, subLocality, thoroughfare } = address
+  const city = administrativeArea?.endsWith('市')
+    ? administrativeArea
+    : locality || subAdministrativeArea || administrativeArea
+  return [...new Set([city, subLocality, thoroughfare].filter(Boolean))].join('·')
 }
 
 export function impact() {

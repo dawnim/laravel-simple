@@ -4,11 +4,19 @@ export interface PatternLock {
   salt: string
   digest: string
   biometric: boolean
+  minutes?: number
   attempts: number
   until: number
 }
 
 const key = 'bbs.privacy'
+
+// Android 启动扫码、相机或系统选择器时，主 Activity 也会收到 onStop。
+export let picking: 'scan' | 'media' | undefined
+export function pick<T>(result: Promise<T>, mode: 'scan' | 'media' = 'media') {
+  picking = mode
+  return result.finally(() => (picking = undefined))
+}
 
 export async function readLock() {
   if (!(await storage.keys()).value.includes(key)) return

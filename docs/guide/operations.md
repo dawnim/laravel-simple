@@ -154,7 +154,30 @@ curl -fsS https://tealisle.com/up
 2. 确认可以登录 `/admin/`。用未登录的浏览器打开公开帖子，查看网页源代码并核对[首屏正文](./frontend.md#first-paint)。在手机浏览器打开同一网址，检查附件。
 3. 用两个账号分别在网站和目标客户端互发私信。App 和小程序保持在前台，确认未读数实时更新。排查订阅问题见[频道授权](./realtime.md#channels)。
 
-发布新版本时，先在一个节点执行 `./app migrate --force --seeder=admin:defaults`，再运行 `./app admin:schema check --strict`。若仍有差异，按[数据库结构维护](./data.md)核对后再重启各节点。`APP_VERSION` 可用于在进程状态中区分版本。
+有待执行的迁移时，先在一个节点执行 `./app migrate --force`，再运行 `./app admin:schema check --strict`。若仍有差异，按[数据库结构维护](./data.md)核对后再重启各节点。`APP_VERSION` 可用于在进程状态中区分版本。
+
+### 从 v1.1.1 迁移社区积分 {#points-upgrade}
+
+v1.1.1 用 `users.balance` 和 `bills` 记录社区积分。v1.1.2 直接修改了原建表迁移，新安装无需转账。旧库执行 `migrate` 会跳过已运行的迁移，需要单独同步结构并转移[历史积分](./forum.md#accounts)。`deploy.sh` 不执行这两步。
+
+暂停所有节点的写入，备份数据库，逐人核对原积分与流水。若旧账包含资金、未知类型或无法对上的金额，请先分清归属。在一个节点用新版程序检查差异。
+
+```sh
+./app admin:schema check --tables=users,bills,score_bills --json
+```
+
+应仅新增 `users.score`、`score_bills` 并更新余额相关注释。部分数据库把修改注释标为 `destructive`。逐条确认 SQL 不会删除数据或改变字段类型后，再执行以下命令。若仅有新增项，省略 `--prune`。
+
+```sh
+./app admin:schema sync --tables=users,bills,score_bills --force --prune
+./app admin:schema check --strict
+```
+
+在新版开始写入前，**仅执行一次**数据转移。
+
+1. 确认 `users.score` 全为零、`score_bills` 为空。在同一事务内将原 `bills` 按列复制到 `score_bills`，保留流水 ID、用户、请求号、金额和时间。
+2. 逐条核对后，先将原 `balance` 赋给 `score`，再将 `balance` 归零。只从 `bills` 删除已复制并核对过的记录。逐人核对积分及流水笔数，发现差异就回滚。使用 PostgreSQL 时同步 `score_bills.id` 的自增序列。
+3. 提交事务后启动新版。菜单权限随代码加载，已有角色要查看余额需单独授予「余额流水」。同步更新网站、App 和微信小程序。旧客户端仍会把 `balance` 和 `/api/bbs/me/bills` 当作积分和积分流水。
 
 ## 单机源码部署 {#source}
 

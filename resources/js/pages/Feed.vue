@@ -4,7 +4,7 @@
   import intro from '../images/intro.svg?raw'
   import bay from '../images/bay.svg?raw'
   import BoardIcon from '../components/BoardIcon.vue'
-  import { boardVersion, topicChange } from '../live'
+  import { boardVersion, online, topicChange } from '../live'
   import { locale, t } from '../i18n'
   import { device } from '../platform'
   import {
@@ -14,7 +14,8 @@
     Layers3,
     MapPin,
     MessageSquare,
-    SquarePen,
+    Settings,
+    Wallet,
     Coins,
     X,
     PenLine,
@@ -27,7 +28,7 @@
   import { api, bbs } from '../api/request'
   import { boards } from '../composables/pages'
   import { unavailable } from '../composables/list'
-  import { boardName, initialPage, mobile, notice, time } from '../forum'
+  import { boardName, initialPage, mobile, notice, refreshUnread, time } from '../forum'
   import { viewer, requireLogin } from '../session'
   import { type Board, type Page, type Topic, type Profile, type Reply } from '../types'
   import Avatar from '../components/Avatar.vue'
@@ -147,7 +148,11 @@
   onActivated(() => {
     active = true
     const page = initialPage<{ topics: Page<Topic>; boards: Board[]; profile?: Profile }>()
-    if (!page) return refresh()
+    if (!page) {
+      if (!online.value && viewer.value && route.params.user === viewer.value.unique_id)
+        void refreshUnread().catch(() => {})
+      return refresh()
+    }
     user.value = page.profile
     boards.value = page.boards || []
     load(page.topics)
@@ -203,17 +208,20 @@
         <RouterLink
           class="row profile-action"
           :to="own ? '/settings' : '/messages/chat?to=' + user.unique_id"
-          :aria-label="t(own ? '编辑资料' : '私信')"
+          :aria-label="t(own ? '个人设置' : '私信')"
+          :title="t(own ? '个人设置' : '私信')"
         >
-          <SquarePen v-if="own" /><MessageSquare v-else />
-          <span>{{ t(own ? '编辑资料' : '私信') }}</span>
+          <Settings v-if="own" />
+          <template v-else><MessageSquare /><span>{{ t('私信') }}</span></template>
         </RouterLink>
         <div v-if="own && viewer" class="row profile-footer">
-          <RouterLink class="row accent" to="/settings#points">
+          <RouterLink class="row accent" to="/settings/bills" :aria-label="t('积分流水')">
             <Coins />
-            <b>{{ viewer.balance?.toLocaleString(locale) }}</b>
-            {{ t('积分') }}
-            <ChevronRight />
+            {{ t('积分') }} <b>{{ viewer.score?.toLocaleString(locale) }}</b>
+          </RouterLink>
+          <RouterLink class="row accent" to="/settings/bills?account=balance" :aria-label="t('余额流水')">
+            <Wallet />
+            {{ t('余额') }} <b>{{ viewer.balance?.toLocaleString(locale) }}</b>
           </RouterLink>
           <template v-if="device.app">
             <button class="push" :aria-label="t('版本信息')" @click="versions?.showModal()">

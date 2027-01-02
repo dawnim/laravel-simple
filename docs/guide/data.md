@@ -49,6 +49,8 @@ go run . admin:schema check --strict
 
 ## 部署到生产环境
 
+从 v1.1.1 升级社区时，先按[积分迁移步骤](./operations.md#points-upgrade)停止旧版写入并核对旧账。
+
 在一台机器上使用新版本程序执行升级，先核对迁移，再检查实际结构。
 
 ```sh

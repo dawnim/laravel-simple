@@ -144,10 +144,10 @@
                 @click="open('adjust', '调整积分', 0, row)"
               />
               <ActionButton
-                v-if="can('bills')"
+                v-if="can('bills') || can('balance')"
                 type="success"
                 icon="ri:bill-line"
-                :tool-tip="t('积分流水')"
+                :tool-tip="t('账户明细')"
                 @click="account = row"
               />
             </template>
@@ -227,7 +227,7 @@
           </ElFormItem>
         </template>
         <template v-if="action.name === 'adjust'">
-          <ElFormItem :label="t('可用积分')">{{ action.item?.balance }}</ElFormItem>
+          <ElFormItem :label="t('可用积分')">{{ action.item?.score }}</ElFormItem>
           <ElFormItem :label="t('调整方向')">
             <ElRadioGroup v-model="edit.direction">
               <ElRadio :value="1">{{ t('上分') }}</ElRadio>
@@ -239,7 +239,7 @@
               v-model="action.value"
               :min="1"
               :precision="0"
-              :max="edit.direction === -1 ? action.item?.balance : undefined"
+              :max="edit.direction === -1 ? action.item?.score : undefined"
             />
           </ElFormItem>
         </template>
@@ -387,7 +387,8 @@
     },
     ...(userPage
       ? [
-          { prop: 'balance', label: t('可用积分'), minWidth: 82 },
+          { prop: 'score', label: t('可用积分'), minWidth: 82 },
+          { prop: 'balance', label: t('余额'), minWidth: 82, visible: can('balance') },
           {
             prop: 'moderator',
             label: t('社区管理权限'),
@@ -459,7 +460,7 @@
       width: topic ? 266 : userPage ? 226 : chat ? 185 : 146,
       fixed: 'right',
       useSlot: true,
-      visible: !userPage || ['update', 'password', 'adjust', 'bills', 'mute'].some(can)
+      visible: !userPage || ['update', 'password', 'adjust', 'bills', 'balance', 'mute'].some(can)
     }
   ])
 
@@ -551,7 +552,7 @@
       } else if (name === 'destroy' && chat) {
         await request('/bbs/messages/' + item!.id, { method: 'DELETE', data: { reason } })
       } else if (name === 'adjust') {
-        await request(user + '/bills', {
+        await request(user + '/score-bills', {
           method: 'POST',
           data: {
             request_id: edit.value.requestId,

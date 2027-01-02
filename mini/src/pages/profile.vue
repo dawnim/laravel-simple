@@ -27,6 +27,7 @@
   const member = useRecent<Profile>('user:' + user)
   const own = computed(() => !user || user === viewer.value?.unique_id)
   const profile = computed(() => (own.value ? viewer.value : member.value))
+  const accounts = { score: '积分', balance: '余额' }
   const tabs = { posts: '我的主题', replies: '我的回复', saved: '我的收藏' }
   const tab = ref('posts')
   useDidShow(async () => {
@@ -57,6 +58,7 @@
                 <text class="ellipsis">{{ profile.login_region }}</text>
               </view>
             </view>
+            <view class="small muted">{{ t('用户编号') }} · {{ profile.unique_id }}</view>
           </view>
         </template>
         <view v-else-if="own && token" class="muted" @tap="loadProfile()">
@@ -65,14 +67,15 @@
         <button v-else-if="own" id="sign-in" class="primary" @tap="auth">
           {{ t('登录青屿') }}
         </button>
-        <view
+        <button
           v-if="own"
           id="settings"
           class="round push"
+          :aria-label="t('个人设置')"
           @tap="Taro.navigateTo({ url: '/pages/settings' })"
         >
           <Glyph name="settings" :size="20" />
-        </view>
+        </button>
         <button
           v-else-if="profile"
           class="primary push"
@@ -84,18 +87,28 @@
       <view v-if="own && !token" class="muted item">
         {{ t('记录生活里的小事，和有趣的人聊聊。') }}
       </view>
-      <template v-if="profile">
+      <template v-if="own && profile">
         <view class="divider" />
-        <view class="row between small muted">
-          <text>{{ t('用户编号') }} · {{ profile.unique_id }}</text>
-          <text v-if="own" class="brand" @tap="Taro.navigateTo({ url: '/pages/settings' })">
-            {{ t('可用积分') }} · {{ profile.balance || 0 }}
-          </text>
-          <text v-else-if="moderator && !profile.moderator" class="danger" @tap="banUser">
-            {{ t('封禁用户') }}
-          </text>
+        <view class="row gap">
+          <button
+            v-for="(label, key) in accounts"
+            :key="key"
+            class="row grow field"
+            @tap="Taro.navigateTo({ url: '/pages/bills?account=' + key })"
+          >
+            <text class="small muted">{{ t(label) }}</text>
+            <text class="name brand grow">{{ profile[key] }}</text>
+            <Glyph name="right" :size="15" />
+          </button>
         </view>
       </template>
+      <view
+        v-else-if="!own && profile && moderator && !profile.moderator"
+        class="item danger"
+        @tap="banUser"
+      >
+        {{ t('封禁用户') }}
+      </view>
     </view>
     <view v-if="own && profile" class="tabs row" style="margin-bottom: 12px">
       <view

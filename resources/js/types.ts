@@ -20,6 +20,7 @@ export interface Profile {
   avatar: string
   moderator?: number
   balance?: number
+  score?: number
   email?: string
   lobby_mute?: number
   lobby_mention_mute?: number
@@ -67,11 +68,12 @@ export const billReasons = {
 export interface Bill {
   id: number
   kind: keyof typeof billReasons
+  before: number
   value: number
   after: number
   created_at: number
 }
-export type Bills = Page<Bill> & { balance: number }
+export type Bills = Page<Bill> & { balance: number; score: number }
 export interface Quote {
   id: number
   name: string

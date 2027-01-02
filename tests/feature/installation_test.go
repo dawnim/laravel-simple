@@ -24,7 +24,7 @@ func TestApplicationTables(t *testing.T) {
 	}
 	for _, table := range tables {
 		name := table.Name
-		if name != "users" && name != "user_tokens" && name != "bills" && !strings.HasPrefix(name, "bbs_") {
+		if name != "users" && name != "user_tokens" && name != "bills" && name != "score_bills" && !strings.HasPrefix(name, "bbs_") {
 			continue
 		}
 		columns, err := schema.Columns(ctx, name)

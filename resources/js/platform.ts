@@ -29,7 +29,9 @@ export interface MobileApp {
   privacy: {
     readonly enabled: boolean
     readonly biometric: boolean
+    readonly minutes: number
     edit(action: 'pattern' | 'change' | 'biometric'): void
+    edit(action: 'duration', minutes: number): void
     protect(): Promise<void>
   }
   keepAwake(enabled: boolean): Promise<void>

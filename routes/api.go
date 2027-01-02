@@ -40,7 +40,8 @@ var apiCategories = map[string][]string{
 	"/api/bbs/{resource}/{id}/attachments": {"通用服务", "附件管理"},
 	"/api/bbs/users":                       {"社区成员", "社区用户"},
 	"/api/bbs/me":                          {"社区成员", "个人中心"},
-	"/api/bbs/me/bills":                    {"社区成员", "积分流水"},
+	"/api/bbs/me/bills":                    {"社区成员", "余额流水"},
+	"/api/bbs/me/score-bills":              {"社区成员", "积分流水"},
 	"/api/bbs/me/replies":                  {"社区内容", "帖子回复"},
 	"/api/bbs/me/favorites":                {"社区内容", "点赞收藏"},
 	"/api/bbs/me/reactions":                {"社区内容", "点赞收藏"},
@@ -103,7 +104,8 @@ func API(route *routing.Router, _ *config.Config) {
 	signed.Get("/users", forumusers.Index)
 	signed.Post("/users/{id}/ban", forumusers.Ban)
 	signed.Patch("/me", forumusers.Update)
-	signed.Get("/me/bills", forumusers.Bills)
+	signed.Get("/me/bills", forumusers.Bills[models.Bill])
+	signed.Get("/me/score-bills", forumusers.Bills[models.ScoreBill])
 	signed.Get("/me/reactions", topics.Interactions)
 	signed.Get("/me/replies", replies.Index)
 	signed.Get("/me/favorites", topics.Favorites)

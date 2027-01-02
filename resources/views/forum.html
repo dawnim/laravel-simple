@@ -53,7 +53,7 @@
         <a class="round page-back" href="{{if .Topic}}/?board_id={{.Topic.BoardID}}{{else if .Announcement}}/messages/announcements{{else if .BoardID}}/?tab=boards{{else}}/{{end}}" aria-label="{{__ "返回"}}">
           <svg class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
         </a>
-        <h3>{{if .Profile}}{{.Profile.Name}}{{else if .Announcement}}{{__ "社区公告"}}{{else if .Download}}App{{else if eq .Loading "settings"}}{{__ "个人设置"}}{{else if eq .Loading "article"}}{{__ "发布长帖"}}{{else if eq .Loading "compose"}}{{__ "发布动态"}}{{else}}{{.Title}}{{end}}</h3>
+        <h3>{{if .Profile}}{{.Profile.Name}}{{else if .Announcement}}{{__ "社区公告"}}{{else if .Download}}App{{else if eq .Loading "settings"}}{{__ "个人设置"}}{{else if eq .Loading "bills"}}{{__ "账户明细"}}{{else if eq .Loading "article"}}{{__ "发布长帖"}}{{else if eq .Loading "compose"}}{{__ "发布动态"}}{{else}}{{.Title}}{{end}}</h3>
       </header>
       {{end}}
       {{if .Download}}
@@ -198,9 +198,9 @@
         }))
       </script>
       {{end}}
-      {{if or (not .Loading) (eq .Loading "settings")}}
+      {{if or (not .Loading) (eq .Loading "settings" "bills")}}
       {{with shared "footer"}}
-      <footer class="shell site-footer quiet" aria-label="{{__ "关于我们"}}">
+      <footer class="shell site-footer quiet{{if ne $.Loading "settings"}} desktop-footer{{end}}" aria-label="{{__ "关于我们"}}">
         <div class="row footer-info">
           <span class="row"><img src="/pwa/island.svg" width="20" height="20" alt="">{{.Copyright}}</span>
           {{range .Records}}<a href="{{.URL}}" target="_blank" rel="noopener noreferrer">{{.Label}}</a>{{end}}
@@ -262,6 +262,11 @@
   <h2>{{__ "个人设置"}}</h2>
   <div class="row"><i class="avatar"></i><i></i></div>
   {{range list 1 2 3 4}}<i></i><i class="field"></i>{{end}}
+</section>
+{{else if eq . "bills"}}
+<section class="panel stack settings skeleton">
+  <h2>{{__ "账户明细"}}</h2>
+  <i class="field"></i>
   {{template "forum.rows"}}
 </section>
 {{else if eq . "article" "compose"}}

@@ -29,7 +29,7 @@ var Menus = []admin.AdminMenu{
 		Actions: []admin.MenuAction{{Key: "update", Title: "修改"}, {Key: "status", Title: "更改状态"}, {Key: "destroy", Title: "删除"}}},
 	{Key: "bbs.users", Title: "社区用户", Path: "/bbs/users", Icon: "ri:group-line", ParentKey: "bbs", Type: "page", Sort: 440,
 		Fields:  community.UserFields,
-		Actions: []admin.MenuAction{{Key: "update", Title: "修改资料"}, {Key: "password", Title: "重置密码"}, {Key: "moderate", Title: "社区管理授权"}, {Key: "bills", Title: "积分流水"}, {Key: "adjust", Title: "调整积分"}, {Key: "mute", Title: "禁言"}, {Key: "status", Title: "更改状态"}}},
+		Actions: []admin.MenuAction{{Key: "update", Title: "修改资料"}, {Key: "password", Title: "重置密码"}, {Key: "moderate", Title: "社区管理授权"}, {Key: "bills", Title: "积分流水"}, {Key: "balance", Title: "余额流水"}, {Key: "adjust", Title: "调整积分"}, {Key: "mute", Title: "禁言"}, {Key: "status", Title: "更改状态"}}},
 	{Key: "bbs.messages", Title: "聊天广场", Path: "/bbs/messages", Icon: "ri:chat-smile-3-line", ParentKey: "bbs", Type: "page", Sort: 450,
 		Actions: []admin.MenuAction{{Key: "update", Title: "修改"}, {Key: "hide", Title: "隐藏消息"}, {Key: "destroy", Title: "删除"}, {Key: "manage", Title: "开关广场"}}},
 }
@@ -38,14 +38,15 @@ func Catalog() *adminroutes.Catalog {
 	return &adminroutes.Catalog{
 		Categories: apiCategories,
 		Resources: map[string]adminroutes.Resource{
-			"/admin/bbs/announcements":       {Model: models.Announcement{}, Input: community.AnnouncementInput{}},
-			"/admin/bbs/boards":              {Model: models.Board{}, Input: community.BoardInput{}},
-			"/admin/bbs/topics":              {Model: models.Topic{}, Input: actions.TopicInput{}, NoUpdateBody: true},
-			"/admin/bbs/replies":             {Model: models.Reply{}, Input: actions.ReplyInput{}, NoUpdateBody: true},
-			"/admin/bbs/messages":            {Model: models.Message{}, Input: actions.MessageInput{}, NoUpdateBody: true},
-			"/admin/bbs/users/{id}/password": {Model: models.User{}, Input: community.PasswordInput{}, NoUpdateBody: true},
-			"/admin/bbs/users":               {Model: models.User{}, Input: community.ProfileInput{}, NoUpdateBody: true},
-			"/admin/bbs/users/{id}/bills":    {Model: models.Bill{}, Input: community.BillInput{}},
+			"/admin/bbs/announcements":          {Model: models.Announcement{}, Input: community.AnnouncementInput{}},
+			"/admin/bbs/boards":                 {Model: models.Board{}, Input: community.BoardInput{}},
+			"/admin/bbs/topics":                 {Model: models.Topic{}, Input: actions.TopicInput{}, NoUpdateBody: true},
+			"/admin/bbs/replies":                {Model: models.Reply{}, Input: actions.ReplyInput{}, NoUpdateBody: true},
+			"/admin/bbs/messages":               {Model: models.Message{}, Input: actions.MessageInput{}, NoUpdateBody: true},
+			"/admin/bbs/users/{id}/password":    {Model: models.User{}, Input: community.PasswordInput{}, NoUpdateBody: true},
+			"/admin/bbs/users":                  {Model: models.User{}, Input: community.ProfileInput{}, NoUpdateBody: true},
+			"/admin/bbs/users/{id}/bills":       {Model: models.Bill{}},
+			"/admin/bbs/users/{id}/score-bills": {Model: models.ScoreBill{}, Input: community.BillInput{}},
 		},
 	}
 }
@@ -96,8 +97,9 @@ func Admin(catalog *adminroutes.Catalog) func(*routing.Router, *config.Config) {
 		allow(bbs.Patch("/users/{id}/moderate", community.Update("users", "moderate")), "bbs.users.moderate")
 		allow(bbs.Patch("/users/{id}/mute", community.Update("users", "mute")), "bbs.users.mute")
 		allow(bbs.Patch("/users/{id}/status", community.Update("users", "status")), "bbs.users.status")
-		allow(bbs.Get("/users/{id}/bills", community.Bills), "bbs.users.bills")
-		allow(bbs.Post("/users/{id}/bills", community.Adjust), "bbs.users.adjust")
+		allow(bbs.Get("/users/{id}/bills", community.Bills[models.Bill]), "bbs.users.balance")
+		allow(bbs.Get("/users/{id}/score-bills", community.Bills[models.ScoreBill]), "bbs.users.bills")
+		allow(bbs.Post("/users/{id}/score-bills", community.Adjust), "bbs.users.adjust")
 
 		allow(bbs.Get("/messages", community.Index("messages")), "bbs.messages.index")
 		allow(bbs.Get("/messages/{id}/attachments/{attachment}", community.Attachment("messages")), "bbs.messages.index")

@@ -23,7 +23,9 @@ Open **System management → System settings → Basic settings** in Admin. Ente
 
 The links point to the Simple repository and TealIsle documentation by default. Enter your own HTTPS URLs or hide both links. Hiding them preserves the saved URLs.
 
-The GitHub icon opens the source repository and the book icon opens the documentation. On phones, the footer stays on one line. Swipe across long registration details to read them in full. In the WeChat Mini Program, tap an icon to copy the link.
+In a desktop browser, the footer appears at the bottom of the page except in Messages and the composer. The mobile website, standalone PWA at any screen width, native apps and WeChat Mini Program show the footer only at the bottom of **Settings**. Open **Me** and tap the gear in the top right of your profile card.
+
+The GitHub icon opens the source repository and the book icon opens the documentation. On phones, swipe across long registration details to read them in full. In the WeChat Mini Program, tap an icon to copy the link.
 
 ## Browse and publish topics {#publish}
 
@@ -48,7 +50,7 @@ The preview adjusts to the number of photos. Choose **Compact** or **Square** un
 
 On a phone, open a photo and swipe to browse. Double-tap or pinch to zoom, drag to inspect details and tap once to close. In the app, use the download button at the top left to save the current photo.
 
-**Public place.** Type a place on a short post, or tap **Locate** on the web (HTTPS or localhost), in the PWA or in the app. Allow location access, pick a nearby place, then edit or clear the name if you like. If you deny access or the search returns no results, you can still type a name or post without one.
+**Public place.** Type a place on a short post, or tap **Locate** on the web (HTTPS or localhost), in the PWA or in the app. Allow location access and pick a nearby place. When available, the city appears before the name, for example **Beijing·Majiawan Wetland Park**. You can edit or clear the result. If you deny access or the search returns no results, you can still type a name or post without one.
 
 The client only [looks up nearby places](./mobile.md#nearby) when you tap **Locate**. The forum receives only the final place name. Readers can see it, so leave out details such as a house number.
 
@@ -79,7 +81,7 @@ Send an authenticated `POST /api/bbs/topics` request with a member token. Both f
   "board_id": 1,
   "request_id": "trip-photo-001",
   "text": "Low tide left small pools between the rocks.",
-  "place": "Lighthouse Bay",
+  "place": "Qingdao·Lighthouse Bay",
   "image_ids": [88, 89]
 }
 ```
@@ -217,9 +219,16 @@ Administrators use the **Community** section of the admin panel, subject to thei
 
 **Forum moderators.** Grant moderator access under Community users. Moderators can edit or delete other members’ topics and replies from the forum. In Chat Plaza, the message menu lets them edit text, delete messages or ban a member. This role gives no access to the admin panel, other members’ direct messages or their personal libraries. Moderators can keep or remove existing images when editing someone else’s content.
 
-Publishing an article earns five points, a post earns two, and a reply earns one. Edits earn no additional points. Members can review **Settings → Points history**. The server locks the member record, updates the balance, and writes to `bills` in the same transaction. Each entry satisfies `before + value = after`. A debit cannot leave a negative balance.
+## Points and balance {#accounts}
 
-On the website and in the apps, open **Me** and tap your points on the profile card to see the history. In the apps, tap [Version details](./mobile.md#live-updates) at the bottom right to check for updates. Both controls are private to your own profile.
+Open **Me** and tap your points or balance on the profile card to open **Account history**. Switch between **Points history** and **Balance history** to see the reason, time, amount and running total for each change. Only you see these shortcuts on your profile. In the apps, tap [Version details](./mobile.md#live-updates) at the bottom right to check for updates.
+
+| Account | Website and app path | Activity |
+| --- | --- | --- |
+| Points | `/settings/bills` | An article earns 5 points, a short post earns 2 and a reply earns 1. Edits earn no additional points. Authorized administrators can adjust points |
+| Balance | `/settings/bills?account=balance` | Currently read-only. Publishing, replying and adjusting points leave the balance unchanged |
+
+The server locks the member record, updates `users.score` and writes to `score_bills` in one transaction. Each entry satisfies `before + value = after`. Deductions cannot leave a negative score. The balance and its history use `users.balance` and `bills` respectively. Each history has a separate [admin permission](./api.md#ledgers).
 
 ## Check the initial HTML and SEO {#seo}
 

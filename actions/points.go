@@ -12,10 +12,10 @@ import (
 	"app/models"
 )
 
-// 由发帖、回复或调整积分的事务调用。先锁用户，再更新余额并记账。
-func RecordBill(ctx context.Context, bill *models.Bill) (bool, error) {
+// 由发帖、回复或调整积分的事务调用。先锁用户，再更新积分并记账。
+func RecordScore(ctx context.Context, bill *models.ScoreBill) (bool, error) {
 	user := db.Table("users").WhereEq("id", bill.UserID)
-	before, err := user.LockForUpdate().Value[int64](ctx, "balance")
+	before, err := user.LockForUpdate().Value[int64](ctx, "score")
 	if err != nil {
 		return false, err
 	}
@@ -23,7 +23,7 @@ func RecordBill(ctx context.Context, bill *models.Bill) (bool, error) {
 		bill.RequestID = fmt.Sprintf("%s:%d", bill.Kind, bill.ResourceID)
 	} else {
 		bill.RequestID = fmt.Sprintf("admin:%d:%s", bill.AdminID, bill.RequestID)
-		prev, err := model.Query[models.Bill]().WhereEq("request_id", bill.RequestID).First(ctx)
+		prev, err := model.Query[models.ScoreBill]().WhereEq("request_id", bill.RequestID).First(ctx)
 		if err == nil {
 			if prev.UserID != bill.UserID || prev.Value != bill.Value || prev.Remark != bill.Remark {
 				return false, web.Errorf(409, "请求号已使用")
@@ -42,8 +42,11 @@ func RecordBill(ctx context.Context, bill *models.Bill) (bool, error) {
 		return false, web.Errorf(422, "积分超出上限")
 	}
 	bill.Before, bill.After, bill.CreatedAt = before, before+bill.Value, date.Now(ctx).Unix()
-	if _, err := user.Update(ctx, db.Values{"balance": bill.After}); err != nil {
+	if _, err := user.Update(ctx, db.Values{"score": bill.After}); err != nil {
 		return false, err
 	}
-	return true, model.Create(ctx, bill)
+	if err := model.Create(ctx, bill); err != nil {
+		return false, err
+	}
+	return true, Changed(ctx, "bbs.user.changed", bill.UserID, bill.UserID)
 }

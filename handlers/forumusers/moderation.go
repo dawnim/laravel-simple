@@ -41,11 +41,11 @@ func Ban(r *web.Request) *web.Response {
 	return web.NoContent()
 }
 
-func Bills(r *web.Request) *web.Response {
+func Bills[T models.Bill | models.ScoreBill](r *web.Request) *web.Response {
 	me := models.CurrentUser(r)
-	page, err := model.Query[models.Bill]().Select("id", "kind", "before", "value", "after", "created_at").WhereEq("user_id", me.ID).OrderByDesc("id").Paginate[models.Bill](r, r.Page(20))
+	page, err := model.Query[T]().Select("id", "kind", "before", "value", "after", "created_at").WhereEq("user_id", me.ID).OrderByDesc("id").Paginate[T](r, r.Page(20))
 	if err != nil {
 		return web.Fail(err)
 	}
-	return web.JSON(map[string]any{"items": page.Items(), "page": page.CurrentPage(), "per_page": page.PerPage(), "total": page.Total(), "balance": me.Balance})
+	return web.JSON(map[string]any{"items": page.Items(), "page": page.CurrentPage(), "per_page": page.PerPage(), "total": page.Total(), "balance": me.Balance, "score": me.Score}).WithHeader("Cache-Control", "private, no-store")
 }

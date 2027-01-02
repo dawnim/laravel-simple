@@ -22,6 +22,7 @@ export const router = createRouter({
     { path: '/t/:id', component: () => import('./pages/Discussion.vue') },
     { path: '/compose', name: '发布主题', component: () => import('./pages/Write.vue') },
     { path: '/settings', name: '个人设置', component: () => import('./pages/Settings.vue') },
+    { path: '/settings/bills', name: '账户明细', component: () => import('./pages/Bills.vue') },
     {
       path: '/messages/:chat?',
       name: '消息',

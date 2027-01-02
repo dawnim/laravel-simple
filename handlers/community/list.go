@@ -24,7 +24,8 @@ type author struct {
 
 type userRow struct {
 	models.User
-	ID int64 `json:"id"`
+	Balance *int64 `json:"balance,omitempty"`
+	ID      int64  `json:"id"`
 }
 
 type TopicRow struct {
@@ -131,13 +132,17 @@ func Index(resource string) web.Handler {
 				return web.Fail(err)
 			}
 			readEmail := admin.AllowField(UserFields, "email", "read", "bbs.users", me.CanAll)
+			readBalance := me.CanAll("bbs.users.balance")
 			items := make([]userRow, len(page.Items))
 			for i, u := range page.Items {
 				u.Avatar = models.AvatarURL(u.UniqueID, u.AvatarID)
 				if !readEmail {
 					u.Email, u.EmailVerifiedAt = "", nil
 				}
-				items[i] = userRow{u, u.ID}
+				items[i] = userRow{User: u, ID: u.ID}
+				if readBalance {
+					items[i].Balance = &u.Balance
+				}
 			}
 			return handlers.OK(handlers.Page[userRow]{Items: items, Total: page.Total, Page: page.Page, PerPage: page.PerPage})
 		case "messages":

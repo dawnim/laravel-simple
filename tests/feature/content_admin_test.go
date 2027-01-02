@@ -44,7 +44,7 @@ func TestAdminEditsCommunityContent(t *testing.T) {
 	c.GetJSON(post+"/replies").AssertOK().AssertJSONPath("items.0.content", "新回复").AssertJSONCount("items.0.image_ids", 0)
 	c.AssertDatabaseHas("admin_operation_logs", db.Values{"resource": "bbs.topics", "resource_id": topic.ID, "action": "update"})
 	c.AssertDatabaseHas("admin_operation_logs", db.Values{"resource": "bbs.replies", "resource_id": reply.ID, "action": "update"})
-	c.AssertDatabaseCount("bills", 2)
+	c.AssertDatabaseCount("score_bills", 2)
 	manager.PatchJSON(path+"/destroy", map[string]int{"value": 1}).AssertOK()
 	manager.PatchJSON(path, map[string]string{"content": "已删除"}).AssertStatus(404)
 	manager.PatchJSON(target, map[string]string{"content": "已删除"}).AssertStatus(404)

@@ -526,16 +526,18 @@ aside.stack {
   position: absolute;
   inset: -6px;
 }
-.profile-action svg,
-.profile-footer .lucide-chevron-right {
-  width: 15px;
-  height: 15px;
+.profile-action:has(.lucide-settings) {
+  padding: 9px;
+}
+.profile-action svg {
+  width: 18px;
+  height: 18px;
 }
 .profile-footer {
   grid-column: 1 / -1;
   align-self: end;
   flex-wrap: wrap;
-  gap: 0 6px;
+  gap: 0 18px;
   font-variant-numeric: tabular-nums;
 }
 .profile-footer a {
@@ -902,7 +904,7 @@ aside.stack {
 }
 @media (max-width: 380px) {
   .profile-action span,
-  .profile-footer .lucide-coins {
+  .profile-footer svg {
     display: none;
   }
   .profile-action {

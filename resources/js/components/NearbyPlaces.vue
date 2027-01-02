@@ -74,10 +74,16 @@
       if (!response.ok) throw new Error()
       const { features } = await response.json()
       for (const { properties: p } of features) {
-        const area = [...new Set([p.city || p.county, p.district].filter(Boolean))].join(' · ')
+        // 直辖市的 city 可能是区名，市名在 state。
+        const city = p.state?.endsWith('市') ? p.state : p.city || p.county || p.district || p.state
+        const district = p.city && p.city !== city ? p.city : p.district
+        const area = [...new Set([city, district].filter(Boolean))].join('·')
         if (!places.value.size && area) places.value.set(area, '')
-        if (p.name && !places.value.has(p.name))
-          places.value.set(p.name, [area, p.street].filter(Boolean).join(' · '))
+        if (!p.name) continue
+        const name = city && !p.name.startsWith(city) ? `${city}·${p.name}` : p.name
+        if (places.value.has(name)) continue
+        const detail = [district, p.street].filter((s) => s && !name.includes(s))
+        places.value.set(name, detail.join(' · '))
       }
       status.value = places.value.size ? '' : '附近没有可选地点，可以手动填写'
     } catch {

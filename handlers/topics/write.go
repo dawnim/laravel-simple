@@ -80,11 +80,11 @@ func save(r *web.Request) *web.Response {
 			return err
 		}
 		if id == "" {
-			bill := models.Bill{Kind: "moment", UserID: uid, ResourceID: topic.ID, Value: 2}
+			bill := models.ScoreBill{Kind: "moment", UserID: uid, ResourceID: topic.ID, Value: 2}
 			if topic.Title != nil {
 				bill.Kind, bill.Value = "topic", 5
 			}
-			if _, err = actions.RecordBill(ctx, &bill); err != nil {
+			if _, err = actions.RecordScore(ctx, &bill); err != nil {
 				return err
 			}
 		}

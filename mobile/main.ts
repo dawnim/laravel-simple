@@ -30,6 +30,7 @@ import {
   cancelRecording
 } from './media'
 import Privacy from './Privacy.vue'
+import { pick } from './privacy'
 import { updates } from './updates'
 import { CapacitorUpdater } from '@capgo/capacitor-updater'
 
@@ -126,18 +127,23 @@ if (platform === 'ios' || platform === 'android') {
     async scan() {
       let result
       try {
-        result = await CapacitorBarcodeScanner.scanBarcode({
-          hint: CapacitorBarcodeScannerTypeHint.QR_CODE,
-          scanInstructions: t('将二维码放入框内'),
-          cancelButtonAccessibilityLabel: t('取消'),
-          torchButtonOnAccessibilityLabel: t('打开手电筒'),
-          torchButtonOffAccessibilityLabel: t('关闭手电筒'),
-          vibrateOnScan: true
-        })
+        result = await pick(
+          CapacitorBarcodeScanner.scanBarcode({
+            hint: CapacitorBarcodeScannerTypeHint.QR_CODE,
+            scanInstructions: t('将二维码放入框内'),
+            cancelButtonAccessibilityLabel: t('取消'),
+            torchButtonOnAccessibilityLabel: t('打开手电筒'),
+            torchButtonOffAccessibilityLabel: t('关闭手电筒'),
+            vibrateOnScan: true
+          }),
+          'scan'
+        )
       } catch (error) {
         if ((error as { code?: string }).code === 'OS-PLUG-BARC-0006') return ''
         throw new Error(t('扫码失败，请检查相机权限'))
       }
+      // 扫码时离开过应用，避免结果弹窗或外链盖住解锁界面。
+      if (document.body.dataset.private || document.querySelector('#privacy[open]')) return ''
       const text = result.ScanResult.trim()
       let url
       try {
@@ -152,14 +158,16 @@ if (platform === 'ios' || platform === 'android') {
     async photos(limit, camera) {
       try {
         const items = camera
-          ? [await Camera.takePhoto({ quality: 90 })]
+          ? [await pick(Camera.takePhoto({ quality: 90 }))]
           : (
-              await Camera.chooseFromGallery({
-                mediaType: MediaTypeSelection.Photo,
-                allowMultipleSelection: limit > 1,
-                limit,
-                quality: 90
-              })
+              await pick(
+                Camera.chooseFromGallery({
+                  mediaType: MediaTypeSelection.Photo,
+                  allowMultipleSelection: limit > 1,
+                  limit,
+                  quality: 90
+                })
+              )
             ).results
         return await Promise.all(
           items.map(async (item, i) => {

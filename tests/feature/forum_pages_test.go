@@ -159,6 +159,7 @@ func TestForumSource(t *testing.T) {
 		"/messages/lobby":         "panel inbox selected",
 		"/messages/announcements": "panel inbox selected",
 		"/settings":               "panel stack settings skeleton",
+		"/settings/bills":         "panel stack settings skeleton",
 		"/compose":                "panel write stack skeleton",
 		"/compose?mode=article":   "panel write stack skeleton article",
 		fmt.Sprintf("/u/%s?tab=saved", publicUID(c, uid)):   "panel row profile skeleton",

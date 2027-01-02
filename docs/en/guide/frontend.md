@@ -90,7 +90,8 @@ The web and native apps use [Composer.vue](https://github.com/dawnim/laravel-sim
 | --- | --- |
 | Add a palette | Define light and dark colors in `resources/js/palettes.json` and [translate the name](./forum.md#languages). All clients read the same list. |
 | Change a post field | Compare the [publish request](./forum.md#publish) in `resources/js/pages/Write.vue` and `mini/src/pages/publish.vue`, then update Go validation and response types. |
-| Edit the profile card | The website and apps share `resources/js/pages/Feed.vue` and `resources/js/images/bay.svg`. Your points come from `viewer.balance`. Native app versions come from `mobile/updates.ts`. |
+| Edit the profile card | The website and apps share `resources/js/pages/Feed.vue` and `resources/js/images/bay.svg`. WeChat uses `mini/src/pages/profile.vue`. Read points from `viewer.score`, the balance from `viewer.balance` and native app versions from `mobile/updates.ts`. |
+| Edit [Account history](./forum.md#accounts) | Use `resources/js/pages/Bills.vue` for the website and apps and `mini/src/pages/bills.vue` for WeChat. Both call `bills(page, account)` in `resources/js/api/community.ts` with `score` or `balance`. |
 | Change the avatar picker | See `resources/js/pages/Settings.vue` and `mini/src/pages/settings.vue`. Submit the selected attachment ID as described in [file references](./media.md#inventory). |
 | Change Chat Plaza preferences and the online list | The website and apps use `resources/js/pages/messages/LobbySettings.vue`. WeChat uses `mini/src/pages/lobby.vue`. Both share `resources/js/composables/lobby.ts`. |
 | Change chat | The web and apps use `resources/js/pages/messages/`. WeChat uses `mini/src/pages/chat.vue`. Both use `resources/js/api/messages.ts` to merge messages and detect emoji-only text. |

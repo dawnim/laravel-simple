@@ -3,7 +3,6 @@
   import { useRouter, useShareAppMessage } from '@tarojs/taro'
   import { board, colors, t, theme, useBoards, usePage } from '../forum'
   import Feed from '../components/Feed.vue'
-  import SiteFooter from '../components/SiteFooter.vue'
   import Glyph from '../components/Icon.vue'
   import island from '../../../public/pwa/island.svg?raw'
 
@@ -72,7 +71,6 @@
       </text>
     </view>
     <Feed :query="query" />
-    <SiteFooter />
   </view>
 </template>
 <style>

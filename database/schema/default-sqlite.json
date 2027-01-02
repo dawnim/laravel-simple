@@ -4382,6 +4382,130 @@
         "jobs_queue_id_index": "CREATE INDEX \"jobs_queue_id_index\" on \"jobs\" (\"queue\", \"id\")"
       }
     },
+    "score_bills": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "admin_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": "'0'",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "kind",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "resource_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": "'0'",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "request_id",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "before",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "value",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "after",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "remark",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": "''",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "created_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "score_bills_request_id_unique",
+          "Columns": [
+            "request_id"
+          ],
+          "Unique": true,
+          "Primary": false
+        },
+        {
+          "Name": "score_bills_user_id_id_index",
+          "Columns": [
+            "user_id",
+            "id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"score_bills\" (\"id\" integer primary key autoincrement not null, \"user_id\" integer not null, \"admin_id\" integer not null default '0', \"kind\" varchar not null, \"resource_id\" integer not null default '0', \"request_id\" varchar not null, \"before\" integer not null, \"value\" integer not null, \"after\" integer not null, \"remark\" varchar not null default '', \"created_at\" integer not null)",
+      "index_sql": {
+        "score_bills_request_id_unique": "CREATE UNIQUE INDEX \"score_bills_request_id_unique\" on \"score_bills\" (\"request_id\")",
+        "score_bills_user_id_id_index": "CREATE INDEX \"score_bills_user_id_id_index\" on \"score_bills\" (\"user_id\", \"id\")"
+      }
+    },
     "sessions": {
       "columns": [
         {
@@ -4633,6 +4757,14 @@
           "Comment": ""
         },
         {
+          "Name": "score",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": "'0'",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
           "Name": "moderator",
           "Type": "INTEGER",
           "Nullable": false,
@@ -4747,7 +4879,7 @@
           "Primary": true
         }
       ],
-      "create": "CREATE TABLE \"users\" (\"id\" integer primary key autoincrement not null, \"unique_id\" varchar not null default '', \"username\" varchar not null default '', \"login_region\" varchar not null default '', \"avatar_id\" integer not null default '0', \"status\" integer not null default '1', \"balance\" integer not null default '0', \"moderator\" integer not null default '0', \"muted_until\" integer null, \"lobby_mute\" integer not null default '1', \"lobby_mention_mute\" integer not null default '0', \"name\" varchar not null, \"email\" varchar not null, \"email_verified_at\" integer null, \"password\" varchar not null, \"created_at\" integer not null, \"updated_at\" integer not null)",
+      "create": "CREATE TABLE \"users\" (\"id\" integer primary key autoincrement not null, \"unique_id\" varchar not null default '', \"username\" varchar not null default '', \"login_region\" varchar not null default '', \"avatar_id\" integer not null default '0', \"status\" integer not null default '1', \"balance\" integer not null default '0', \"score\" integer not null default '0', \"moderator\" integer not null default '0', \"muted_until\" integer null, \"lobby_mute\" integer not null default '1', \"lobby_mention_mute\" integer not null default '0', \"name\" varchar not null, \"email\" varchar not null, \"email_verified_at\" integer null, \"password\" varchar not null, \"created_at\" integer not null, \"updated_at\" integer not null)",
       "index_sql": {
         "users_email_index": "CREATE INDEX \"users_email_index\" on \"users\" (\"email\")",
         "users_unique_id_index": "CREATE INDEX \"users_unique_id_index\" on \"users\" (\"unique_id\")",
@@ -4755,5 +4887,5 @@
       }
     }
   },
-  "checksum": "60ee55afc6eae8e3d5355090eccd659ec234c9f63be49f68f182e35fd07bf092"
+  "checksum": "d7994d1d5ac4480289a12915841354673a68f2b2f88e7c187034bc213c826b46"
 }

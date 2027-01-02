@@ -77,4 +77,6 @@ go run . admin:geoip status
 go run . admin:geoip lookup 1.1.1.1
 ```
 
-Posts and moments show one location label. The city takes priority, followed by the state or province, then the country or region. Private and unresolved addresses have no label. Behind a reverse proxy, list the actual proxy addresses or networks in `TRUSTED_PROXIES`. Set `GEOIP_AUTO_UPDATE=true` for daily updates through the scheduler.
+Articles and short posts without a place tag show the city associated with the IP address. If the city is unavailable, the forum falls back to the state or province, then the country or region. Private and unresolved addresses have no region label. When the author [selects or enters a public place](./forum.md#publish) on a short post, that label takes priority, for example **Beijing·Majiawan Wetland Park**.
+
+Behind a reverse proxy, list the actual proxy addresses or networks in `TRUSTED_PROXIES`. Set `GEOIP_AUTO_UPDATE=true` for daily updates through the scheduler.

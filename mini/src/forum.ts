@@ -197,10 +197,10 @@ export function unavailable(e: unknown) {
 
 export async function refreshUnread() {
   if (!viewer.value) return
-  const { notifications, messages, lobby_enabled, muted_until, moderator, balance } =
+  const { notifications, messages, lobby_enabled, muted_until, moderator, score, balance } =
     await bbs.unread()
   Object.assign(unread, { notifications, messages, lobby_enabled })
-  Object.assign(viewer.value!, { muted_until, moderator, balance })
+  Object.assign(viewer.value!, { muted_until, moderator, score, balance })
 }
 
 export async function loadProfile() {

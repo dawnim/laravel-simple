@@ -60,6 +60,7 @@
     },
     { immediate: true }
   )
+  const standalone = matchMedia('(display-mode: standalone)').matches
   const inMessages = computed(() => route.path.startsWith('/messages'))
   const footer = ref<SiteFooter>(
     JSON.parse(document.getElementById('site-footer')?.textContent || 'null')
@@ -176,9 +177,7 @@
       const credentials = signup.value
         ? account.value
         : { email: identifier.value, password: account.value.password }
-      const platform =
-        device.app?.platform ??
-        (matchMedia('(display-mode: standalone)').matches ? 'pwa' : undefined)
+      const platform = device.app?.platform ?? (standalone ? 'pwa' : undefined)
       const data = await bbs.login({ ...credentials, platform }, signup.value)
       await setSession(data.token)
       account.value.password = ''
@@ -319,8 +318,11 @@
     </div>
   </header>
   <PageBar v-else-if="inDownload">App</PageBar>
-  <PageBar v-else-if="route.path === '/settings'" :fallback="viewer && '/u/' + viewer.unique_id">
-    {{ t('个人设置') }}
+  <PageBar
+    v-else-if="route.path.startsWith('/settings')"
+    :fallback="viewer && '/u/' + viewer.unique_id"
+  >
+    {{ t(String(route.name)) }}
   </PageBar>
   <main :class="{ shell: !inDownload }" :key="viewer?.unique_id">
     <section v-if="restricted && token && !viewer" class="panel empty">
@@ -337,7 +339,12 @@
     </RouterView>
   </main>
   <footer
-    v-if="footer && !inMessages && route.path !== '/compose'"
+    v-if="
+      footer &&
+      (mobile || standalone || device.app
+        ? route.path === '/settings'
+        : !inMessages && route.path !== '/compose')
+    "
     class="shell site-footer quiet"
     :aria-label="t('关于我们')"
   >

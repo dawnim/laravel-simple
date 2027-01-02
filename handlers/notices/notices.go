@@ -23,7 +23,7 @@ func Unread(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return web.JSON(map[string]any{"notifications": n, "messages": m, "lobby_enabled": lobby, "muted_until": user.MutedUntil, "moderator": user.Moderator, "balance": user.Balance})
+	return web.JSON(map[string]any{"notifications": n, "messages": m, "lobby_enabled": lobby, "muted_until": user.MutedUntil, "moderator": user.Moderator, "balance": user.Balance, "score": user.Score})
 }
 
 type Item struct {

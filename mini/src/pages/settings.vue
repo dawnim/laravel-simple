@@ -1,12 +1,7 @@
 <script setup lang="ts">
   import { ref, watch } from 'vue'
   import Taro from '@tarojs/taro'
-  import {
-    billReasons,
-    type Attachment,
-    type Bills,
-    type Profile
-  } from '../../../resources/js/types'
+  import type { Attachment, Profile } from '../../../resources/js/types'
   import palettes from '../../../resources/js/palettes.json'
   import {
     bbs,
@@ -21,10 +16,7 @@
     setSession,
     t,
     theme,
-    time,
-    unavailable,
     usePage,
-    useRecent,
     viewer
   } from '../forum'
   import Avatar from '../components/Avatar.vue'
@@ -35,32 +27,17 @@
   usePage('个人设置')
   const modes = { auto: '跟随系统', light: '亮色', dark: '暗色' }
   const layouts = { auto: '自动', compact: '紧凑', square: '方形' }
-  const bills = useRecent<Bills>('bills')
   const person = ref<Profile>()
   const library = ref<InstanceType<typeof Library>>()
   const avatarId = ref(0)
   const selectedLayout = ref(layout.value)
   const busy = ref(false)
   const editingAvatar = ref(false)
-  let request = 0
-  async function load(page = bills.value?.page || 1) {
-    const id = ++request
-    try {
-      const data = await bbs.bills(page)
-      if (id === request) bills.value = data
-    } catch (e) {
-      if (id === request && unavailable(e)) bills.value = undefined
-      throw e
-    }
-  }
   watch(
     viewer,
     (value) => {
       person.value = value && { ...value }
-      if (value) {
-        selectedLayout.value = layout.value
-        load()
-      }
+      if (value) selectedLayout.value = layout.value
     },
     { immediate: true }
   )
@@ -194,31 +171,6 @@
         </view>
       </view>
     </view>
-    <view v-if="person && bills" class="card">
-      <view class="row between name"
-        >{{ t('积分明细') }} <text class="brand">{{ bills.balance }}</text></view
-      >
-      <view v-for="item in bills.items" :key="item.id" class="item row">
-        <view class="grow"
-          >{{ t(billReasons[item.kind])
-          }}<view class="small muted">{{ time(item.created_at) }}</view></view
-        >
-        <view class="amount" :class="item.value > 0 ? 'brand' : 'danger'"
-          >{{ item.value > 0 ? '+' : '' }}{{ item.value
-          }}<view class="small muted">{{ t('余额') }} {{ item.after }}</view></view
-        >
-      </view>
-      <view v-if="!bills.total" class="empty">{{ t('暂无积分记录') }}</view>
-      <view class="row between small brand">
-        <text v-if="bills.page > 1" @tap="load(bills.page - 1)">{{ t('上一页') }}</text>
-        <text
-          v-if="bills.page * bills.per_page < bills.total"
-          class="push"
-          @tap="load(bills.page + 1)"
-          >{{ t('下一页') }}</text
-        >
-      </view>
-    </view>
     <button v-if="person" id="logout" class="subtle danger" @tap="logout">
       {{ t('退出登录') }}
     </button>
@@ -315,10 +267,6 @@
   }
   .personal .primary {
     margin: 5px 0 12px;
-  }
-  .amount {
-    text-align: right;
-    font-variant-numeric: tabular-nums;
   }
   .sheet-title {
     padding: 2px 0 10px;

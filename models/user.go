@@ -18,6 +18,7 @@ type User struct {
 	AvatarID         int64  `json:"avatar_id"`
 	Status           int64  `db:",default" json:"status"`
 	Balance          int64  `json:"balance"`
+	Score            int64  `json:"score"`
 	Moderator        int64  `json:"moderator"`
 	LobbyMute        int64  `db:",default" json:"lobby_mute"`
 	LobbyMentionMute int64  `json:"lobby_mention_mute"`
