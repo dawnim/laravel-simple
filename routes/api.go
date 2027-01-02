@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"github.com/dawnim/laravel-go-server/handlers/deviceactivity"
 	adminroutes "github.com/dawnim/laravel-go-server/routes"
 	"github.com/dawnim/laravel-go-server/services"
 
@@ -48,6 +49,7 @@ var apiCategories = map[string][]string{
 	"/api/bbs/notifications":               {"消息中心", "站内通知"},
 	"/api/bbs/unread":                      {"消息中心", "站内通知"},
 	"/api/bbs/conversations":               {"消息中心", "即时聊天"},
+	"/api/device-activity":                 {"通用服务", "设备活跃"},
 	"/api/web-push":                        {"消息中心", "系统推送"},
 	"/api/bbs/lobby/online":                {"消息中心", "聊天广场"},
 	"/api/bbs/lobby/messages":              {"消息中心", "聊天广场"},
@@ -60,6 +62,7 @@ func API(route *routing.Router, _ *config.Config) {
 	route.Post("/login", apitokens.Store).Middleware(middleware.ThrottlePerMinute(10))
 
 	guard := auth.Via(apitokens.User)
+	route.Post("/device-activity", deviceactivity.Store).Middleware(guard.Optional(), middleware.ThrottlePerMinute(60).WithBucket("device-activity"))
 	account := route.Middleware(guard)
 	account.Get("/profile", func(r *web.Request) *web.Response { return web.JSON(models.CurrentUser(r)) })
 	account.Post("/logout", apitokens.Destroy)

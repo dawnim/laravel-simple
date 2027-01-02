@@ -4,6 +4,7 @@ import test from 'node:test'
 import { runInNewContext } from 'node:vm'
 import { attachmentPath, community } from '../resources/js/api/community.ts'
 import { emojiOnly, excerpt, mergeMessages, voiceDuration } from '../resources/js/api/messages.ts'
+import { createActivity } from '../resources/js/api/activity.ts'
 import { createSubmission } from '../resources/js/api/submission.ts'
 import { useList } from '../resources/js/composables/list.ts'
 import { avatarSeed } from '../resources/js/types.ts'
@@ -239,4 +240,70 @@ test('列表在等待和断网期间保留原内容，恢复后再替换，权�
     await assert.rejects(pending)
     assert.equal(list.data.value, undefined)
   }
+})
+
+test('设备上报按会话、站点跨日和前台间隔去重，错误按类别限频', async (t) => {
+  const token = { value: '' }
+  const sent = []
+  const report = createActivity(token, async (session, error) => {
+    sent.push([session, error])
+    return sent.length <= 2 ? 60 : 86400
+  })
+  let now = new Date(2026, 11, 31, 12, 0).getTime()
+  t.mock.method(Date, 'now', () => now)
+  await Promise.all([report(), report()])
+  await report()
+  token.value = 'signed-in'
+  await report()
+  now += 60_000
+  await report()
+  now += 899_999
+  await report()
+  now++
+  await report()
+  await Promise.all([report('location_timeout'), report('location_timeout'), report('js_error')])
+  assert.deepEqual(sent, [
+    ['', undefined],
+    ['signed-in', undefined],
+    ['signed-in', undefined],
+    ['signed-in', undefined],
+    ['signed-in', 'location_timeout'],
+    ['signed-in', 'js_error']
+  ])
+})
+
+test('持续停在前台，按站点剩余秒数跨日补记，失败时按键不会连续重试', async (t) => {
+  let now = new Date(2026, 11, 31, 23, 59).getTime()
+  t.mock.method(Date, 'now', () => now)
+  const sent = []
+  const report = createActivity({ value: '' }, async (_, error, version) => {
+    sent.push([error, version])
+    if (sent.length === 2) throw new Error('offline')
+    return 120
+  })
+  await report('update_rollback', '1.2.0')
+  now += 60_000 // 本地已经跨日，站点还没跨日。
+  await report()
+  await report.interact()
+  assert.deepEqual(sent, [['update_rollback', '1.2.0']])
+  now += 60_000
+  await report.interact()
+  await report.interact()
+  assert.equal(sent.length, 2)
+  now += 60_000
+  await report.interact()
+  await report()
+  assert.equal(sent.length, 3)
+})
+
+test('统计网络失败或返回非成功状态不清登录，恢复后可重试', async () => {
+  const token = { value: 'current' }
+  let attempts = 0
+  const report = createActivity(token, async () => {
+    if (++attempts === 1) throw new Error('offline')
+    if (attempts === 3) return 3600
+  })
+  for (let i = 0; i < 4; i++) await report()
+  assert.equal(token.value, 'current')
+  assert.equal(attempts, 3)
 })

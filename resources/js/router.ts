@@ -7,6 +7,7 @@ import App from './App.vue'
 import Feed from './pages/Feed.vue'
 import { notice, loadProfile } from './forum'
 import { token } from './session'
+import { reportError } from './activity'
 
 function position(route: RouteLocationNormalized) {
   if (route.path === '/' || route.params.user || route.path === '/settings')
@@ -62,7 +63,10 @@ export async function start(session = localStorage.getItem('bbs.token') || '') {
   )
   token.value = session
   const app = createApp(App)
-  app.config.errorHandler = (err) => notice((err as Error).message)
+  app.config.errorHandler = (err) => {
+    reportError('js_error')
+    notice((err as Error).message)
+  }
   app.use(router)
   await Promise.all([
     router.isReady(),

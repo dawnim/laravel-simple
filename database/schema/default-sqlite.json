@@ -40,7 +40,11 @@
     "2026_12_28_000002_create_admin_alerts_table",
     "2026_12_28_000002_create_bbs_announcements_table",
     "2026_12_28_000003_create_admin_alert_actions_table",
-    "2026_12_28_000004_create_admin_telegram_messages_table"
+    "2026_12_28_000004_create_admin_telegram_messages_table",
+    "2027_01_02_000001_create_admin_devices_table",
+    "2027_01_02_000002_create_admin_device_days_table",
+    "2027_01_02_000003_create_admin_device_users_table",
+    "2027_01_02_000004_create_admin_client_errors_table"
   ],
   "tables": {
     "admin_alert_actions": {
@@ -584,6 +588,109 @@
         "admin_attachments_scope_created_at_id_index": "CREATE INDEX \"admin_attachments_scope_created_at_id_index\" on \"admin_attachments\" (\"scope\", \"created_at\", \"id\")"
       }
     },
+    "admin_client_errors": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "device_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "active_date",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "app_version",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "resource_version",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "error_code",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "occurrences",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "last_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_client_errors_daily",
+          "Columns": [
+            "device_id",
+            "active_date",
+            "app_version",
+            "resource_version",
+            "error_code"
+          ],
+          "Unique": true,
+          "Primary": false
+        },
+        {
+          "Name": "admin_client_errors_last_at_index",
+          "Columns": [
+            "last_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"admin_client_errors\" (\"id\" integer primary key autoincrement not null, \"device_id\" integer not null, \"active_date\" varchar not null, \"app_version\" varchar not null, \"resource_version\" varchar not null, \"error_code\" varchar not null, \"occurrences\" integer not null, \"last_at\" integer not null)",
+      "index_sql": {
+        "admin_client_errors_daily": "CREATE UNIQUE INDEX \"admin_client_errors_daily\" on \"admin_client_errors\" (\"device_id\", \"active_date\", \"app_version\", \"resource_version\", \"error_code\")",
+        "admin_client_errors_last_at_index": "CREATE INDEX \"admin_client_errors_last_at_index\" on \"admin_client_errors\" (\"last_at\")"
+      }
+    },
     "admin_departments": {
       "columns": [
         {
@@ -697,6 +804,323 @@
       "index_sql": {
         "admin_departments_code_index": "CREATE INDEX \"admin_departments_code_index\" on \"admin_departments\" (\"code\")",
         "admin_departments_parent_id_index": "CREATE INDEX \"admin_departments_parent_id_index\" on \"admin_departments\" (\"parent_id\")"
+      }
+    },
+    "admin_device_days": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "device_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "active_date",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_device_days_active_date_device_id_unique",
+          "Columns": [
+            "active_date",
+            "device_id"
+          ],
+          "Unique": true,
+          "Primary": false
+        },
+        {
+          "Name": "admin_device_days_device_id_index",
+          "Columns": [
+            "device_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"admin_device_days\" (\"id\" integer primary key autoincrement not null, \"device_id\" integer not null, \"active_date\" varchar not null)",
+      "index_sql": {
+        "admin_device_days_active_date_device_id_unique": "CREATE UNIQUE INDEX \"admin_device_days_active_date_device_id_unique\" on \"admin_device_days\" (\"active_date\", \"device_id\")",
+        "admin_device_days_device_id_index": "CREATE INDEX \"admin_device_days_device_id_index\" on \"admin_device_days\" (\"device_id\")"
+      }
+    },
+    "admin_device_users": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "device_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "user_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "login_count",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "first_login_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "last_login_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_device_users_device_id_user_id_unique",
+          "Columns": [
+            "device_id",
+            "user_id"
+          ],
+          "Unique": true,
+          "Primary": false
+        },
+        {
+          "Name": "admin_device_users_user_id_index",
+          "Columns": [
+            "user_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"admin_device_users\" (\"id\" integer primary key autoincrement not null, \"device_id\" integer not null, \"user_id\" integer not null, \"login_count\" integer not null, \"first_login_at\" integer not null, \"last_login_at\" integer not null)",
+      "index_sql": {
+        "admin_device_users_device_id_user_id_unique": "CREATE UNIQUE INDEX \"admin_device_users_device_id_user_id_unique\" on \"admin_device_users\" (\"device_id\", \"user_id\")",
+        "admin_device_users_user_id_index": "CREATE INDEX \"admin_device_users_user_id_index\" on \"admin_device_users\" (\"user_id\")"
+      }
+    },
+    "admin_devices": {
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "device_key",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "platform",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "manufacturer",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "model",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "os_version",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "app_version",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "resource_version",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "first_version",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "channel",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "language",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "timezone",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "first_region",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "last_region",
+          "Type": "varchar",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "activated_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
+          "Name": "last_active_at",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_devices_activated_at_index",
+          "Columns": [
+            "activated_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_devices_last_active_at_index",
+          "Columns": [
+            "last_active_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_devices_platform_device_key_unique",
+          "Columns": [
+            "platform",
+            "device_key"
+          ],
+          "Unique": true,
+          "Primary": false
+        },
+        {
+          "Name": "primary",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"admin_devices\" (\"id\" integer primary key autoincrement not null, \"device_key\" varchar not null, \"platform\" varchar not null, \"manufacturer\" varchar not null, \"model\" varchar not null, \"os_version\" varchar not null, \"app_version\" varchar not null, \"resource_version\" varchar not null, \"first_version\" varchar not null, \"channel\" varchar not null, \"language\" varchar not null, \"timezone\" varchar not null, \"first_region\" varchar not null, \"last_region\" varchar not null, \"activated_at\" integer not null, \"last_active_at\" integer not null)",
+      "index_sql": {
+        "admin_devices_activated_at_index": "CREATE INDEX \"admin_devices_activated_at_index\" on \"admin_devices\" (\"activated_at\")",
+        "admin_devices_last_active_at_index": "CREATE INDEX \"admin_devices_last_active_at_index\" on \"admin_devices\" (\"last_active_at\")",
+        "admin_devices_platform_device_key_unique": "CREATE UNIQUE INDEX \"admin_devices_platform_device_key_unique\" on \"admin_devices\" (\"platform\", \"device_key\")"
       }
     },
     "admin_files": {
@@ -4608,6 +5032,14 @@
           "Comment": ""
         },
         {
+          "Name": "device_id",
+          "Type": "INTEGER",
+          "Nullable": false,
+          "Default": "'0'",
+          "AutoIncrement": false,
+          "Comment": ""
+        },
+        {
           "Name": "sha256",
           "Type": "varchar",
           "Nullable": false,
@@ -4650,6 +5082,14 @@
       ],
       "indexes": [
         {
+          "Name": "user_tokens_device_id_index",
+          "Columns": [
+            "device_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
           "Name": "user_tokens_expires_at_index",
           "Columns": [
             "expires_at"
@@ -4690,8 +5130,9 @@
           "Primary": true
         }
       ],
-      "create": "CREATE TABLE \"user_tokens\" (\"id\" integer primary key autoincrement not null, \"user_id\" integer not null, \"sha256\" varchar not null, \"expires_at\" integer not null, \"platform\" varchar not null default '', \"push_token\" varchar null, \"web_push\" text null)",
+      "create": "CREATE TABLE \"user_tokens\" (\"id\" integer primary key autoincrement not null, \"user_id\" integer not null, \"device_id\" integer not null default '0', \"sha256\" varchar not null, \"expires_at\" integer not null, \"platform\" varchar not null default '', \"push_token\" varchar null, \"web_push\" text null)",
       "index_sql": {
+        "user_tokens_device_id_index": "CREATE INDEX \"user_tokens_device_id_index\" on \"user_tokens\" (\"device_id\")",
         "user_tokens_expires_at_index": "CREATE INDEX \"user_tokens_expires_at_index\" on \"user_tokens\" (\"expires_at\")",
         "user_tokens_push_token_unique": "CREATE UNIQUE INDEX \"user_tokens_push_token_unique\" on \"user_tokens\" (\"push_token\")",
         "user_tokens_sha256_index": "CREATE INDEX \"user_tokens_sha256_index\" on \"user_tokens\" (\"sha256\")",
@@ -4887,5 +5328,5 @@
       }
     }
   },
-  "checksum": "d7994d1d5ac4480289a12915841354673a68f2b2f88e7c187034bc213c826b46"
+  "checksum": "f587800fa22eaf319bd0aaa8f82404cd23228f9ec5aad7aa6e6918181dd397bd"
 }

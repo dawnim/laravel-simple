@@ -17,7 +17,9 @@ export interface MobileApp {
   saveToken(token: string): Promise<void>
   share(url: string): Promise<void>
   save(source: string | { message: number; file: Attachment }): Promise<void>
-  position(options: PositionOptions): Promise<{ coords: { latitude: number; longitude: number } }>
+  position(options: PositionOptions, signal: AbortSignal): Promise<{
+    coords: { latitude: number; longitude: number }
+  }>
   place(latitude: number, longitude: number): Promise<string>
   startRecording(): Promise<boolean>
   getCurrentAmplitude(): Promise<{ value: number }>

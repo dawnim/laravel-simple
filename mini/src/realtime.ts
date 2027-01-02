@@ -1,4 +1,5 @@
 import Taro from '@tarojs/taro'
+import { activity } from './activity'
 import { ref, shallowRef, watch } from 'vue'
 import { api, forgetTopic, loadProfile, refreshUnread, token, unread, viewer } from './forum'
 
@@ -17,9 +18,13 @@ export function listen() {
   })
   Taro.onAppShow(() => {
     foreground.value = true
+    activity()
   })
   Taro.onNetworkStatusChange(({ isConnected }) => {
-    if (isConnected && foreground.value) loadProfile()
+    if (isConnected && foreground.value) {
+      activity()
+      loadProfile()
+    }
   })
   // 冷启动断网时保留会话，资料恢复后再连接实时消息。
   watch(

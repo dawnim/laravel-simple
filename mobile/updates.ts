@@ -3,6 +3,7 @@ import { h, render } from 'vue'
 import Upgrade from './Upgrade.vue'
 import { site, type MobileApp } from '../resources/js/platform'
 import { locale, t } from '../resources/js/i18n'
+import { reportError } from '../resources/js/activity'
 
 const versions = new Intl.Collator('en', { numeric: true })
 const semver = /^\d+\.\d+\.\d+$/
@@ -15,7 +16,10 @@ export async function updates(platform: MobileApp['platform']) {
   const resourceVersion = bundle.id === 'builtin' ? native : bundle.version
   const ignore = 'bbs.ignore.' + site + '.' + platform
   const key = 'bbs.failed.' + site + '.' + native
-  if (rollback?.bundle) localStorage.setItem(key, rollback.bundle.version)
+  if (rollback?.bundle) {
+    localStorage.setItem(key, rollback.bundle.version)
+    reportError('update_rollback', rollback.bundle.version)
+  }
   const failed = localStorage.getItem(key)
 
   async function check(manual: boolean) {
@@ -70,12 +74,19 @@ export async function updates(platform: MobileApp['platform']) {
     // 先校验站点、原生版本、资源版本、文件摘要和说明，再由原生插件核对 ZIP。
     const algorithm = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }
     const bytes = (value: string) => Uint8Array.from(atob(value), (c) => c.charCodeAt(0))
-    const publicKey = await crypto.subtle.importKey('spki', bytes(pub), algorithm, false, [
-      'verify'
-    ])
-    const message = new TextEncoder().encode(JSON.stringify([site, native, version, sha256, notes]))
-    if (!(await crypto.subtle.verify(algorithm, publicKey, bytes(signature), message)))
-      throw new Error(t('热更新签名无效'))
+    try {
+      const publicKey = await crypto.subtle.importKey('spki', bytes(pub), algorithm, false, [
+        'verify'
+      ])
+      const message = new TextEncoder().encode(
+        JSON.stringify([site, native, version, sha256, notes])
+      )
+      if (!(await crypto.subtle.verify(algorithm, publicKey, bytes(signature), message)))
+        throw new Error(t('热更新签名无效'))
+    } catch (error) {
+      reportError('update_verify', version)
+      throw error
+    }
 
     if (manual) {
       const prompt = document.querySelector<HTMLDialogElement>('#confirm-update')!
@@ -145,6 +156,7 @@ export async function updates(platform: MobileApp['platform']) {
       await updater.set({ id: next.id })
       return ''
     } catch (error) {
+      reportError(/checksum/i.test(String(error)) ? 'update_verify' : 'update_download', version)
       sessionStorage.removeItem('bbs.update.path')
       throw error
     } finally {

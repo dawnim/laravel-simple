@@ -40,7 +40,11 @@
     "2026_12_28_000002_create_admin_alerts_table",
     "2026_12_28_000002_create_bbs_announcements_table",
     "2026_12_28_000003_create_admin_alert_actions_table",
-    "2026_12_28_000004_create_admin_telegram_messages_table"
+    "2026_12_28_000004_create_admin_telegram_messages_table",
+    "2027_01_02_000001_create_admin_devices_table",
+    "2027_01_02_000002_create_admin_device_days_table",
+    "2027_01_02_000003_create_admin_device_users_table",
+    "2027_01_02_000004_create_admin_client_errors_table"
   ],
   "tables": {
     "admin_alert_actions": {
@@ -653,6 +657,123 @@
         "admin_attachments_scope_created_at_id_index": "CREATE INDEX admin_attachments_scope_created_at_id_index ON public.admin_attachments USING btree (scope, created_at, id)"
       }
     },
+    "admin_client_errors": {
+      "comments": [
+        "COMMENT ON TABLE \"admin_client_errors\" IS '系统:客户端异常'",
+        "COMMENT ON COLUMN \"admin_client_errors\".\"device_id\" IS '设备'",
+        "COMMENT ON COLUMN \"admin_client_errors\".\"active_date\" IS '发生日期'",
+        "COMMENT ON COLUMN \"admin_client_errors\".\"app_version\" IS '应用版本'",
+        "COMMENT ON COLUMN \"admin_client_errors\".\"resource_version\" IS '资源版本'",
+        "COMMENT ON COLUMN \"admin_client_errors\".\"error_code\" IS '异常类型'",
+        "COMMENT ON COLUMN \"admin_client_errors\".\"occurrences\" IS '发生次数'",
+        "COMMENT ON COLUMN \"admin_client_errors\".\"last_at\" IS '最后发生时间'"
+      ],
+      "constraints": {
+        "admin_client_errors_daily": "CONSTRAINT \"admin_client_errors_daily\" UNIQUE (device_id, active_date, app_version, resource_version, error_code)",
+        "admin_client_errors_pkey": "CONSTRAINT \"admin_client_errors_pkey\" PRIMARY KEY (id)"
+      },
+      "comment": "系统:客户端异常",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('admin_client_errors_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "device_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "设备"
+        },
+        {
+          "Name": "active_date",
+          "Type": "character varying(10)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "发生日期"
+        },
+        {
+          "Name": "app_version",
+          "Type": "character varying(32)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "应用版本"
+        },
+        {
+          "Name": "resource_version",
+          "Type": "character varying(32)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "资源版本"
+        },
+        {
+          "Name": "error_code",
+          "Type": "character varying(64)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "异常类型"
+        },
+        {
+          "Name": "occurrences",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "发生次数"
+        },
+        {
+          "Name": "last_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "最后发生时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_client_errors_daily",
+          "Columns": [
+            "device_id",
+            "active_date",
+            "app_version",
+            "resource_version",
+            "error_code"
+          ],
+          "Unique": true,
+          "Primary": false
+        },
+        {
+          "Name": "admin_client_errors_last_at_index",
+          "Columns": [
+            "last_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_client_errors_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"admin_client_errors\" (\"id\" bigserial NOT NULL, \"device_id\" bigint NOT NULL, \"active_date\" character varying(10) NOT NULL, \"app_version\" character varying(32) NOT NULL, \"resource_version\" character varying(32) NOT NULL, \"error_code\" character varying(64) NOT NULL, \"occurrences\" bigint NOT NULL, \"last_at\" bigint NOT NULL, CONSTRAINT \"admin_client_errors_daily\" UNIQUE (device_id, active_date, app_version, resource_version, error_code), CONSTRAINT \"admin_client_errors_pkey\" PRIMARY KEY (id))",
+      "index_sql": {
+        "admin_client_errors_last_at_index": "CREATE INDEX admin_client_errors_last_at_index ON public.admin_client_errors USING btree (last_at)"
+      }
+    },
     "admin_departments": {
       "comments": [
         "COMMENT ON TABLE \"admin_departments\" IS '系统:部门表'",
@@ -782,6 +903,366 @@
       "index_sql": {
         "admin_departments_code_index": "CREATE INDEX admin_departments_code_index ON public.admin_departments USING btree (code)",
         "admin_departments_parent_id_index": "CREATE INDEX admin_departments_parent_id_index ON public.admin_departments USING btree (parent_id)"
+      }
+    },
+    "admin_device_days": {
+      "comments": [
+        "COMMENT ON TABLE \"admin_device_days\" IS '系统:设备活跃日'",
+        "COMMENT ON COLUMN \"admin_device_days\".\"device_id\" IS '设备'",
+        "COMMENT ON COLUMN \"admin_device_days\".\"active_date\" IS '活跃日期'"
+      ],
+      "constraints": {
+        "admin_device_days_active_date_device_id_unique": "CONSTRAINT \"admin_device_days_active_date_device_id_unique\" UNIQUE (active_date, device_id)",
+        "admin_device_days_pkey": "CONSTRAINT \"admin_device_days_pkey\" PRIMARY KEY (id)"
+      },
+      "comment": "系统:设备活跃日",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('admin_device_days_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "device_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "设备"
+        },
+        {
+          "Name": "active_date",
+          "Type": "character varying(10)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "活跃日期"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_device_days_active_date_device_id_unique",
+          "Columns": [
+            "active_date",
+            "device_id"
+          ],
+          "Unique": true,
+          "Primary": false
+        },
+        {
+          "Name": "admin_device_days_device_id_index",
+          "Columns": [
+            "device_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_device_days_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        }
+      ],
+      "create": "CREATE TABLE \"admin_device_days\" (\"id\" bigserial NOT NULL, \"device_id\" bigint NOT NULL, \"active_date\" character varying(10) NOT NULL, CONSTRAINT \"admin_device_days_active_date_device_id_unique\" UNIQUE (active_date, device_id), CONSTRAINT \"admin_device_days_pkey\" PRIMARY KEY (id))",
+      "index_sql": {
+        "admin_device_days_device_id_index": "CREATE INDEX admin_device_days_device_id_index ON public.admin_device_days USING btree (device_id)"
+      }
+    },
+    "admin_device_users": {
+      "comments": [
+        "COMMENT ON TABLE \"admin_device_users\" IS '系统:设备关联用户'",
+        "COMMENT ON COLUMN \"admin_device_users\".\"device_id\" IS '设备'",
+        "COMMENT ON COLUMN \"admin_device_users\".\"user_id\" IS '业务用户'",
+        "COMMENT ON COLUMN \"admin_device_users\".\"login_count\" IS '登录次数'",
+        "COMMENT ON COLUMN \"admin_device_users\".\"first_login_at\" IS '首次登录时间'",
+        "COMMENT ON COLUMN \"admin_device_users\".\"last_login_at\" IS '最近登录时间'"
+      ],
+      "constraints": {
+        "admin_device_users_device_id_user_id_unique": "CONSTRAINT \"admin_device_users_device_id_user_id_unique\" UNIQUE (device_id, user_id)",
+        "admin_device_users_pkey": "CONSTRAINT \"admin_device_users_pkey\" PRIMARY KEY (id)"
+      },
+      "comment": "系统:设备关联用户",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('admin_device_users_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "device_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "设备"
+        },
+        {
+          "Name": "user_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "业务用户"
+        },
+        {
+          "Name": "login_count",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "登录次数"
+        },
+        {
+          "Name": "first_login_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "首次登录时间"
+        },
+        {
+          "Name": "last_login_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "最近登录时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_device_users_device_id_user_id_unique",
+          "Columns": [
+            "device_id",
+            "user_id"
+          ],
+          "Unique": true,
+          "Primary": false
+        },
+        {
+          "Name": "admin_device_users_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        },
+        {
+          "Name": "admin_device_users_user_id_index",
+          "Columns": [
+            "user_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        }
+      ],
+      "create": "CREATE TABLE \"admin_device_users\" (\"id\" bigserial NOT NULL, \"device_id\" bigint NOT NULL, \"user_id\" bigint NOT NULL, \"login_count\" bigint NOT NULL, \"first_login_at\" bigint NOT NULL, \"last_login_at\" bigint NOT NULL, CONSTRAINT \"admin_device_users_device_id_user_id_unique\" UNIQUE (device_id, user_id), CONSTRAINT \"admin_device_users_pkey\" PRIMARY KEY (id))",
+      "index_sql": {
+        "admin_device_users_user_id_index": "CREATE INDEX admin_device_users_user_id_index ON public.admin_device_users USING btree (user_id)"
+      }
+    },
+    "admin_devices": {
+      "comments": [
+        "COMMENT ON TABLE \"admin_devices\" IS '系统:设备'",
+        "COMMENT ON COLUMN \"admin_devices\".\"device_key\" IS '客户端 UUID'",
+        "COMMENT ON COLUMN \"admin_devices\".\"platform\" IS '平台'",
+        "COMMENT ON COLUMN \"admin_devices\".\"manufacturer\" IS '制造商'",
+        "COMMENT ON COLUMN \"admin_devices\".\"model\" IS '型号'",
+        "COMMENT ON COLUMN \"admin_devices\".\"os_version\" IS '系统版本'",
+        "COMMENT ON COLUMN \"admin_devices\".\"app_version\" IS '应用版本'",
+        "COMMENT ON COLUMN \"admin_devices\".\"resource_version\" IS '资源版本'",
+        "COMMENT ON COLUMN \"admin_devices\".\"first_version\" IS '激活版本'",
+        "COMMENT ON COLUMN \"admin_devices\".\"channel\" IS '分发渠道'",
+        "COMMENT ON COLUMN \"admin_devices\".\"language\" IS '语言'",
+        "COMMENT ON COLUMN \"admin_devices\".\"timezone\" IS '时区'",
+        "COMMENT ON COLUMN \"admin_devices\".\"first_region\" IS '激活地区'",
+        "COMMENT ON COLUMN \"admin_devices\".\"last_region\" IS '最近地区'",
+        "COMMENT ON COLUMN \"admin_devices\".\"activated_at\" IS '首次激活时间'",
+        "COMMENT ON COLUMN \"admin_devices\".\"last_active_at\" IS '最近活跃时间'"
+      ],
+      "constraints": {
+        "admin_devices_pkey": "CONSTRAINT \"admin_devices_pkey\" PRIMARY KEY (id)",
+        "admin_devices_platform_device_key_unique": "CONSTRAINT \"admin_devices_platform_device_key_unique\" UNIQUE (platform, device_key)"
+      },
+      "comment": "系统:设备",
+      "columns": [
+        {
+          "Name": "id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "nextval('admin_devices_id_seq'::regclass)",
+          "AutoIncrement": true,
+          "Comment": ""
+        },
+        {
+          "Name": "device_key",
+          "Type": "character varying(36)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "客户端 UUID"
+        },
+        {
+          "Name": "platform",
+          "Type": "character varying(12)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "平台"
+        },
+        {
+          "Name": "manufacturer",
+          "Type": "character varying(64)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "制造商"
+        },
+        {
+          "Name": "model",
+          "Type": "character varying(128)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "型号"
+        },
+        {
+          "Name": "os_version",
+          "Type": "character varying(64)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "系统版本"
+        },
+        {
+          "Name": "app_version",
+          "Type": "character varying(32)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "应用版本"
+        },
+        {
+          "Name": "resource_version",
+          "Type": "character varying(32)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "资源版本"
+        },
+        {
+          "Name": "first_version",
+          "Type": "character varying(32)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "激活版本"
+        },
+        {
+          "Name": "channel",
+          "Type": "character varying(32)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "分发渠道"
+        },
+        {
+          "Name": "language",
+          "Type": "character varying(32)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "语言"
+        },
+        {
+          "Name": "timezone",
+          "Type": "character varying(64)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "时区"
+        },
+        {
+          "Name": "first_region",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "激活地区"
+        },
+        {
+          "Name": "last_region",
+          "Type": "character varying(255)",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "最近地区"
+        },
+        {
+          "Name": "activated_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "首次激活时间"
+        },
+        {
+          "Name": "last_active_at",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": null,
+          "AutoIncrement": false,
+          "Comment": "最近活跃时间"
+        }
+      ],
+      "indexes": [
+        {
+          "Name": "admin_devices_activated_at_index",
+          "Columns": [
+            "activated_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_devices_last_active_at_index",
+          "Columns": [
+            "last_active_at"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
+          "Name": "admin_devices_pkey",
+          "Columns": [
+            "id"
+          ],
+          "Unique": true,
+          "Primary": true
+        },
+        {
+          "Name": "admin_devices_platform_device_key_unique",
+          "Columns": [
+            "platform",
+            "device_key"
+          ],
+          "Unique": true,
+          "Primary": false
+        }
+      ],
+      "create": "CREATE TABLE \"admin_devices\" (\"id\" bigserial NOT NULL, \"device_key\" character varying(36) NOT NULL, \"platform\" character varying(12) NOT NULL, \"manufacturer\" character varying(64) NOT NULL, \"model\" character varying(128) NOT NULL, \"os_version\" character varying(64) NOT NULL, \"app_version\" character varying(32) NOT NULL, \"resource_version\" character varying(32) NOT NULL, \"first_version\" character varying(32) NOT NULL, \"channel\" character varying(32) NOT NULL, \"language\" character varying(32) NOT NULL, \"timezone\" character varying(64) NOT NULL, \"first_region\" character varying(255) NOT NULL, \"last_region\" character varying(255) NOT NULL, \"activated_at\" bigint NOT NULL, \"last_active_at\" bigint NOT NULL, CONSTRAINT \"admin_devices_pkey\" PRIMARY KEY (id), CONSTRAINT \"admin_devices_platform_device_key_unique\" UNIQUE (platform, device_key))",
+      "index_sql": {
+        "admin_devices_activated_at_index": "CREATE INDEX admin_devices_activated_at_index ON public.admin_devices USING btree (activated_at)",
+        "admin_devices_last_active_at_index": "CREATE INDEX admin_devices_last_active_at_index ON public.admin_devices USING btree (last_active_at)"
       }
     },
     "admin_files": {
@@ -5157,6 +5638,7 @@
       "comments": [
         "COMMENT ON TABLE \"user_tokens\" IS '业务用户登录凭证'",
         "COMMENT ON COLUMN \"user_tokens\".\"user_id\" IS '业务用户'",
+        "COMMENT ON COLUMN \"user_tokens\".\"device_id\" IS '登录设备'",
         "COMMENT ON COLUMN \"user_tokens\".\"sha256\" IS '令牌摘要'",
         "COMMENT ON COLUMN \"user_tokens\".\"expires_at\" IS '过期时间'",
         "COMMENT ON COLUMN \"user_tokens\".\"platform\" IS '移动平台'",
@@ -5184,6 +5666,14 @@
           "Default": null,
           "AutoIncrement": false,
           "Comment": "业务用户"
+        },
+        {
+          "Name": "device_id",
+          "Type": "bigint",
+          "Nullable": false,
+          "Default": "'0'::bigint",
+          "AutoIncrement": false,
+          "Comment": "登录设备"
         },
         {
           "Name": "sha256",
@@ -5228,6 +5718,14 @@
       ],
       "indexes": [
         {
+          "Name": "user_tokens_device_id_index",
+          "Columns": [
+            "device_id"
+          ],
+          "Unique": false,
+          "Primary": false
+        },
+        {
           "Name": "user_tokens_expires_at_index",
           "Columns": [
             "expires_at"
@@ -5268,8 +5766,9 @@
           "Primary": false
         }
       ],
-      "create": "CREATE TABLE \"user_tokens\" (\"id\" bigserial NOT NULL, \"user_id\" bigint NOT NULL, \"sha256\" character varying(64) NOT NULL, \"expires_at\" bigint NOT NULL, \"platform\" character varying(7) NOT NULL DEFAULT ''::character varying, \"push_token\" character varying(512), \"web_push\" json, CONSTRAINT \"user_tokens_pkey\" PRIMARY KEY (id), CONSTRAINT \"user_tokens_push_token_unique\" UNIQUE (push_token))",
+      "create": "CREATE TABLE \"user_tokens\" (\"id\" bigserial NOT NULL, \"user_id\" bigint NOT NULL, \"device_id\" bigint NOT NULL DEFAULT '0'::bigint, \"sha256\" character varying(64) NOT NULL, \"expires_at\" bigint NOT NULL, \"platform\" character varying(7) NOT NULL DEFAULT ''::character varying, \"push_token\" character varying(512), \"web_push\" json, CONSTRAINT \"user_tokens_pkey\" PRIMARY KEY (id), CONSTRAINT \"user_tokens_push_token_unique\" UNIQUE (push_token))",
       "index_sql": {
+        "user_tokens_device_id_index": "CREATE INDEX user_tokens_device_id_index ON public.user_tokens USING btree (device_id)",
         "user_tokens_expires_at_index": "CREATE INDEX user_tokens_expires_at_index ON public.user_tokens USING btree (expires_at)",
         "user_tokens_sha256_index": "CREATE INDEX user_tokens_sha256_index ON public.user_tokens USING btree (sha256)",
         "user_tokens_user_id_index": "CREATE INDEX user_tokens_user_id_index ON public.user_tokens USING btree (user_id)"
@@ -5488,5 +5987,5 @@
       }
     }
   },
-  "checksum": "db63013eac1fdf50f2b4d94809283f1f422d1de82cc973ae86a6fe01a81f5126"
+  "checksum": "96e4c3cc45d95b0e53018f2a31df99d34af7fa9a304a222d938fff3244a2b546"
 }

@@ -43,6 +43,7 @@ Follow the [quick start](./guide/quickstart.md) to run the example. To add TealI
 | [Deployment and maintenance](guide/operations.md) | Build the site, configure a reverse proxy and check service health |
 | [Real-time messaging](guide/realtime.md) | Authorize channels and distribute events across WebSocket gateways |
 | [Queues and schedules](guide/queue.md) | Choose serial or parallel processing and monitor backlogs and workers |
+| [Devices](guide/devices.md) | Track activation and retention, find a user's devices, and investigate client errors by version |
 | [Telegram bots](guide/telegram.md) | Look up user, group and channel IDs and add commands and button callbacks |
 | [Schema synchronization](guide/data.md) | Manage migrations, compare snapshots and apply schema changes |
 | [Security audits and alerts](guide/security.md) | Review alert rules, notification channels and service connections |

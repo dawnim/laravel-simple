@@ -12,6 +12,7 @@ import (
 type UserToken struct {
 	ID        int64                          `json:"id"`
 	UserID    int64                          `json:"user_id"`
+	DeviceID  int64                          `db:",default" json:"-"`
 	SHA256    string                         `db:"sha256" json:"-"`
 	ExpiresAt int64                          `json:"expires_at"`
 	Platform  string                         `json:"-"`

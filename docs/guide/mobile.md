@@ -226,6 +226,10 @@ Android 返回键优先关闭弹窗、输入面板、全屏编辑器或菜单，
 
 网页（HTTPS 或 localhost）、PWA 和 App 都在用户点「定位」并授权后才读取坐标。客户端将经纬度四舍五入到小数点后三位，直接向 Photon 查询附近地点。App 还会单独调用系统的地址反查服务。论坛只接收最终的地点名称，不接收坐标。
 
+Android 会同时使用设备上可用的 GPS 和网络定位。Google Play 服务可用时，Google 融合定位也会参与。收到精度在 100 米以内的结果就继续查询，否则最多再等 2 秒选取更准确的结果。整个定位过程最多等待 30 秒。关闭地点选择框或切到后台会停止本次定位。
+
+看到「定位超时」时，手机还没返回可用坐标。可检查系统定位开关和青屿的位置权限，在开阔处重试。看到「附近地点暂时不可用」时，手机已取得坐标，可检查下方的 Photon 服务，或手动输入地点。
+
 选中地标后，客户端会把城市和名称合并为「北京市·马家湾湿地公园」这样的标签。名称已有城市前缀时会保留原文。查不到城市时，优先用可用的区县等地区名，也可直接手填。
 
 默认使用 `https://photon.komoot.io/reverse`。[公共演示服务](https://github.com/komoot/photon#demo-server)仅适合少量查询，不保证可用性。生产环境建议自建 Photon 或使用兼容服务。将完整的反查地址填入 `VITE_PHOTON_URL`，网站和 PWA 使用项目根目录下的 `.env`，App 使用 `mobile/.env.local`。修改后重新构建对应的前端资源。
@@ -255,6 +259,8 @@ await device.app?.save({ message: message.id, file })
 | [屏幕方向](../capacitor/apis-screen-orientation.md) | `ScreenOrientation.lock({ orientation: 'landscape' })` 请求横屏，离开时调用 `ScreenOrientation.unlock()` |
 
 ### 设备信息与标识 {#device}
+
+[设备管理](./devices.md) 在 Android 和 iOS 上统一使用 Capgo 的随机 UUID 统计激活与留存。下方的 `device.app.deviceId()` 是供业务按需调用的原生接口，Android 上两者返回的值不同。
 
 在原生入口通过 [Device](../capacitor/apis-device.md) 的 `getInfo()` 读取机型和系统版本，`getLanguageTag()` 获取系统语言。需要设备标识时调用 `await device.app?.deviceId()`。
 

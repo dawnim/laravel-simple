@@ -2,7 +2,7 @@ import { createApp, watch } from 'vue'
 import katex from 'katex/dist/katex.min.css?url'
 import { App } from '@capacitor/app'
 import { Camera, CameraErrorCode, MediaTypeSelection } from '@capacitor/camera'
-import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core'
+import { Capacitor, registerPlugin, SystemBars, SystemBarsStyle } from '@capacitor/core'
 import { Geolocation } from '@capacitor/geolocation'
 import { Device } from '@capacitor/device'
 import { Browser } from '@capacitor/browser'
@@ -15,8 +15,9 @@ import { PushNotifications } from '@capacitor/push-notifications'
 import { Share, type ShareOptions } from '@capacitor/share'
 import { SecureStoragePlugin } from 'capacitor-secure-storage-plugin'
 import { api } from '../resources/js/api/request'
+import { reportError, startActivity } from '../resources/js/activity'
 import { viewer } from '../resources/js/session'
-import { device, site } from '../resources/js/platform'
+import { device, site, type MobileApp } from '../resources/js/platform'
 import { router, start } from '../resources/js/router'
 import '../resources/js/style.css'
 import { systemLanguage, t } from '../resources/js/i18n'
@@ -35,6 +36,11 @@ import { updates } from './updates'
 import { CapacitorUpdater } from '@capgo/capacitor-updater'
 
 const platform = Capacitor.getPlatform()
+const nearby = registerPlugin<{
+  current(): ReturnType<MobileApp['position']>
+  cancel(): Promise<void>
+}>('NearbyLocation')
+
 async function syncLanguage() {
   systemLanguage.value = (await Device.getLanguageTag()).value
 }
@@ -111,7 +117,12 @@ if (platform === 'ios' || platform === 'android') {
     },
     share: (url) => share({ url }),
     save,
-    position: (options) => Geolocation.getCurrentPosition(options),
+    position(options, signal) {
+      if (platform !== 'android') return Geolocation.getCurrentPosition(options)
+      const cancel = () => nearby.cancel()
+      signal.addEventListener('abort', cancel)
+      return nearby.current().finally(() => signal.removeEventListener('abort', cancel))
+    },
     place,
     impact,
     startRecording,
@@ -140,6 +151,7 @@ if (platform === 'ios' || platform === 'android') {
         )
       } catch (error) {
         if ((error as { code?: string }).code === 'OS-PLUG-BARC-0006') return ''
+        reportError('native_plugin')
         throw new Error(t('扫码失败，请检查相机权限'))
       }
       // 扫码时离开过应用，避免结果弹窗或外链盖住解锁界面。
@@ -185,6 +197,7 @@ if (platform === 'ios' || platform === 'android') {
           code === CameraErrorCode.ChooseMediaCancelled
         )
           return []
+        reportError('native_plugin')
         throw error
       }
     }
@@ -198,7 +211,25 @@ if (device.app) await device.app.privacy.protect()
 splash.close()
 
 if (device.app) {
+  const { version, resourceVersion } = device.app
   if (document.querySelector('#forum main > *')) await CapacitorUpdater.notifyAppReady()
+  const resume = startActivity(async () => {
+    const [{ deviceId }, info] = await Promise.all([
+      CapacitorUpdater.getDeviceId(),
+      Device.getInfo()
+    ])
+    return {
+      device_key: deviceId,
+      platform,
+      manufacturer: info.manufacturer,
+      model: info.model,
+      os_version: info.osVersion,
+      app_version: version,
+      resource_version: resourceVersion,
+      channel: import.meta.env.VITE_APP_CHANNEL || 'official'
+    }
+  })
+  App.addListener('resume', resume)
   App.addListener('appUrlOpen', ({ url }) => openLink(url))
   const restore = sessionStorage.getItem('bbs.update.path')
   sessionStorage.removeItem('bbs.update.path')

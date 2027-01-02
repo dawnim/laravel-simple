@@ -11,6 +11,7 @@ func createUserTokensTable(ctx context.Context) error {
 		table.Comment("业务用户登录凭证")
 		table.ID()
 		table.BigInteger("user_id").Comment("业务用户").Index()
+		table.BigInteger("device_id").Default(0).Comment("登录设备").Index()
 		table.String("sha256").Length(64).Comment("令牌摘要").Index()
 		table.BigInteger("expires_at").Comment("过期时间").Index()
 		table.String("platform").Length(7).Default("").Comment("移动平台")

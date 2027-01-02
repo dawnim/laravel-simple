@@ -226,6 +226,10 @@ The device keeps pattern verification data and per-site login tokens in secure s
 
 On the web (HTTPS or localhost), in the PWA and in the app, the client reads coordinates only after the user taps **Locate** and grants access. It rounds latitude and longitude to three decimal places and queries Photon directly for nearby places. The app also asks the system’s reverse geocoder for a place name. The forum receives only the final name, without coordinates.
 
+On Android, the app requests a fix from the available GPS and network providers in parallel. If Google Play services are available, it also requests a fused location. The app accepts a fix with an estimated accuracy of 100 metres or better immediately. For a less accurate fix, it waits up to two more seconds for a better one. The overall timeout is 30 seconds. Closing the picker or moving the app to the background stops the request.
+
+If location times out, the device has yet to return a usable fix. Check the system location settings and the app’s permission, then try again outdoors. If nearby places are temporarily unavailable, the app already has a fix. Check the Photon service below or enter a place manually.
+
 When you pick a landmark, the client adds its city, for example **Beijing·Majiawan Wetland Park**. It keeps the original text if it already starts with the city name. If the city is unavailable, the client can use a county, district or other region. You can also type your own label.
 
 The default endpoint is `https://photon.komoot.io/reverse`. The [public demo server](https://github.com/komoot/photon#demo-server) is for occasional queries and has no uptime guarantee. For production, host Photon yourself or use a compatible service. To override the default, set `VITE_PHOTON_URL` to the full reverse geocoding URL in the project’s root `.env` for the website and PWA or `mobile/.env.local` for the app. Rebuild the affected client after changing the URL.
@@ -255,6 +259,8 @@ The native projects already include the plugins below. Import them directly in `
 | [Screen orientation](../capacitor/apis-screen-orientation.md) | Request landscape with `ScreenOrientation.lock({ orientation: 'landscape' })`. Call `ScreenOrientation.unlock()` on exit. |
 
 ### Device information and identifiers {#device}
+
+[Device analytics](./devices.md) uses a random Capgo UUID on both Android and iOS. The native `device.app.deviceId()` API below is available separately to application code. On Android it returns a different value.
 
 In the native entry point, use [Device](../capacitor/apis-device.md) methods `getInfo()` for the model and OS version and `getLanguageTag()` for the system language. To read a device identifier, call `await device.app?.deviceId()`.
 

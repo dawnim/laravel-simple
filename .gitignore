@@ -68,6 +68,8 @@ CONTRIBUTING
 !/docs/images/admin-permissions.webp
 !/docs/images/admin-service.webp
 !/docs/images/admin-queues.webp
+!/docs/images/admin-devices.webp
+!/docs/images/admin-devices-en.webp
 
 # 公开手册和 Laravel 参考资料
 !/docs/package*.json

@@ -150,6 +150,18 @@
                 :tool-tip="t('账户明细')"
                 @click="account = row"
               />
+              <ActionButton
+                v-if="canDevices"
+                type="primary"
+                icon="ri:device-line"
+                :tool-tip="t('登录设备')"
+                @click="
+                  $router.push({
+                    path: '/monitor/devices',
+                    query: { unique_id: row.unique_id }
+                  })
+                "
+              />
             </template>
             <ActionButton v-if="!userPage" type="success" @click="preview = row" />
             <ActionButton
@@ -348,6 +360,7 @@
   const chat = resource === 'messages'
   const userPage = resource === 'users'
   const { hasAuth, allowField } = useAuth()
+  const canDevices = ref(false)
   const emailAccess = (action: string) => allowField('bbs.users.email', action)
   const can = (action: string) => hasAuth(`bbs.${resource}.${action}`)
   const route = useRoute()
@@ -359,14 +372,11 @@
   const editing = shallowRef<ModerationItem>()
   const { rows, filters, loading, load, pagination, resize, search, sort } =
     useList<ModerationItem>(async (params, signal) => {
-      const data = await request<PageData<ModerationItem> & { lobby_enabled: boolean }>(
-        '/bbs/' + resource,
-        {
-          params,
-          signal
-        }
-      )
+      const data = await request<
+        PageData<ModerationItem> & { lobby_enabled: boolean; can_view_devices: boolean }
+      >('/bbs/' + resource, { params, signal })
       if (chat) lobby.value = data.lobby_enabled
+      if (userPage) canDevices.value = data.can_view_devices
       return data
     })
   if (route.query.record) filters.value = query.value = { keyword: '#' + route.query.record }
@@ -377,7 +387,9 @@
         search((query.value = { keyword: '#' + route.query.record }))
     }
   )
-  const { columns, columnChecks } = useTableColumns<ModerationItem>(() => [
+  const hasActions =
+    !userPage || ['update', 'password', 'adjust', 'bills', 'balance', 'mute'].some(can)
+  const table = useTableColumns<ModerationItem>(() => [
     { prop: 'id', label: 'ID', width: userPage ? 58 : 74 },
     {
       prop: 'author',
@@ -460,9 +472,14 @@
       width: topic ? 266 : userPage ? 226 : chat ? 185 : 146,
       fixed: 'right',
       useSlot: true,
-      visible: !userPage || ['update', 'password', 'adjust', 'bills', 'balance', 'mute'].some(can)
+      visible: hasActions
     }
   ])
+  const { columns, columnChecks } = table
+  watch(canDevices, (allowed) => {
+    table.updateColumn('operation', { width: allowed ? 266 : 226 })
+    if (!hasActions) table.toggleColumn('operation', allowed)
+  })
 
   function summary(row: ModerationItem) {
     return row.title || row.text || row.content || (row.attachments?.[0]?.name ?? t('[图片]'))

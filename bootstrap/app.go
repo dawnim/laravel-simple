@@ -52,6 +52,7 @@ func Options() laravel.Options {
 					Events: []adminservices.Choice{{Value: "topic", Label: "新增长帖"}},
 				}}
 				a.FileResources = community.FileResources
+				a.DeviceUsers = community.DeviceUsers
 				a.UserSession = models.ValidSession
 				a.PrivateChannel = routes.PrivateChannel
 			}),

@@ -48,6 +48,7 @@ export const community = {
   撤销社区管理权限: 'Revoke moderator access',
   '可编辑、删除主题、回复和聊天广场消息，并封禁普通用户。':
     'Moderators can edit and delete topics, replies and Chat Plaza messages, and ban regular users.',
+  登录设备: 'Login devices',
   调整积分: 'Adjust points',
   调整方向: 'Direction',
   调整说明: 'Reason',

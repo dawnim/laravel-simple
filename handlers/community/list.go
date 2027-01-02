@@ -144,7 +144,10 @@ func Index(resource string) web.Handler {
 					items[i].Balance = &u.Balance
 				}
 			}
-			return handlers.OK(handlers.Page[userRow]{Items: items, Total: page.Total, Page: page.Page, PerPage: page.PerPage})
+			return handlers.OK(map[string]any{
+				"items": items, "total": page.Total, "page": page.Page, "per_page": page.PerPage,
+				"can_view_devices": me.CanAll("admin.devices.index") && me.CanAll("admin.devices.detail"),
+			})
 		case "messages":
 			q := model.Query[models.Message]().WhereEqIf(record > 0, "id", record).WhereEq("conversation_id", models.ConversationID("lobby")).WhereNull("recalled_at").OrderByDesc("id")
 			switch f.Status {

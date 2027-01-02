@@ -3,6 +3,7 @@
   import { LocateFixed, MapPin, X } from 'lucide-vue-next'
   import { locale, t } from '../i18n'
   import { device } from '../platform'
+  import { reportError } from '../activity'
 
   const emit = defineEmits<{ select: [name: string]; close: [] }>()
   const dialog = ref<HTMLDialogElement>()
@@ -18,19 +19,24 @@
     let position
     try {
       position = device.app
-        ? await device.app.position(options)
+        ? await device.app.position(options, controller.signal)
         : await new Promise<GeolocationPosition>((resolve, reject) =>
             navigator.geolocation.getCurrentPosition(resolve, reject, options)
           )
     } catch (error) {
       const code = String((error as { code: string | number }).code)
+      if (!dialog.value?.open || code === 'cancelled') return dialog.value?.close()
       if (['1', 'OS-PLUG-GLOC-0003', 'OS-PLUG-GLOC-0008'].includes(code))
         status.value = '未获定位权限，请允许定位或手动填写'
-      else if (code === '3' || code === 'OS-PLUG-GLOC-0010')
+      else if (code === '3' || code === 'OS-PLUG-GLOC-0010') {
+        reportError('location_timeout')
         status.value = '定位超时，请稍后重试或手动填写'
-      else if (['OS-PLUG-GLOC-0007', 'OS-PLUG-GLOC-0009', 'OS-PLUG-GLOC-0017'].includes(code))
+      } else if (['OS-PLUG-GLOC-0007', 'OS-PLUG-GLOC-0009', 'OS-PLUG-GLOC-0017'].includes(code))
         status.value = '请开启系统定位或手动填写'
-      else status.value = '无法获取位置，请手动填写'
+      else {
+        reportError('location_unavailable')
+        status.value = '无法获取位置，请手动填写'
+      }
       return
     }
     if (!dialog.value?.open) return
@@ -87,6 +93,7 @@
       }
       status.value = places.value.size ? '' : '附近没有可选地点，可以手动填写'
     } catch {
+      if (dialog.value?.open) reportError('place_lookup')
       status.value = '附近地点暂时不可用，可以手动填写'
     } finally {
       clearTimeout(timeout)
@@ -137,6 +144,10 @@
     max-height: 75dvh;
     display: flex;
     flex-direction: column;
+  }
+  /* 单独合成海湾插画，避免 Android WebView 将遮罩裁到地点列表上。 */
+  .nearby::before {
+    transform: translateZ(0);
   }
   header {
     padding: 12px 14px 10px 20px;

@@ -1,10 +1,12 @@
 import { START_LOCATION } from 'vue-router'
 import { router, start } from './router'
 import { token } from './session'
+import { startActivity } from './activity'
 import './styles/download.css'
 
 // 只在网站注册，安装包无需携带下载页和预览图。
-if (matchMedia('(display-mode: standalone)').matches) {
+const pwa = matchMedia('(display-mode: standalone)').matches
+if (pwa) {
   router.addRoute({ path: '/download', redirect: '/' })
 } else {
   router.addRoute({
@@ -46,7 +48,18 @@ router.afterEach((to, from, failure) => {
   )
 })
 
-start()
+start().then(() =>
+  startActivity(async () => {
+    const platform = pwa ? 'pwa' : 'web'
+    const key = 'bbs.device.' + platform
+    let device_key = localStorage.getItem(key)
+    if (!device_key) {
+      device_key = crypto.randomUUID()
+      localStorage.setItem(key, device_key)
+    }
+    return { platform, device_key, channel: 'official' }
+  })
+)
 
 // 退出或切换账号后，其他标签页和从浏览器历史恢复的页面也要清空旧会话。
 function syncSession() {
@@ -60,7 +73,9 @@ window.addEventListener('pageshow', (event) => {
 })
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  navigator.serviceWorker.register(`/sw.js?v=${import.meta.env.VITE_SW_VERSION}`).catch(console.warn)
+  navigator.serviceWorker
+    .register(`/sw.js?v=${import.meta.env.VITE_SW_VERSION}`)
+    .catch(console.warn)
   navigator.serviceWorker.addEventListener('message', ({ data }) => {
     if (data?.type === 'bbs.open') router.push(data.path)
   })

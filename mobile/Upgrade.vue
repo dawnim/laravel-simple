@@ -17,6 +17,7 @@
   import { t } from '../resources/js/i18n'
   import bay from '../resources/js/images/bay.svg?raw'
   import { downloadToCache } from './media'
+  import { reportError } from '../resources/js/activity'
 
   const props = defineProps<{
     native: string
@@ -67,6 +68,7 @@
           total.value = event.contentLength
         })
       } catch {
+        reportError('update_download')
         stage.value = 'failed'
         return
       }
@@ -78,8 +80,10 @@
       stage.value = 'ready'
     } catch (e) {
       const { code } = e as { code: string }
-      if (code === 'INVALID_APK') stage.value = 'invalid'
-      else if (code === 'PERMISSION_DENIED') stage.value = 'permission'
+      if (code === 'INVALID_APK') {
+        reportError('update_verify')
+        stage.value = 'invalid'
+      } else if (code === 'PERMISSION_DENIED') stage.value = 'permission'
       else stage.value = 'blocked'
     }
   }

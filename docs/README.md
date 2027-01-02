@@ -43,6 +43,7 @@
 | [部署与维护](guide/operations.md) | 构建生产环境，配置域名和反向代理，检查服务状态 |
 | [实时通信](guide/realtime.md) | 配置频道授权、WebSocket 网关与跨节点消息分发 |
 | [队列与定时任务](guide/queue.md) | 配置串行和并发队列，监控任务积压与进程数量 |
+| [设备管理](guide/devices.md) | 了解设备激活、活跃和留存，按用户查找设备、版本和客户端异常 |
 | [Telegram 机器人](guide/telegram.md) | 查询个人、群组和频道 ID，扩展命令与按钮回调 |
 | [数据库结构同步](guide/data.md) | 管理迁移与结构快照，预览并同步差异 |
 | [安全审计与告警](guide/security.md) | 核对告警规则、通知渠道和外部服务连接 |

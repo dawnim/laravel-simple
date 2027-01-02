@@ -24,10 +24,14 @@ const community = "/admin/bbs"
 func communityAdmin(t *testing.T) (*laraveltest.Client, *laraveltest.Client) {
 	t.Helper()
 	c := tests.New(t, laraveltest.Env(map[string]string{"ADMIN_PASSWORD": "testing-admin", "FILESYSTEM_DISK": "local"}), laraveltest.FakeDisk("local")).Seed("admin:defaults")
+	return c, loginTestAdmin(c)
+}
+
+func loginTestAdmin(c *laraveltest.Client) *laraveltest.Client {
 	login := c.PostJSON("/admin/login", map[string]string{"username": "admin", "password": "testing-admin"}).AssertOK().JSON[struct {
 		Data map[string]string `json:"data"`
 	}]()
-	return c, c.WithToken(login.Data["token"])
+	return c.WithToken(login.Data["token"])
 }
 
 func TestCommunityRequiresGlobalScopeForEachAction(t *testing.T) {
