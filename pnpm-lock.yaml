@@ -87,7 +87,7 @@ packages:
 
   '@dawnim/laravel-admin@https://github.com/dawnim/laravel-admin/releases/download/v1.0.8/dawnim-laravel-admin-1.0.8.tgz':
     resolution: {integrity: sha512-ntINDeHX2Vmwyff6je4e6y+7xHDjTJr/3zeuwF2TizB+E7WaILu/I6+2yxY0TaFrRhGVOqBear5KSt+oawBD6A==, tarball: https://github.com/dawnim/laravel-admin/releases/download/v1.0.8/dawnim-laravel-admin-1.0.8.tgz}
-    version: 1.0.7
+    version: 1.0.8
     engines: {node: '>=22.12.0'}
     peerDependencies:
       vue: ^3.5.0
